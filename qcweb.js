@@ -12,6 +12,7 @@
     if (a === 'status') return status(false);
     if (a === 'vpn') return status(true);
     if (a === 'show') { await send({op: 'focus'}); return W.st || pub(null); }
+    if (a === 'hide') { await send({op: 'hide'}); return W.st || pub(null); }
     if (a === 'log') return '';
     return W.st || status(false); };
   W.on = cb => { W.cbs = [cb]; };
