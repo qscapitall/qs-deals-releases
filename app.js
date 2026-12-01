@@ -7198,7 +7198,8 @@ const SKIP = {busy: false, stop: false, skipOne: false};
 const CB = {base: 'https://www.cyberbackgroundchecks.com', ready: false, last: 0, fresh: 0, turn: 0, loc: '', locAt: 0, cache: {}, tm: {k: '', end: 0, note: ''}};
 const CB_DEF = {t1: 20, t2: 30, t3: 40, mode: 'rotate', rest: 5, every: 20, order: 'seq'};
 const cbSet = () => ({...CB_DEF, ...(S.set.cbs || {})});
-const skipPlat = () => window.QSDesk && QSDesk.qc ? 'qc' : window.QSDesk && QSDesk.skip ? 'pc' : APP && APP.skipGo && typeof Team !== 'undefined' && Team.on && Team.teamId ? 'remote' : APP && APP.skipGo ? 'android' : null;
+const QCX = () => (window.QSDesk && QSDesk.qc) || (window.QCWEB && QCWEB.ok ? QCWEB : null);
+const skipPlat = () => QCX() ? 'qc' : window.QSDesk && QSDesk.skip ? 'pc' : APP && APP.skipGo && typeof Team !== 'undefined' && Team.on && Team.teamId ? 'remote' : APP && APP.skipGo ? 'android' : null;
 const skipOk = () => !!skipPlat();
 const skipWait = ms => new Promise(r => setTimeout(r, ms));
 function skipParse(v) { try { let x = JSON.parse(v); if (typeof x === 'string') x = JSON.parse(x); return x || {}; } catch (e) { return {s: 'err'}; } }
@@ -7262,15 +7263,15 @@ async function cbGo(url) {
   if (skipPlat() === 'pc') return skipParse(await QSDesk.skip({op: 'go', url, js: CB_PAGE}));
   APP.skipGo(url, CB_PAGE); for (let i = 0; i < 75; i++) { await skipWait(400); const v = APP.skipRes(); if (v) return skipParse(v); } return {s: 'timeout'};
 }
-const skipShow = (on, big) => skipPlat() === 'remote' ? null : skipPlat() === 'qc' ? QSDesk.qc.call({a: on ? 'show' : 'hide', focus: on, small: on && !big}) : skipPlat() === 'pc' ? QSDesk.skip({op: on ? 'show' : 'hide'}) : APP.skipOp(on ? 1 : 2);
+const skipShow = (on, big) => skipPlat() === 'remote' ? null : skipPlat() === 'qc' ? QCX().call({a: on ? 'show' : 'hide', focus: on, small: on && !big}) : skipPlat() === 'pc' ? QSDesk.skip({op: on ? 'show' : 'hide'}) : APP.skipOp(on ? 1 : 2);
 async function cbDo(op, arg) {
-  if (skipPlat() === 'qc') { let r; try { r = await QSDesk.qc.call({a: 'op', op, path: op === 'fetch' ? arg : undefined, url: op === 'go' ? arg : undefined}); } catch (e) { r = {s: 'down'}; }
+  if (skipPlat() === 'qc') { let r; try { r = await QCX().call({a: 'op', op, path: op === 'fetch' ? arg : undefined, url: op === 'go' ? arg : undefined}); } catch (e) { r = {s: 'down'}; }
     r = r || {s: 'err'}; if (r.s === 'vpn' || op === 'trace') { CB.loc = r.loc || ''; CB.locAt = Date.now(); try { skVpn(); } catch (e) {} } return r; }
   return op === 'fetch' ? cbEval(CB_FETCH(arg)) : op === 'page' ? cbEval(CB_PAGE) : op === 'trace' ? cbEval(CB_TRACE) : cbGo(arg);
 }
 async function cbWaitUp() { // QConnect browser restarting (crash, PC woke up): wait for it instead of failing the row
   if (skipPlat() !== 'qc') return false; cbTimer('down'); const end = Date.now() + 3 * 6e4;
-  while (Date.now() < end && !SKIP.stop) { const st = await QSDesk.qc.call({a: 'status'}); QC.st = st; if (st.ext) { cbTimer(''); return true; } if (!st.enabled) break; await skipWait(2000); }
+  while (Date.now() < end && !SKIP.stop) { const st = await QCX().call({a: 'status'}); QC.st = st; if (st.ext) { cbTimer(''); return true; } if (!st.enabled) break; await skipWait(2000); }
   cbTimer(''); return false;
 }
 function cbTimer(k, ms, note) { CB.tm = {k, end: ms ? Date.now() + ms : 0, note: note || ''}; try { skTick(); } catch (e) {} try { if (SKR.ref) skrMirror(); } catch (e) {} }
@@ -7719,7 +7720,7 @@ async function skLoop() {
 }
 async function skVpnWait() { // VPN dropped mid-run: alert, wait for it to come back (up to 30 min), then continue by itself
   if (skipPlat() !== 'qc') return false; SK.vpnShown = false; skipAlarm(true, 'vpn'); cbTimer('vpn'); let ok = false; const end = Date.now() + 30 * 6e4;
-  while (Date.now() < end && !SKIP.stop) { await skipWait(10000); const st = await QSDesk.qc.call({a: 'vpn'}); QC.st = st; skVpn(); if (st.vpn && st.vpn.loc === 'US') { ok = true; break; } }
+  while (Date.now() < end && !SKIP.stop) { await skipWait(10000); const st = await QCX().call({a: 'vpn'}); QC.st = st; skVpn(); if (st.vpn && st.vpn.loc === 'US') { ok = true; break; } }
   skipAlarm(false); cbTimer(''); if (SK.vpnShown) skipShow(false); SK.vpnShown = false; CB.ready = false; return ok;
 }
 const skCounts = j => { const c = {ok: 0, none: 0, company: 0, nodata: 0, skip: 0, q: 0, mob: 0, phones: 0}; j.rows.forEach(r => { c[r.s] = (c[r.s] || 0) + 1; (r.phones || []).forEach(p => { c.phones++; if (p.lt === 'mobile') c.mob++; }); }); return c; };
@@ -7804,7 +7805,7 @@ function skrInit() { let n = 0; const iv = setInterval(() => { n++; if (typeof T
 const QC = {st: null, busy: ''};
 function skQcRow(ok, title, sub, act) { return `<div class="skqrow"><span class="skqi ${ok === true ? 'ok' : ok === false ? 'bad' : ''}">${lu(ok === true ? 'check' : ok === false ? 'x' : 'loader')}</span><span class="skqt"><b>${title}</b><small>${sub}</small></span>${act || ''}</div>`; }
 function skQcView() {
-  const q = QC.st; if (!q) { QSDesk.qc.call({a: 'status'}).then(d => { QC.st = d; skRender(); }); return `<div class="skwait"><span class="skspin"></span><span>Checking QConnect…</span></div>`; }
+  const q = QC.st; if (!q) { QCX().call({a: 'status'}).then(d => { QC.st = d; skRender(); }); return `<div class="skwait"><span class="skspin"></span><span>Checking QConnect…</span></div>`; }
   const S2 = cbSet(), v = q.vpn || {}, ready = q.ext && q.chrome === 'running', B = (id, t, pri, dis) => `<button class="btn sm ${pri ? 'pri' : ''}" data-qc="${id}" ${dis || QC.busy ? 'disabled' : ''}>${t}</button>`;
   const chromeTxt = {off: 'Stopped', starting: 'Starting…', running: q.shown ? 'Running · visible' : 'Running · hidden in the background', crashed: 'Closed unexpectedly · restarting', missing: 'Google Chrome is not installed'}[q.chrome] || q.chrome;
   const rows = [
@@ -7831,18 +7832,18 @@ function skQcView() {
     ${qbCard(`<h2>If something goes wrong</h2><p class="qbmuted">The browser restarts by itself if it closes. If the VPN drops during a file, skip trace waits and continues when it's back. Interrupted searches are repeated, never lost.</p><div class="qbrow">${B('log', 'View QConnect log')}</div>`)}</div></div>`;
 }
 async function skQc(a) {
-  if (a === 'log') { const t = await QSDesk.qc.call({a: 'log'}); return openSheet(`<div class="grab"></div><h2 class="shh">QConnect log</h2><pre class="skqlog">${esc(String(t || 'Empty').split('\n').slice(-120).join('\n'))}</pre><button class="btn" data-close style="width:100%">Close</button>`); }
-  if (a === 'copy') { await QSDesk.qc.call({a: 'copyExtDir'}); return toast('Folder path copied. Paste it in the Load unpacked window'); }
-  if (a === 'folder') return QSDesk.qc.call({a: 'openExtDir'});
+  if (a === 'log') { const t = await QCX().call({a: 'log'}); return openSheet(`<div class="grab"></div><h2 class="shh">QConnect log</h2><pre class="skqlog">${esc(String(t || 'Empty').split('\n').slice(-120).join('\n'))}</pre><button class="btn" data-close style="width:100%">Close</button>`); }
+  if (a === 'copy') { await QCX().call({a: 'copyExtDir'}); return toast('Folder path copied. Paste it in the Load unpacked window'); }
+  if (a === 'folder') return QCX().call({a: 'openExtDir'});
   const on = a === 'enable' ? $('#s-skip [data-qc=enable]').checked : null; if (a === 'enable' && QC.st) QC.st.enabled = on; QC.busy = a; skRender();
-  try { QC.st = await QSDesk.qc.call(a === 'enable' ? {a, on} : {a, user: a === 'show' || a === 'hide'}); } catch (e) { toast(e.message); }
+  try { QC.st = await QCX().call(a === 'enable' ? {a, on} : {a, user: a === 'show' || a === 'hide'}); } catch (e) { toast(e.message); }
   QC.busy = ''; if (a === 'vpn' && QC.st && QC.st.vpn) toast(QC.st.vpn.loc === 'US' ? 'US connection ✓' : QC.st.vpn.loc ? 'Not US (' + QC.st.vpn.loc + '): turn Tuxler on, United States' : 'Could not check the connection');
   if (S.ui.tab === 'skip') skRender();
 }
 function skQcInit() {
   if (skipPlat() !== 'qc') return;
-  QSDesk.qc.on(d => { const was = QC.st; QC.st = d; skVpn(); if (skrOn() && (!was || was.ext !== d.ext || (was.vpn || {}).loc !== (d.vpn || {}).loc)) skrBeat(); if (S.ui.tab === 'skip' && SK.tab === 'qc' && !QC.busy && JSON.stringify(was) !== JSON.stringify(d)) skRender(); });
-  QSDesk.qc.call({a: 'status'}).then(d => { QC.st = d; skVpn();
+  QCX().on(d => { const was = QC.st; QC.st = d; skVpn(); if (skrOn() && (!was || was.ext !== d.ext || (was.vpn || {}).loc !== (d.vpn || {}).loc)) skrBeat(); if (S.ui.tab === 'skip' && SK.tab === 'qc' && !QC.busy && JSON.stringify(was) !== JSON.stringify(d)) skRender(); });
+  QCX().call({a: 'status'}).then(d => { QC.st = d; skVpn();
     const j = SK.job; if (j && j.running && j.rows.some(r => r.s === 'q') && d.enabled) setTimeout(() => { if (!SK.run && !SKIP.busy && SK.job === j) { toast(`Continuing your skip trace: ${j.file}`); skLoop(); } }, 20000); });
 }
 function skPaint() { if (S.ui.tab === 'skip' && SK.tab === 'run') skRender(); }
@@ -8738,7 +8739,7 @@ function v9Skip() {
   let done = ''; try { done = skDoneCard(); } catch (e) {} left.insertAdjacentHTML('beforeend', done || qbCard(`<span class="v9lbl">Finished files</span><p class="qbmuted" style="margin:10px 0 0">Files you skip trace show here with a download button.</p>`));
   let q = ''; try { q = skQueueCard(); } catch (e) {} if (q) right.insertAdjacentHTML('beforeend', q);
   if (skipPlat() === 'qc') { const s = QC.st || {}, loc = (s.vpn || {}).loc || CB.loc, row = (ok, t, d) => `<div class="v9st"><span class="${ok ? 'ok' : ok === false ? 'bad' : ''}">${lu(ok ? 'circle-check' : ok === false ? 'circle-x' : 'clock')}</span><div><b>${t}</b><small>${esc(d)}</small></div></div>`;
-    right.insertAdjacentHTML('beforeend', qbCard(`<span class="v9lbl">QConnect</span>${row(s.chrome === 'running', 'Chrome', s.chrome === 'running' ? 'Running in the background' : s.chrome === 'missing' ? 'Google Chrome is not installed' : s.chrome || 'Off')}${row(!!s.ext, 'Extension', s.ext ? 'Connected' + (s.extV ? ' · ' + s.extV : '') : 'Not connected')}${row(loc === 'US' ? true : loc ? false : null, 'VPN', loc ? (loc === 'US' ? 'US connection' : 'Not US (' + loc + '): turn on Tuxler') : 'Checking…')}<div class="qbrow" style="margin-top:10px"><button class="btn sm" data-sktab="qc">${lu('settings')}Open QConnect</button></div>`)); }
+    right.insertAdjacentHTML('beforeend', qbCard(`<span class="v9lbl">QConnect</span>${s.web ? '' : row(s.chrome === 'running', 'Chrome', s.chrome === 'running' ? 'Running in the background' : s.chrome === 'missing' ? 'Google Chrome is not installed' : s.chrome || 'Off')}${row(!!s.ext, 'Extension', s.ext ? 'Connected' + (s.extV ? ' · ' + s.extV : '') : 'Not connected')}${row(loc === 'US' ? true : loc ? false : null, 'VPN', loc ? (loc === 'US' ? 'US connection' : 'Not US (' + loc + '): turn on Tuxler') : 'Checking…')}<div class="qbrow" style="margin-top:10px"><button class="btn sm" data-sktab="qc">${lu('settings')}Open QConnect</button></div>`)); }
 }
 { const _qa9 = qbAside; qbAside = function (...a) { const r = _qa9(...a); try { const h = document.querySelector('#qb-aside .qbah h2'); if (h) h.textContent = 'Replies'; } catch (e) {} return r; }; }
 
@@ -8949,6 +8950,37 @@ function v9DealSheet(k) {
 { const _b9 = ndBSeg; ndBSeg = function (m) { _b9(m); try { const sg = $('#s-buyers .ndbseg'), s = $('#s-buyers [data-bpanel=buyers] .search'); if (!sg || !s) return;
   if (innerWidth >= 1100 && m === 'man' && (S.ui.bseg || 'buyers') === 'buyers') { if (s.parentElement !== sg) { s.classList.add('v9bsrch'); sg.append(s); } s.style.display = ''; }
   else if (s.parentElement === sg) { const p = $('#s-buyers [data-bpanel=buyers]'); p.prepend(s); s.classList.remove('v9bsrch'); } } catch (e) {} }; }
+
+/* ================= Skip Trace on the website: needs the QConnect extension + a US VPN ================= */
+if (window.QCWEB) {
+  QCWEB.rerender = () => { try { if (S.ui.tab === 'skip') skRender(); } catch (e) {} };
+  QCWEB.on(d => { QC.st = d; try { skVpn(); } catch (e) {} });
+  const ZIP = 'qconnect-web.zip';
+  const how = `<ol class="skqsteps v9how">
+    <li><b>Download QConnect</b><span>A small Chrome extension that runs the searches in your own Chrome, the same way the Windows app does. It only talks to this website.</span><a class="btn sm pri" href="${ZIP}" download>${lu('download')}Download QConnect</a></li>
+    <li><b>Install it (one time)</b><span>Right-click the zip → <b>Extract All</b>. Open <b>chrome://extensions</b>, turn on <b>Developer mode</b> (top right), press <b>Load unpacked</b> and pick the extracted folder. Keep that folder.</span></li>
+    <li><b>Turn on your VPN</b><span>Use Tuxler or any VPN and pick a <b>United States</b> location. The people-search site only works from the US.</span></li>
+    <li><b>Search</b><span>Come back here. When the bar shows <b>US</b>, search one owner or upload a file. Searches run in one background tab; leave it open while a file runs.</span></li></ol>`;
+  const webGate = () => {
+    const q = QC.st || {}, loc = (q.vpn || {}).loc || '';
+    if (!QCWEB.ok) return `<div class="qbgrid2"><div class="qbcol">${qbCard(`<h2>Skip Trace on the website</h2><p class="qbmuted" style="margin-top:0">${QCWEB.tried ? 'QConnect is not installed in this browser yet.' : 'Looking for QConnect…'} It works on a computer with Google Chrome or Microsoft Edge. Phones can't run it.</p>${how}<div class="qbrow"><button class="btn sm" data-v9qc="check">${lu('refresh-cw')}I installed it, check again</button></div>`, 'hi')}</div>
+      <div class="qbcol">${qbCard(`<h2>How it works</h2><p class="qbmuted" style="margin:0">QS Deals sends each search to QConnect. QConnect opens the people-search site in a background tab in your Chrome, through your VPN, reads the phone numbers and sends them back here. Results save to your leads like on the PC.</p><p class="qbmuted">Before every search it checks that your connection is in the United States. If the site asks for a human check, you get an alert, finish it in that tab, and the file continues.</p>`)}</div></div>`;
+    if (loc !== 'US') return `<div class="qbgrid2"><div class="qbcol">${qbCard(`<h2>Turn on your VPN</h2><p class="qbmuted" style="margin-top:0">This needs a <b>United States</b> connection. ${loc ? `Right now you are connected from <b>${esc(loc)}</b>${(q.vpn || {}).ip ? ' (' + esc(q.vpn.ip) + ')' : ''}.` : 'Checking your connection…'}</p>
+      <p class="qbmuted">Open your VPN (Tuxler or any VPN), pick a <b>United States</b> location, then press Check again.</p><div class="qbrow"><button class="btn sm pri" data-v9qc="vpn">${lu('refresh-cw')}Check again</button></div>`, 'hi')}</div>
+      <div class="qbcol">${qbCard(`<h2>QConnect</h2><p class="qbmuted" style="margin:0">Installed and connected${QCWEB.v ? ' · version ' + esc(QCWEB.v) : ''}.</p>`)}</div></div>`;
+    return '';
+  };
+  const _skr = skRender;
+  skRender = function (...a) {
+    const g = webGate(); const body = $('#sk-body');
+    if (g && body) { _skr(...a); body.innerHTML = g; body.querySelectorAll('[data-v9qc]').forEach(b => b.onclick = async () => { b.disabled = true; const st = await QCWEB.check(true); QC.st = st; b.disabled = false; if (QCWEB.ok && (st.vpn || {}).loc !== 'US' && b.dataset.v9qc === 'vpn') toast((st.vpn || {}).loc ? 'Still not US (' + st.vpn.loc + ')' : 'Could not check the connection'); skRender(); }); return; }
+    if (SK.tab === 'qc' && body) { _skr(...a); const q = QC.st || {}, v = q.vpn || {};
+      body.innerHTML = `<div class="qbgrid2"><div class="qbcol">${qbCard(`<h2>QConnect</h2>${skQcRow(QCWEB.ok, 'QConnect extension', QCWEB.ok ? 'Connected' + (QCWEB.v ? ' · ' + esc(QCWEB.v) : '') : 'Not installed')}${skQcRow(v.loc === 'US' ? true : v.loc ? false : null, 'Connection', v.loc === 'US' ? 'United States · ' + esc(v.ip || '') : v.loc ? esc(v.loc) + ': turn your VPN on with a US location' : 'Checking…')}
+        <div class="qbrow"><button class="btn sm" data-v9qc="vpn">${lu('refresh-cw')}Check connection</button><a class="btn sm" href="${ZIP}" download>${lu('download')}Download again</a></div>`)}</div><div class="qbcol">${qbCard(`<h2>Setup</h2>${how}`)}</div></div>`;
+      body.querySelectorAll('[data-v9qc]').forEach(b => b.onclick = async () => { QC.st = await QCWEB.check(true); skRender(); }); return; }
+    return _skr(...a);
+  };
+}
 
 /* deals board on every screen size, + Add under New (mockup) */
 dealsBoard = function () {
