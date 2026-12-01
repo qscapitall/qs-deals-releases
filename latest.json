@@ -1,24 +1,24 @@
 {
- "version": "8.0.0",
- "notes": "New design. Leads: one list button with search and progress, one status filter, lead tabs Overview, Property, Notes, History. Analyze a lead's property and add it to Deals as the strategy you used, or not, then go Back to Leads where you left off. Make offer. Deal types on every deal. Team chat with sent, delivered and seen ticks, and send deals, leads and buyers as cards. Mute notifications. Callback pop-up, session summary, Done and Snooze on Today, duplicates in Deals flagged on import, your property on the buyers map.",
+ "version": "8.1.0",
+ "notes": "Top bar no longer hides under the window buttons. Folders for lead lists. Buyers opens on your buyers with one switch for Public records. Team chat shows who is online.",
  "win": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-Setup-8.0.0.exe",
-   "sha256": "2e503d20a2d7b26954042453afc40a22731374409248ae5572c17d2b2de9a533"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-Setup-8.1.0.exe",
+   "sha256": "88f73d297f37793869a061b01e5ec4ea0a612eb417cf41c619d8d85bff1d9a32"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-Clean-Setup-8.0.0.exe",
-   "sha256": "e835c1e321db73364b676c2106b0ecb4d7a1f9668c289a903106104494d75d6c"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-Clean-Setup-8.1.0.exe",
+   "sha256": "8792500e6a76565958ad72fa7a3cf94db6692494800a7d4879cda0d794386414"
   }
  },
  "android": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-8.0.0.apk",
-   "sha256": "13370cccca40cbb6fadd30c8090bd7db4c6d29df0ff8039ee5361c0f10d3ab69"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-8.1.0.apk",
+   "sha256": "03f8188fd2b023610933e1de523db95d2b0c609f3208586dac9c948cf510b60a"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-Clean-8.0.0.apk",
-   "sha256": "be483538cf7e9408a9fa4d51d35e8f6626924fddf973c1d20c780accc136664e"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-Clean-8.1.0.apk",
+   "sha256": "833c3cc291997d0a5fe618b52a11b35009e332eb33e8c55ce0acf005a69774db"
   }
  }
 }
