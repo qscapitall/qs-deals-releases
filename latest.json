@@ -1,24 +1,24 @@
 {
- "version": "8.4.0",
- "notes": "Full redesign to match the mockup: new lead page (phones first, numbered call results, callback chips, quick note, action buttons), calculators with input boxes and a verdict card, new deal drawer with buyers who fit, deals board on the phone, Inbox tab on the phone.",
+ "version": "8.5.0",
+ "notes": "Tighter spacing on PC and phone. Fixed the phone calculator cards overlapping while scrolling, the squeezed lead name on the phone, and the daily goals running off the phone screen.",
  "win": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-Setup-8.4.0.exe",
-   "sha256": "5a7a1f2e38b530a30a177a6205146d142e7c0e9406ff1acc6ac531a66ea70bc3"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.5.0/QS-Deals-Setup-8.5.0.exe",
+   "sha256": "95ead4bc459e92e34ca2d4e1418575782ec706031ee3d8519cabc18a6d139052"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-Clean-Setup-8.4.0.exe",
-   "sha256": "0f49835db52ddb0328d05d4b0b77116ee8122602e0f525dacb35b2d0c899b0bd"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.5.0/QS-Deals-Clean-Setup-8.5.0.exe",
+   "sha256": "09d7ee75719319e5704bf5d21e4dd0ac583d1cb088f06cbfbc8a45667cfac0ae"
   }
  },
  "android": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-8.4.0.apk",
-   "sha256": "748e1af6fc3ad07ac6c715c9a07f73ae395c5f03e2c29745cf43f40cc1184248"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.5.0/QS-Deals-8.5.0.apk",
+   "sha256": "89b1e7998c044d5c223800f2efd0da40c4bd8b9005c1557073cdeb8922a56716"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-Clean-8.4.0.apk",
-   "sha256": "52634709c74f009fbc3f4b6be9c1142a4448b82522002c25cbcd6e65e5f3db27"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.5.0/QS-Deals-Clean-8.5.0.apk",
+   "sha256": "8917372e1f52c1b8845d0a0aeb05895c89c6bff1073120293b900a7ee660b7f2"
   }
  }
 }
