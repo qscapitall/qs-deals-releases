@@ -1,24 +1,24 @@
 {
- "version": "7.52.0",
- "notes": "Full redesign: every screen now uses the new layout. Slim icon bar on the left, QConnect and QBlast status at the top. Today: greeting, goal bars, Next up, Pipeline, Due today, Calling today, Inbox. Leads: list on the left, the lead in the middle, notes and history on the right. Deals board, Analyze with the verdict on the right, QBlast with the inbox on the right. Same features.",
+ "version": "8.0.0",
+ "notes": "New design. Leads: one list button with search and progress, one status filter, lead tabs Overview, Property, Notes, History. Analyze a lead's property and add it to Deals as the strategy you used, or not, then go Back to Leads where you left off. Make offer. Deal types on every deal. Team chat with sent, delivered and seen ticks, and send deals, leads and buyers as cards. Mute notifications. Callback pop-up, session summary, Done and Snooze on Today, duplicates in Deals flagged on import, your property on the buyers map.",
  "win": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.52.0/QS-Deals-Setup-7.52.0.exe",
-   "sha256": "d6ef1b1cf65e5e1ad2c8011b52e623274176ab6c252f9646aaafc3a4cec567e1"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-Setup-8.0.0.exe",
+   "sha256": "2e503d20a2d7b26954042453afc40a22731374409248ae5572c17d2b2de9a533"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.52.0/QS-Deals-Clean-Setup-7.52.0.exe",
-   "sha256": "9c07922ae13529e24f83474c24acc1094261a230f5ba62150c8e57b568fd14b8"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-Clean-Setup-8.0.0.exe",
+   "sha256": "e835c1e321db73364b676c2106b0ecb4d7a1f9668c289a903106104494d75d6c"
   }
  },
  "android": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.52.0/QS-Deals-7.52.0.apk",
-   "sha256": "ce9f5e608949722539acf652de39f057a53d0bd5ede452e4152e0ce781f70480"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-8.0.0.apk",
+   "sha256": "13370cccca40cbb6fadd30c8090bd7db4c6d29df0ff8039ee5361c0f10d3ab69"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.52.0/QS-Deals-Clean-7.52.0.apk",
-   "sha256": "2060ad47b770e415cbf48212d6b28c8efc3f175dc6e84303f331f576fe0c6b58"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.0.0/QS-Deals-Clean-8.0.0.apk",
+   "sha256": "be483538cf7e9408a9fa4d51d35e8f6626924fddf973c1d20c780accc136664e"
   }
  }
 }
