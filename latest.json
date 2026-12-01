@@ -1,24 +1,24 @@
 {
- "version": "8.1.0",
- "notes": "Top bar no longer hides under the window buttons. Folders for lead lists. Buyers opens on your buyers with one switch for Public records. Team chat shows who is online.",
+ "version": "8.2.0",
+ "notes": "Every screen rebuilt like the new design: Today, Analyze, Deals, Buyers and More. Buyers opens on cards with Import and Add buttons. Cleaner top bar and Skip Trace fields.",
  "win": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-Setup-8.1.0.exe",
-   "sha256": "88f73d297f37793869a061b01e5ec4ea0a612eb417cf41c619d8d85bff1d9a32"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.2.0/QS-Deals-Setup-8.2.0.exe",
+   "sha256": "99473a90674a3d8e83c470275a3267113af95563a3690aa937d1143ad1847bc6"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-Clean-Setup-8.1.0.exe",
-   "sha256": "8792500e6a76565958ad72fa7a3cf94db6692494800a7d4879cda0d794386414"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.2.0/QS-Deals-Clean-Setup-8.2.0.exe",
+   "sha256": "fccda27ce96282557670a2d939cb920ef0cc3e847e2c25c6dfd6a00351589636"
   }
  },
  "android": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-8.1.0.apk",
-   "sha256": "03f8188fd2b023610933e1de523db95d2b0c609f3208586dac9c948cf510b60a"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.2.0/QS-Deals-8.2.0.apk",
+   "sha256": "2c622aa1dcac44451fab5c5662417fd6c11e9ab46507e84ec77072cfe2a34037"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.1.0/QS-Deals-Clean-8.1.0.apk",
-   "sha256": "833c3cc291997d0a5fe618b52a11b35009e332eb33e8c55ce0acf005a69774db"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.2.0/QS-Deals-Clean-8.2.0.apk",
+   "sha256": "291d11453ad80ad0b04eabb90042e8c8461799783272deab6327483c2857defb"
   }
  }
 }
