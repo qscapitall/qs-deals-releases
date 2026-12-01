@@ -1,24 +1,24 @@
 {
- "version": "8.3.0",
- "notes": "QBlast and Skip Trace now match the new design: QBlast shows four numbers, the chart, campaigns and replies on the right; Skip Trace has one owner search, finished files, your file queue and QConnect status on one screen.",
+ "version": "8.4.0",
+ "notes": "Full redesign to match the mockup: new lead page (phones first, numbered call results, callback chips, quick note, action buttons), calculators with input boxes and a verdict card, new deal drawer with buyers who fit, deals board on the phone, Inbox tab on the phone.",
  "win": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.3.0/QS-Deals-Setup-8.3.0.exe",
-   "sha256": "48b5bc832a5e81d5da451f2fe62beae2fe51f17145ccd329b315f760c78bd9ab"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-Setup-8.4.0.exe",
+   "sha256": "5a7a1f2e38b530a30a177a6205146d142e7c0e9406ff1acc6ac531a66ea70bc3"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.3.0/QS-Deals-Clean-Setup-8.3.0.exe",
-   "sha256": "8dd75138a261d5afdf7a4987a987f9b2ca3dc8447c84cf0c45a573538ed8f587"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-Clean-Setup-8.4.0.exe",
+   "sha256": "0f49835db52ddb0328d05d4b0b77116ee8122602e0f525dacb35b2d0c899b0bd"
   }
  },
  "android": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.3.0/QS-Deals-8.3.0.apk",
-   "sha256": "334eefcceba99be085573a21d414dcefaf5a60b626963394449c1cc049bdddb1"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-8.4.0.apk",
+   "sha256": "748e1af6fc3ad07ac6c715c9a07f73ae395c5f03e2c29745cf43f40cc1184248"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.3.0/QS-Deals-Clean-8.3.0.apk",
-   "sha256": "a050984fe7a0d47a727ed35aea64df98df18c8aad1c163ca718828368d346182"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v8.4.0/QS-Deals-Clean-8.4.0.apk",
+   "sha256": "52634709c74f009fbc3f4b6be9c1142a4448b82522002c25cbcd6e65e5f3db27"
   }
  }
 }
