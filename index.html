@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>QS Deals</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="pub.css">
+<link rel="stylesheet" href="qb.css">
+<link rel="stylesheet" href="redesign.css">
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="nd.css">
+<link rel="stylesheet" href="v9.css">
+</head>
+<body>
+
+<!-- intro -->
+<div class="splash" id="splash">
+  <div class="sglow"></div>
+  <div class="smark">
+    <svg class="slogo" viewBox="0 0 100 100" aria-hidden="true">
+      <path class="house" pathLength="100" d="M50 71 L30 71 L30 46 L50 29 L70 46 L70 71 L50 71"/>
+      <path class="bar" pathLength="100" d="M57 59 L77 79"/>
+    </svg>
+    <span class="shine"></span>
+  </div>
+  <div class="sname">QS Deals</div>
+  <div class="ssub">by QS Capital</div>
+</div>
+
+<div class="app" id="app">
+  <div class="topbar dk" id="topbar"><div class="gs"><svg></svg><input id="gq" placeholder="Search leads, deals, buyers, contacts" autocomplete="off"><kbd>Ctrl K</kbd><div class="gres" id="gres"></div></div>
+    <div class="tbact"><button class="tbnew" data-new></button><span class="tbsep"></span><button class="ib" data-theme title="Day / Night"></button><button class="ib" data-bell title="Notifications"></button><button class="ib" data-team title="Team"></button><button class="ib" data-support title="Find a buyer"></button><button class="ib" data-settings title="Settings"></button></div></div>
+  <main class="screens">
+
+    <!-- HOME -->
+    <section class="screen on" id="s-home" data-tab="home">
+      <header class="top">
+        <div class="mini"><svg viewBox="22 24 60 60"><path d="M30 46 L50 29 L70 46 L70 71 L30 71 Z" fill="none" stroke="#1760f0" stroke-width="7"/><path d="M57 59 L77 79" stroke="#8fb5ff" stroke-width="7.5"/></svg><b>QS Deals</b></div>
+        <div class="tools"><button class="ib" data-bell title="Notifications"></button><button class="ib" data-team title="Team"></button><button class="ib" data-support title="Find a buyer"></button><button class="ib" data-settings title="Settings"></button></div>
+      </header>
+      <div class="scroll" id="home-body"></div>
+    </section>
+
+    <!-- ANALYZE -->
+    <section class="screen" id="s-analyze" data-tab="analyze">
+      <header class="top">
+        <div><h1>Analyze</h1><div class="sub">Run the numbers on any property</div></div>
+        <div class="tools"><button class="ib" data-tpl title="Templates"></button><button class="ib" data-paste title="Paste a listing link"></button></div>
+      </header>
+      <div class="scroll" id="an-body"></div>
+    </section>
+
+    <section class="screen" id="s-cash" data-tab="cash">
+      <header class="top">
+        <div><div class="trow"><button class="bk" data-back aria-label="Back"></button><button class="ttl" data-strat><h1 id="cash-title">DSCR Loan</h1><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><button class="addr" data-addr></button></div>
+        <div class="tools"><button class="ib" data-tpl title="Templates"></button><button class="ib" data-loi title="Offer letter"></button><button class="ib" data-save title="Save to Deals"></button></div>
+      </header>
+      <div class="summary" id="cash-sum"></div>
+      <div class="seg3" data-seg="cash"><button class="on" data-p="deal">Deal</button><button data-p="prop">Property</button><button data-p="num">Numbers</button><i></i></div>
+      <div class="panels">
+        <div class="panel on" data-panel="cash-deal" data-title="Deal"><div class="tiles" id="cash-deal"></div></div>
+        <div class="panel" data-panel="cash-prop" data-title="Property"><div class="tiles" id="cash-prop"></div></div>
+        <div class="panel" data-panel="cash-num" data-title="Numbers"><div class="list" id="cash-num"></div></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-sf" data-tab="sf">
+      <header class="top">
+        <div><div class="trow"><button class="bk" data-back aria-label="Back"></button><button class="ttl" data-strat><h1 id="sf-title">Seller Finance</h1><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><button class="addr" data-addr></button></div>
+        <div class="tools"><button class="ib" data-tpl title="Templates"></button><button class="ib" data-loi title="Offer letter"></button><button class="ib" data-save title="Save to Deals"></button></div>
+      </header>
+      <div class="summary" id="sf-sum"></div>
+      <div class="seg3" data-seg="sf"><button class="on" data-p="deal">Terms</button><button data-p="prop">Property</button><button data-p="num">Numbers</button><i></i></div>
+      <div class="panels">
+        <div class="panel on" data-panel="sf-deal" data-title="Terms"><div class="tiles" id="sf-deal"></div></div>
+        <div class="panel" data-panel="sf-prop" data-title="Property"><div class="tiles" id="sf-prop"></div></div>
+        <div class="panel" data-panel="sf-num" data-title="Numbers"><div class="list" id="sf-num"></div></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-st" data-tab="st">
+      <header class="top">
+        <div><div class="trow"><button class="bk" data-back aria-label="Back"></button><button class="ttl" data-strat><h1 id="st-title">Takeover</h1><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><button class="addr" data-addr></button></div>
+        <div class="tools"><button class="ib" data-tpl title="Templates"></button><button class="ib" data-loi title="Offer letter"></button><button class="ib" data-save title="Save to Deals"></button></div>
+      </header>
+      <div class="summary" id="st-sum"></div>
+      <div class="seg3" data-seg="st"><button class="on" data-p="deal">Terms</button><button data-p="prop">Property</button><button data-p="num">Numbers</button><i></i></div>
+      <div class="panels">
+        <div class="panel on" data-panel="st-deal" data-title="Terms"><div class="tiles" id="st-deal"></div></div>
+        <div class="panel" data-panel="st-prop" data-title="Property"><div class="tiles" id="st-prop"></div></div>
+        <div class="panel" data-panel="st-num" data-title="Numbers"><div class="list" id="st-num"></div></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-hy" data-tab="hy">
+      <header class="top">
+        <div><div class="trow"><button class="bk" data-back aria-label="Back"></button><button class="ttl" data-strat><h1 id="hy-title">Hybrid</h1><svg class="chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div><button class="addr" data-addr></button></div>
+        <div class="tools"><button class="ib" data-tpl title="Templates"></button><button class="ib" data-loi title="Offer letter"></button><button class="ib" data-save title="Save to Deals"></button></div>
+      </header>
+      <div class="summary" id="hy-sum"></div>
+      <div class="seg3" data-seg="hy"><button class="on" data-p="deal">Terms</button><button data-p="prop">Property</button><button data-p="num">Numbers</button><i></i></div>
+      <div class="panels">
+        <div class="panel on" data-panel="hy-deal" data-title="Terms"><div class="tiles" id="hy-deal"></div></div>
+        <div class="panel" data-panel="hy-prop" data-title="Property"><div class="tiles" id="hy-prop"></div></div>
+        <div class="panel" data-panel="hy-num" data-title="Numbers"><div class="list" id="hy-num"></div></div>
+      </div>
+    </section>
+
+    <section class="screen" id="s-flip" data-tab="flip">
+      <header class="top">
+        <div><div class="trow"><button class="bk" data-back aria-label="Back"></button><h1>Fix &amp; Flip</h1></div><button class="addr" data-addr></button></div>
+        <div class="tools"><button class="ib" data-tpl title="Templates"></button><button class="ib" data-loi title="Offer letter"></button><button class="ib" data-save title="Save to Deals"></button></div>
+      </header>
+      <div class="summary" id="flip-sum"></div>
+      <div class="seg3" data-seg="flip"><button class="on" data-p="deal">Deal</button><button data-p="prop">Property</button><button data-p="num">Numbers</button><i></i></div>
+      <div class="panels">
+        <div class="panel on" data-panel="flip-deal" data-title="Deal"><div class="tiles" id="flip-deal"></div></div>
+        <div class="panel" data-panel="flip-prop" data-title="Property"><div class="tiles" id="flip-prop"></div></div>
+        <div class="panel" data-panel="flip-num" data-title="Numbers"><div class="list" id="flip-num"></div></div>
+      </div>
+    </section>
+
+    <!-- OFFER -->
+    <section class="screen" id="s-offer" data-tab="offer">
+      <header class="top">
+        <div><div class="trow"><button class="bk" data-back aria-label="Back"></button><h1>Offer letter</h1></div><button class="addr" data-addr></button></div>
+        <div class="tools"></div>
+      </header>
+      <div class="scroll">
+        <div class="seg5" id="offer-type"><button data-t="cash">Cash</button><button data-t="flip">Flip</button><button data-t="sf">Seller Fi</button><button data-t="subto">Takeover</button><button data-t="hybrid">Hybrid</button><i></i></div>
+        <div class="ocol">
+          <div class="card terms" id="offer-terms"></div>
+          <div class="glabel">Send to</div>
+          <div class="group" id="offer-to"></div>
+        </div>
+        <div class="ocol">
+          <div class="glabel ofrom">From</div>
+          <div class="group" id="offer-from"></div>
+          <div class="actions">
+            <button class="btn pri" id="btn-send">Save &amp; Send LOI</button>
+            <div class="row2"><button class="btn" id="btn-preview">Preview LOI</button><button class="btn" id="btn-email">Email text</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEALS -->
+    <section class="screen" id="s-notes" data-tab="notes">
+      <header class="top">
+        <div><h1>Deals</h1><div class="sub" id="notes-count"></div></div>
+        <div class="tools"><button class="ib" data-bell title="Notifications"></button></div>
+      </header>
+      <div class="scroll" id="deals-body">
+        <div class="earn" id="earn"></div>
+        <div class="stagebar" id="stagebar"></div>
+        <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="note-q" placeholder="Search deals" autocomplete="off"></div>
+        <div id="notes-list"></div>
+      </div>
+      <button class="fab" id="fab" aria-label="Add new"></button>
+    </section>
+
+    <!-- LEADS -->
+    <section class="screen" id="s-leads" data-tab="leads">
+      <header class="top">
+        <div><h1>Leads</h1><div class="sub" id="leads-count"></div></div>
+        <div class="tools"><button class="ib" data-ldash title="Dashboard"></button><button class="ib" data-limport title="Import leads"></button></div>
+      </header>
+      <div class="lwrap"><aside class="lside dk" id="lside"></aside><div class="scroll lmain" id="leads-body"></div><aside class="lpane dk" id="lead-pane"></aside></div>
+      <button class="lstart" id="lead-start"></button>
+    </section>
+
+    <!-- BUYERS -->
+    <section class="screen" id="s-buyers" data-tab="buyers">
+      <header class="top">
+        <div><h1>Buyers</h1><div class="sub" id="buyers-count"></div></div>
+        <div class="tools"></div>
+      </header>
+      <div class="seg2" data-bseg><button class="on" data-btab="buyers">Buyers</button><button data-btab="contacts">Contacts</button><i></i></div>
+      <div class="panels dpanels">
+        <div class="panel on" data-bpanel="buyers"><div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="buyer-q" placeholder="Search name or state (MI)" autocomplete="off"></div><div class="stagebar" id="bstates"></div><div id="buyers-list"></div></div>
+        <div class="panel" data-bpanel="contacts"><div id="contacts-list"></div></div>
+      </div>
+      <button class="fab" id="fab2" aria-label="Add buyer or contact"></button>
+    </section>
+
+    <!-- MORE -->
+    <section class="screen" id="s-more" data-tab="more">
+      <header class="top">
+        <div><h1>More</h1><div class="sub">Reports, tools and settings</div></div>
+        <div class="tools"></div>
+      </header>
+      <div class="scroll" id="more-body"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <div class="brand dk"><svg viewBox="22 24 60 60"><path d="M30 46 L50 29 L70 46 L70 71 L30 71 Z" fill="none" stroke="#1760f0" stroke-width="6.5"/><path d="M57 59 L77 79" stroke="#9ebfff" stroke-width="7"/></svg><span><b>QS Deals</b><small>by QS Capital</small></span></div>
+    <div class="grp dk g1">Workspace</div>
+    <button class="on" data-go="home"><svg></svg><span>Today</span></button>
+    <button data-go="analyze"><svg></svg><span>Analyze</span></button>
+    <button class="dk sub" data-go="cash"><svg></svg><span>DSCR Loan</span></button>
+    <button class="dk sub" data-go="sf"><svg></svg><span>Seller Finance</span></button>
+    <button class="dk sub" data-go="st"><svg></svg><span>Takeover</span></button>
+    <button class="dk sub" data-go="hy"><svg></svg><span>Hybrid</span></button>
+    <button class="dk sub" data-go="flip"><svg></svg><span>Fix &amp; Flip</span></button>
+    <button class="dk sub" data-go="brrrr"><svg></svg><span>BRRRR</span></button>
+    <button data-go="notes"><svg></svg><span>Deals</span></button>
+    <button data-go="leads"><svg></svg><span>Leads</span></button>
+    <button data-go="buyers"><svg></svg><span>Buyers</span></button>
+    <div class="grp dk g2">Analyze</div>
+    <div class="grp dk g3">Business</div>
+    <button data-go="more"><svg></svg><span>More</span></button>
+    <div class="dkuser dk" id="dkuser"></div>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/pdf.worker.min.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="lib/leaflet.js"></script>
+<script>try{localStorage.setItem("qsda.v1.saas.seen","1")}catch(e){}</script>
+<script src="app.js"></script>
+
+</body>
+</html>

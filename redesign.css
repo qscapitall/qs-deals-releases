@@ -1,0 +1,134 @@
+/* ===== 7.50 "Night Desk" redesign: one calm visual system on top of every screen (all features unchanged) ===== */
+@font-face{font-family:"Inter";src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url(fonts/spacegrotesk.woff2) format("woff2");font-weight:300 700;font-display:swap}
+
+/* tokens: light */
+:root{--font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--head:"Space Grotesk","Inter",system-ui,sans-serif;
+  --bg:#F5F7FB;--card:#FFFFFF;--glass-b:#E4E9F0;--line:#EDF1F6;--side:#FFFFFF;--fill:#F1F4F9;--muted:#5B6778;--fg:#0F172A;
+  --blue:#1760F0;--blue2:#1760F0;--bluebg:#EAF1FF;--blueln:#C9DAFF;
+  --green:#0F8A4F;--greenbg:rgba(15,138,79,.10);--red:#D92D20;--redbg:rgba(217,45,32,.09);--amber:#B45309;--amberbg:rgba(180,83,9,.10);
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 1px 1px rgba(15,23,42,.02);--pop:0 12px 40px rgba(15,23,42,.14);--spring:cubic-bezier(.25,.8,.3,1);--r:14px}
+/* tokens: dark */
+html.dark{--bg:#0B0F14;--card:#12181F;--glass-b:#1F2731;--line:#19202A;--side:#0E1319;--fill:#171E27;--muted:#8B98A5;--fg:#E6EDF3;
+  --blue:#4C8DFF;--blue2:#4C8DFF;--bluebg:#15233F;--blueln:#2A4A82;
+  --green:#3DDC97;--greenbg:rgba(61,220,151,.12);--red:#FF6B6B;--redbg:rgba(255,107,107,.12);--amber:#FFB547;--amberbg:rgba(255,181,71,.13);
+  --shadow:none;--pop:0 16px 48px rgba(0,0,0,.5)}
+
+/* type */
+html,body,button,input,select,textarea{font-family:var(--font)}
+body{-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01";letter-spacing:-.005em}
+.top h1,.shh,.sh b,h1,h2.shh,.hello b,.hello h1{font-family:var(--head);letter-spacing:-.02em}
+.top h1{font-weight:700}
+.tile b,.kp b,.kpis b,.stat b,.dnum,.lnum,.big,.gauge b,.summary b,.qbkpi b,.skring2 b{font-variant-numeric:tabular-nums}
+.tile b,.kp b,.qbkpi b{font-family:var(--head);font-weight:700;letter-spacing:-.01em}
+
+/* surfaces: flat cards, soft borders, one radius family */
+.tile,.card,.ncard,.scard,.gcard,.tcard,.qbcard,.summary{border-radius:var(--r)!important;border:1px solid var(--glass-b)!important;box-shadow:var(--shadow)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.dark .tile,html.dark .card,html.dark .ncard,html.dark .scard,html.dark .gcard,html.dark .tcard,html.dark .qbcard,html.dark .summary{background:var(--card)}
+.sheet{border-radius:20px 20px 0 0;box-shadow:var(--pop)!important;border:1px solid var(--glass-b)}
+html.dark .sheet{background:#121820}
+
+/* buttons */
+.btn{border-radius:12px!important;font-weight:600;letter-spacing:-.005em;box-shadow:none!important;border:1px solid var(--glass-b);transition:transform .12s,background .18s,filter .18s}
+.btn.pri{background:var(--blue);color:#fff;border-color:transparent}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn:active{transform:scale(.98)}
+.ib{border-radius:10px!important;transition:background .15s,color .15s}
+.ib:hover{background:var(--fill)!important}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:8px}
+
+/* inputs */
+.inp,input[type=text],input[type=number],input[type=search],input[type=tel],input[type=email],select,textarea{border-radius:10px}
+.inp:focus,input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)!important;box-shadow:0 0 0 3px var(--bluebg)!important}
+
+/* pills / chips: quiet by default, blue when on */
+.pill,.uchip,.tchips button,.chip{border-radius:999px}
+.tchips button.on,.uchip.on,.pill.on{background:var(--blue)!important;color:#fff!important;border-color:transparent!important}
+
+/* desktop shell: sidebar + topbar */
+.electron .tabbar,.tabbar{background:var(--side)}
+@media (min-width:1100px){
+  .tabbar{border-right:1px solid var(--glass-b)!important;gap:1px!important;padding:14px 10px!important}
+  .tabbar .grp{font-size:10.5px!important;letter-spacing:.09em!important;color:var(--muted)!important;opacity:.85;margin:12px 10px 4px!important}
+  .tabbar button{border-radius:10px!important;font-weight:550!important;color:var(--muted)!important;transition:background .15s,color .15s!important}
+  .tabbar button:hover{background:var(--fill)!important;color:var(--fg)!important}
+  .tabbar button.on{background:var(--bluebg)!important;color:var(--blue)!important;font-weight:650!important}
+  .tabbar button.sub{font-size:13px!important}
+  .topbar{background:var(--bg)!important;border-bottom:1px solid var(--glass-b)!important;backdrop-filter:none!important}
+  .topbar .gs{border-radius:12px!important;background:var(--card)!important;border:1px solid var(--glass-b)!important}
+  .topbar .tbnew{border-radius:12px!important}
+}
+
+/* lists and rows */
+.li{border-color:var(--line)!important}
+.lrow{border-radius:10px}
+.lrow:hover{background:var(--fill)}
+
+/* banners: tinted, no heavy color blocks */
+.banner{border-radius:12px!important;border:1px solid var(--blueln)!important;background:var(--bluebg)!important;color:var(--fg)!important}
+
+/* toasts */
+.toast{border-radius:12px!important;box-shadow:var(--pop)!important;font-weight:550}
+
+/* calm motion: quick, small, no bounce */
+.screen.on{animation:rdIn .22s ease-out both}
+@keyframes rdIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.anim,.summary{animation-duration:.25s!important}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* intro: short and clean (about 0.8 s), then the app; the PIN screen only after it */
+.splash{background:var(--bg)!important;transition:opacity .25s ease!important}
+html.dark .splash{background:#0B0F14!important}
+.sglow{animation:glow .5s ease-out forwards!important}
+.smark{animation:pop .35s ease-out forwards!important}
+.slogo .house{animation:draw .45s cubic-bezier(.65,0,.35,1) .05s forwards!important}
+.slogo .bar{animation:draw .2s ease-out .4s forwards!important}
+.shine::after{display:none}
+.sname{font-family:var(--head);animation:up .3s ease-out .35s forwards!important}
+.ssub{animation:up .3s ease-out .45s forwards!important}
+.sline{display:none!important}
+.splash.out .smark{transition:opacity .2s!important;transform:none!important}
+
+/* lock screen: calm card */
+.lock{background:var(--bg)!important;backdrop-filter:none!important;animation:rdIn .2s ease-out both}
+.lock b{font-family:var(--head);font-size:22px}
+
+/* ===== 7.51 layouts ===== */
+/* Today: Next up card */
+.w-next .nxcard{background:var(--card);border:1px solid var(--blueln);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.nxh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.nxk{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}.nxs{font-size:12.5px;color:var(--muted)}
+.nxb{display:flex;flex-wrap:wrap;align-items:center;gap:16px}.nxw{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.nxn{font-family:var(--head);font-size:26px;font-weight:600;letter-spacing:-.02em}.nxa{color:var(--muted);font-size:14px}
+.nxt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.nxt i{font-style:normal}
+.nxbtn{display:flex;gap:8px;flex-wrap:wrap}.nxbtn .btn{height:50px!important;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto!important;margin:0!important;flex:none}
+.nxbtn .btn svg{width:18px;height:18px}.nxgo{font-size:15px}
+@media (min-width:1100px){#home-body .w-next{grid-column:1/-1}}
+/* Today: goal bars */
+.gtcard.gbars{display:flex!important;flex-direction:column;align-items:stretch!important;gap:14px;background:var(--card)!important;border:1px solid var(--glass-b)!important;border-radius:var(--r)!important;box-shadow:var(--shadow)!important;padding:16px 18px!important;text-align:left;width:100%}
+.gbar{display:flex;flex-direction:column;gap:6px}.gbt{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);font-weight:550}.gbt b{color:var(--fg);font-variant-numeric:tabular-nums}.gbt small{color:var(--muted);font-weight:500}
+.gbar>i{display:block;height:8px;border-radius:8px;background:var(--glass-b);overflow:hidden}.gbar>i>i{display:block;height:100%;border-radius:8px;transition:width .6s ease}
+.gbe{font-style:normal;font-size:12.5px;font-weight:600;color:var(--amber);display:flex;align-items:center;gap:6px}.gbe svg{width:14px;height:14px}
+
+/* Deals: view switch + board */
+.dview{display:inline-flex;gap:4px;background:var(--fill);border-radius:12px;padding:4px;margin:4px 0 10px}
+.dview button{border:0;background:none;border-radius:9px;padding:7px 14px;font-weight:600;font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.dview button svg{width:15px;height:15px}.dview button.on{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+#s-notes.dboard #deals-body{max-width:none!important}
+.dbw{display:grid;grid-template-columns:repeat(6,minmax(172px,1fr));gap:12px;overflow-x:auto;padding-bottom:12px;align-items:start}
+.dcol{background:var(--fill);border:1px solid var(--glass-b);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:200px;transition:border-color .15s,background .15s}
+.dcol.dover{border-color:var(--blue);background:var(--bluebg)}
+.dcol header{display:flex;align-items:center;gap:8px;padding:4px 4px 2px}.dcol header b{flex:1;font-size:13.5px}.dcol header span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#s-notes.dboard #notes-list{display:block!important}
+.ddot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--muted)}.dd-offer{background:#8B5CF6}.dd-contract{background:var(--blue)}.dd-assigned{background:var(--amber)}.dd-closed{background:var(--green)}.dd-dead{background:var(--red)}
+.dcards{display:flex;flex-direction:column;gap:8px}
+.dcard{display:flex!important;flex-direction:column;align-items:stretch!important;gap:6px;text-align:left;padding:12px!important;cursor:grab;margin:0!important;width:100%}
+.dcard.drag{opacity:.45}.dcard .dch{display:flex;align-items:flex-start;gap:6px}.dcard .dch b{flex:1;font-size:13.5px;line-height:1.3;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+.dcard p{margin:0;font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dcard .chips:empty{display:none}.dfee{font-size:12.5px;font-weight:650;color:var(--green);font-variant-numeric:tabular-nums}
+.dempty{border:1.5px dashed var(--glass-b);border-radius:12px;padding:16px 8px;text-align:center;font-size:12.5px;color:var(--muted)}
+
+/* Analyze: strategy tabs */
+.antabs{display:flex;gap:4px;flex-wrap:wrap;background:var(--fill);border:1px solid var(--glass-b);border-radius:14px;padding:4px;margin:0 0 14px;width:max-content;max-width:100%}
+.antabs button{border:0;background:none;border-radius:10px;padding:8px 14px;font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.antabs button:hover{color:var(--fg)}.antabs button.on{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+@media (max-width:899px){.antabs{width:auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.antabs::-webkit-scrollbar{display:none}}
