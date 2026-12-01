@@ -1,24 +1,24 @@
 {
- "version": "7.42.0",
- "notes": "Skip trace: every file has its own controls: pause/resume, put on hold, run now, cancel, move up/down. Paused files keep their progress. Address search is one full-address cell plus an optional owner name. UI fixes.",
+ "version": "7.50.0",
+ "notes": "New look across the whole app: calmer colors (blue, light and dark), Inter and Space Grotesk fonts, flat cards, clearer sidebar and topbar. Quick intro (under 1 second); the PIN screen now appears only after the intro and after sign-in, never on top of them. Softer, quieter sounds. All features unchanged.",
  "win": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.42.0/QS-Deals-Setup-7.42.0.exe",
-   "sha256": "ed742b599c8598587d5d1c79534d23b8ba7d0de9e64ffcfc84ddbe29ee730a5f"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.50.0/QS-Deals-Setup-7.50.0.exe",
+   "sha256": "e15ae99d47a178862bd9673d8290ab3efde24ca66383a07ddabd1d1b1f98ad10"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.42.0/QS-Deals-Clean-Setup-7.42.0.exe",
-   "sha256": "e753bb6bc7cef324dd1e3e35d67e67ef5be75e4eb24b22d5a7723513613ef396"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.50.0/QS-Deals-Clean-Setup-7.50.0.exe",
+   "sha256": "fbc07a40599f4306d80ee95b60905ec56678136ae8aab836dcb60aee93fdbba2"
   }
  },
  "android": {
   "qs": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.42.0/QS-Deals-7.42.0.apk",
-   "sha256": "1930381711e5b020727feb2973e72095fb0c01461d9a87a7165d1d0db362684a"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.50.0/QS-Deals-7.50.0.apk",
+   "sha256": "c1f18e8f9b8e738a4fdbab9fa27d6f685f0f8b2e3edb0b5209bfcf7be0ff5cd1"
   },
   "clean": {
-   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.42.0/QS-Deals-Clean-7.42.0.apk",
-   "sha256": "2f8b33c90480cd2809836032fb2ff612d3345ee7bedce6b4e40f8160290efbb6"
+   "url": "https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/v7.50.0/QS-Deals-Clean-7.50.0.apk",
+   "sha256": "177d7fed1f56bbf199a040cf2788d0ee65a90c68deec26cc833eeccf541cd67a"
   }
  }
 }
