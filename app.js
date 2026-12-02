@@ -7302,7 +7302,7 @@ async function cbOpen() { // load the site once; everything else is the site's o
   CB.ready = true; return 'ok';
 }
 async function cbGap() { // timers between searches + rest breaks, exactly like the extension
-  const S2 = cbSet(), list = [S2.t1, S2.t2, S2.t3].map(Number).filter(x => x > 0); if (!CB.last) return;
+  const S2 = cbSet(), list = [S2.t1, S2.t2, S2.t3].map(Number).filter(x => x > 0); if (!CB.last || !SK.run) return; // timers only for list skip traces, never for one lead
   const k = S2.mode === 'random' ? Math.floor(Math.random() * list.length) : CB.turn++ % Math.max(1, list.length), secs = list[Math.min(k, list.length - 1)] || 0;
   const end = CB.last + secs * 1000; if (Date.now() < end) { cbTimer('wait', end - Date.now(), `timer ${k + 1}: ${secs}s`); while (Date.now() < end && !SKIP.stop) await skipWait(250); }
   if (S2.every > 0 && S2.rest > 0 && CB.fresh > 0 && CB.fresh % S2.every === 0 && !CB.rested) { CB.rested = true; const e2 = Date.now() + S2.rest * 6e4; cbTimer('rest', e2 - Date.now()); while (Date.now() < e2 && !SKIP.stop) await skipWait(250); }
@@ -8994,35 +8994,8 @@ document.addEventListener('dblclick', e => {
   copyText(t); toast('Copied: ' + (t.length > 40 ? t.slice(0, 40) + '…' : t));
 }, true);
 
-/* ================= Auto skip trace: every lead without a phone gets traced by itself, in the background ================= */
-const AUTO9 = {t: null, last: 0};
-function autoSkipOn() { return S.set.autoSkip !== false; }
-function autoSkipTodo() {
-  if (!LL.ready) return [];
-  return LL.all.filter(l => !l.del && l.owner && !callable(l).length && !cbEntity(l.owner) && !l.skAuto);
-}
-function autoSkipTick() {
-  try {
-    if (!autoSkipOn() || !skipOk() || SKIP.busy || SK.run) return;
-    if (SK.job && SK.job.rows.some(r => r.s === 'q') && !SK.job.auto) return; // a file you started comes first
-    const v = (QC.st && QC.st.vpn) || {}; if (skipPlat() === 'qc' && v.loc && v.loc !== 'US') return; // waits for your US VPN
-    const todo = autoSkipTodo().slice(0, 50); if (!todo.length) return;
-    const now = Date.now(); todo.forEach(l => { l.skAuto = now; leadSave(l, true); });
-    const rows = todo.map(l => { const x = l.x || {}, mk = k => { const h = Object.keys(x).find(h2 => new RegExp('^mail(ing)?\\s*' + k, 'i').test(h2)); return h ? x[h] : ''; }; const ma = cbAddr(mk('(address|street)'));
-      return {in: {owner: l.owner, street: ma.street, city: mk('city') || ma.city, st: mk('state') || ma.st, pa: l.addr, pc: l.city, ps: l.st, lead: l.id}, s: 'q'}; });
-    SK.job = {file: 'Auto skip trace · leads with no phone', at: now, i: 0, rows, leads: true, auto: true}; skJobSave();
-    if (S.ui.tab === 'skip') skRender(); skLoop();
-  } catch (e) { console.error('auto skip', e); }
-}
-setTimeout(autoSkipTick, 20000); AUTO9.t = setInterval(autoSkipTick, 60000);
-/* the switch, on the Skip Trace screen */
-{ const _skr9b = skRender; skRender = function (...a) { const r = _skr9b(...a); try {
-  const body = $('#sk-body'); if (!body || !skipOk() || body.querySelector('.v9auto')) return r;
-  const n = autoSkipTodo().length, on = autoSkipOn();
-  body.insertAdjacentHTML('afterbegin', `<div class="v9auto ${on ? 'on' : ''}"><div class="tx"><b>Auto skip trace ${on ? 'is on' : 'is off'}</b><small>${on ? (SK.run && SK.job && SK.job.auto ? 'Finding phones now for leads that have none. Results save to each lead.' : n ? `${n.toLocaleString('en-US')} lead${n === 1 ? '' : 's'} without a phone will be traced automatically${skipPlat() === 'qc' ? ' while your VPN is on US' : ''}.` : 'Every lead with an owner name already has a phone. New leads get traced by themselves.') : 'Turn it on and every lead without a phone gets traced by itself, with no typing or uploads.'}</small></div>
-    <label class="v9sw"><input type="checkbox" ${on ? 'checked' : ''}><i></i></label></div>`);
-  body.querySelector('.v9auto input').onchange = e => { S.set.autoSkip = e.target.checked; save(); toast(e.target.checked ? 'Auto skip trace on' : 'Auto skip trace off'); if (e.target.checked) autoSkipTick(); else if (SK.run && SK.job && SK.job.auto) { SKIP.stop = true; } skRender(); };
-} catch (e) {} return r; }; }
+
+
 
 /* deals board on every screen size, + Add under New (mockup) */
 dealsBoard = function () {
