@@ -645,3 +645,10 @@ body,#app,.screen,.v9,#sheet,.nddr,.ndpop{user-select:text!important;-webkit-use
 #rail,#tabbar,#topbar .tbact,.tabs,.ndseg,.chip,.btn,.ib,.v9b,.out,.stagepick button,.antabs,.qbtabs,#sk-tabs,kbd,svg{user-select:none!important;-webkit-user-select:none!important}
 button{-webkit-user-select:text;user-select:text}
 ::selection{background:var(--bluebg);color:inherit}
+.v9auto{display:flex;align-items:center;gap:16px;padding:14px 18px;margin:0 0 16px;border-radius:16px;border:1px solid var(--glass-b);background:var(--card)}
+.v9auto.on{border-color:var(--greenln,var(--blueln));background:var(--greenbg)}
+.v9auto .tx{flex:1;min-width:0}.v9auto b{display:block;font-size:14.5px}.v9auto small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.v9sw{position:relative;width:46px;height:26px;flex:none;cursor:pointer}.v9sw input{opacity:0;width:0;height:0;position:absolute}
+.v9sw i{position:absolute;inset:0;border-radius:999px;background:var(--fill);border:1px solid var(--glass-b);transition:.2s}
+.v9sw i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.v9sw input:checked+i{background:var(--green);border-color:transparent}.v9sw input:checked+i::after{left:22px}
