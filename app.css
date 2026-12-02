@@ -658,7 +658,7 @@ html.dark .banner{background:rgba(40,42,52,.88);border-color:rgba(255,255,255,.0
 .range{grid-column:span 2;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:10px 12px 12px}
 .range .rh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px}
 .range .rh b{font-size:13px}
-.range .rh small{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.range .rh small{font-size:11px;color:var(--muted);text-align:right;white-space:normal;overflow:visible}.kv b,.summary b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word}
 .range .rc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .range .rc>*{background:var(--fill);border-radius:11px;padding:8px 6px;text-align:center;min-width:0}
 .range .rc button:active{transform:scale(.96)}
