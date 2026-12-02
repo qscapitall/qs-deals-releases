@@ -6824,7 +6824,7 @@ function qbContacts() {
     return [esc(x.name), qbN(ls.length), qbN(ph), `<b class="g-t">${qbN(ok)}</b>`, qbN(out), noPh && skipOk() ? `<button class="qblink" data-qbskip="${esc(x.id)}">Find phones (${qbN(noPh)})</button>` : '']; });
   return `<div class="qbgrid2">${qbCard(`<div class="qbh"><h2>Homeowner lists</h2>${typeof canPerm === 'function' && !canPerm('imp') ? '' : `<button class="btn pri sm" data-qbimport>${lu('upload')}Import list</button>`}</div>
     <p class="qbmuted">Your Leads lists are your QBlast contacts. Import a skip-traced file here or in Leads; column matching, duplicates and bad numbers are handled by the Leads importer.</p>
-    ${qbTable(['List', 'Homeowners', 'Phones', 'Textable', 'Opted out', ''], rows, 'No lead lists yet. Import one.')}${skipOk() ? '<p class="qbmuted">Find phones looks up homeowners without a phone on CyberBackgroundChecks in a hidden browser. Needs a US connection (Tuxler VPN) while it runs.</p>' : ''}`)}
+    ${qbTable(['List', 'Homeowners', 'Phones', 'Textable', 'Opted out', ''], rows, 'No lead lists yet. Import one.')}${skipOk() ? '<p class="qbmuted">Find phones looks up homeowners without a phone on QSkip in a hidden browser. Needs a US connection (Tuxler VPN) while it runs.</p>' : ''}`)}
   ${qbCard(`<div class="qbh"><h2>Do not text</h2><span class="pill mu">${qbN(new Set([...opt, ...DNC.opt, ...DNC.team]).size)}</span></div>
     <p class="qbmuted">Anyone who replies STOP, END, CANCEL, UNSUBSCRIBE or QUIT is added at once, for the whole team, and is never texted or called again. Your National DNC file is skipped too (More › Settings).</p>
     ${qbWrite() ? `<div class="qbrow"><input id="qb-optadd" placeholder="Add a number" inputmode="tel"><button class="btn sm" data-qboptadd>${lu('ban')}Add</button></div>` : ''}
@@ -7420,7 +7420,7 @@ function skipAlarm(on, kind) { // kind: 'check' (human check) or 'vpn' (VPN off)
     <div class="skmute">${lu('bell')}<span>Beeps every 30 seconds until the VPN is back.</span><button class="qblink" id="sk-mute">${SK.mute ? 'Unmute' : 'Mute'}</button></div>
     <div class="qbrow"><button class="btn sm" id="sk-stop1">Pause</button>${qc ? '<button class="btn sm pri" id="sk-showw">Open the QConnect browser</button>' : ''}</div></div></div>`
   : `<div class="skal"><div class="skalh"><span class="skring">${lu('bell')}</span><span><b>Human check needed</b><small>${where}</small></span></div>
-    <div class="skalb"><p id="sk-chktxt">CyberBackgroundChecks wants to confirm a person is searching. Nothing opens until you press <b>Open the check</b>. Then tap the check in that window; QS Deals hides it and continues by itself.</p>
+    <div class="skalb"><p id="sk-chktxt">QSkip wants to confirm a person is searching. Nothing opens until you press <b>Open the check</b>. Then tap the check in that window; QS Deals hides it and continues by itself.</p>
     ${SK.chk && SK.chk.note ? `<p class="skmsg a-t" style="margin:0 0 10px">${esc(SK.chk.note)}</p>` : ''}${CB.checks > 1 ? `<p class="qbmuted" style="margin:0 0 10px">Checks this session: ${CB.checks}</p>` : ''}
     <div class="skmute">${lu('bell')}<span>Beeps 3 times, then every 30 seconds until it's done.</span><button class="qblink" id="sk-mute">${SK.mute ? 'Unmute' : 'Mute'}</button></div>
     <div class="qbrow"><button class="btn sm" id="sk-skip1">Skip this owner</button><button class="btn sm" id="sk-stop1">Pause</button><button class="btn sm pri" id="sk-showw">Open the check</button></div></div></div>`;
@@ -7440,7 +7440,7 @@ function skMount() {
   const qb = document.querySelector('#tabbar > [data-go=qblast]') || document.querySelector('#tabbar > [data-go=leads]');
   if (qb) { const b = document.createElement('button'); b.dataset.go = 'skip'; b.innerHTML = lu('user-search') + '<span>Skip Trace</span>'; qb.after(b); NAVI.skip = b.querySelector('svg').outerHTML; }
   const s = document.createElement('section'); s.className = 'screen'; s.id = 's-skip'; s.dataset.tab = 'skip';
-  s.innerHTML = `<header class="top"><div><h1>Skip Trace</h1><div class="sub">Find owner phone numbers from CyberBackgroundChecks, in the background</div></div><div class="tools" id="sk-tools"></div></header><nav class="qbtabs" id="sk-tabs"></nav><div class="scroll qbscroll" id="sk-body"></div>`;
+  s.innerHTML = `<header class="top"><div><h1>Skip Trace</h1><div class="sub">Find owner phone numbers from QSkip, in the background</div></div><div class="tools" id="sk-tools"></div></header><nav class="qbtabs" id="sk-tabs"></nav><div class="scroll qbscroll" id="sk-body"></div>`;
   document.querySelector('.screens').appendChild(s);
   const _go = go; go = function (t) { _go(t); if (t === 'skip' && S.ui.tab === 'skip') skRender(); };
   s.addEventListener('click', skClick); s.addEventListener('change', skChange);
@@ -7585,7 +7585,7 @@ function skToBuyers(items) {
 }
 /* template + file upload */
 const SK_TPL = ['First Name', 'Last Name', 'Owner Full Name', 'Mailing Address', 'Mailing City', 'Mailing State', 'Mailing Zip', 'Property Address', 'Property City', 'Property State', 'Property Zip', 'Phone'];
-/* what each column does on CyberBackgroundChecks: name search = /people/first-last/state/city, address search = /address/street/city/state, phone = /phone/ */
+/* what each column does on QSkip: name search = /people/first-last/state/city, address search = /address/street/city/state, phone = /phone/ */
 const SK_TPL_USE = [['First Name', 'Name search + picks the person', 'need'], ['Last Name', 'Name search + picks the person', 'need'], ['Owner Full Name', 'Instead of First + Last ("John Doe" or "DOE JOHN")', 'opt'],
   ['Mailing Address', 'Address search (runs first, most accurate)', 'rec'], ['Mailing City', 'Address + name search', 'rec'], ['Mailing State', 'Required (2 letters)', 'need'], ['Mailing Zip', 'Kept with the result', 'opt'],
   ['Property Address', 'Becomes the lead address; confirms the match', 'opt'], ['Property City', 'Second name search', 'opt'], ['Property State', 'Second name search', 'opt'], ['Property Zip', 'Kept with the result', 'opt'], ['Phone', 'Only for a reverse phone lookup', 'opt']];
