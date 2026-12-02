@@ -207,11 +207,11 @@ html.dark .v9 .toast button{color:#1760F0}
 .v9 .strat .ic{width:46px;height:46px;border-radius:14px;background:var(--blbg);color:var(--bl);display:grid;place-items:center}
 .v9 .strat b{font-size:17px}
 .v9 .strat small{color:var(--mu);line-height:1.5;font-size:13.5px}
-.v9 .calc{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.v9 .calc{display:grid;width:100%;max-width:1320px;margin:0 auto;grid-template-columns:minmax(0,1fr) 460px;gap:28px;align-items:start}
 .v9 .igrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .v9 .verdict{position:sticky;top:0;display:flex;flex-direction:column;gap:16px}
 .v9 .ring{width:96px;height:96px;flex:none}
-.v9 .qgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.v9 .qgrid{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:28px;align-items:start}
 .v9 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .v9 .kpi{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:20px;box-shadow:var(--sh)}
 .v9 .kpi b{display:block;font-family:var(--head);font-size:28px;font-variant-numeric:tabular-nums}
@@ -489,7 +489,7 @@ html.nd #sheet:has(.v9lead) .dsc,html.nd #sheet:has(.v9lead){background:var(--bg
 html.nd .v9calc .seg3,html.nd .v9calc .panels{display:none!important}
 html.nd .v9calc>.v9cv{padding:0 40px 60px;overflow:auto;min-height:0}
 @media (max-width:1099px){html.nd .v9calc>.v9cv{padding:0 16px 120px}}
-.v9cv .calc{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.v9cv .calc{display:grid;width:100%;max-width:1320px;margin:0 auto;grid-template-columns:minmax(0,1fr) 460px;gap:28px;align-items:start}
 @media (max-width:1099px){.v9cv .calc{grid-template-columns:minmax(0,1fr)}.v9cv .verdict{order:-1}}
 .v9cv .v9d>div,.v9cv .v9p>div{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;background:none!important;border:0!important;padding:0!important}
 @media (max-width:700px){.v9cv .v9d>div,.v9cv .v9p>div{grid-template-columns:1fr 1fr!important}}
