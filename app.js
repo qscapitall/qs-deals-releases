@@ -7279,6 +7279,7 @@ async function cbHuman() { // the site wants a person: alert + beep, nothing ope
   CB.checks = (CB.checks || 0) + 1;
   SK.chk = {open: false, at: Date.now(), note: CB.passIp && CB.ip && CB.passIp !== CB.ip ? `Your VPN address changed since your last check (${CB.passIp} → ${CB.ip}). The site's "passed" status only works for one address, so it asks again. Pick one fixed US location in Tuxler.` : CB.passIp && CB.ip ? `Same VPN address as your last check (${CB.ip}). The site is asking again on the same address.` : ''};
   skipAlarm(true); cbTimer('check');
+  if (window.QCWEB && QCX() === window.QCWEB && SK.chk) { SK.chk.open = true; try { skipShow(true); } catch (e) {} } // website: the check window opens by itself, and closes when you pass
   let ok = false; const end = Date.now() + 30 * 6e4;
   const qc = skipPlat() === 'qc', clear = p => p && p.ch === false && /cyberbackgroundchecks/i.test(p.host || '') && p.n > 40;
   while (Date.now() < end && !SKIP.stop && !SKIP.skipOne) {
@@ -8960,11 +8961,11 @@ if (window.QCWEB) {
     <li><b>Download QConnect</b><span>A small Chrome extension that runs the searches in your own Chrome, the same way the Windows app does. It only talks to this website.</span><a class="btn sm pri" href="${ZIP}" download>${lu('download')}Download QConnect</a></li>
     <li><b>Install it (one time)</b><span>Right-click the zip → <b>Extract All</b>. Open <b>chrome://extensions</b>, turn on <b>Developer mode</b> (top right), press <b>Load unpacked</b> and pick the extracted folder. Keep that folder.</span></li>
     <li><b>Turn on your VPN</b><span>Use Tuxler or any VPN and pick a <b>United States</b> location. The people-search site only works from the US.</span></li>
-    <li><b>Search</b><span>Come back here. When the bar shows <b>US</b>, search one owner or upload a file. Searches run hidden in a minimized window; you won't see it unless the site asks for a human check.</span></li></ol>`;
+    <li><b>Search</b><span>Come back here. When the bar shows <b>US</b>, search one owner or upload a file. Searches run with no window at all. A window opens by itself only if the site asks for a human check, and closes when you pass it.</span></li></ol>`;
   const webGate = () => {
     const q = QC.st || {}, loc = (q.vpn || {}).loc || '';
     if (!QCWEB.ok) return `<div class="qbgrid2"><div class="qbcol">${qbCard(`<h2>Skip Trace on the website</h2><p class="qbmuted" style="margin-top:0">${QCWEB.tried ? 'QConnect is not installed in this browser yet.' : 'Looking for QConnect…'} It works on a computer with Google Chrome or Microsoft Edge. Phones can't run it.</p>${how}<div class="qbrow"><button class="btn sm" data-v9qc="check">${lu('refresh-cw')}I installed it, check again</button></div>`, 'hi')}</div>
-      <div class="qbcol">${qbCard(`<h2>How it works</h2><p class="qbmuted" style="margin:0">QS Deals sends each search to QConnect. QConnect opens the people-search site in a minimized window in your Chrome, through your VPN, reads the phone numbers and sends them back here. Results save to your leads like on the PC.</p><p class="qbmuted">Before every search it checks that your connection is in the United States. If the site asks for a human check, you get an alert, finish it in the window that opens, and the file continues.</p>`)}</div></div>`;
+      <div class="qbcol">${qbCard(`<h2>How it works</h2><p class="qbmuted" style="margin:0">QS Deals sends each search to QConnect. QConnect reads the people-search site in the background of your Chrome, through your VPN, with no window, takes the phone numbers and sends them back here. Results save to your leads like on the PC.</p><p class="qbmuted">Before every search it checks that your connection is in the United States. If the site asks for a human check, a window opens by itself with a beep; finish the check and it closes, and the file continues.</p>`)}</div></div>`;
     if (loc !== 'US') return `<div class="qbgrid2"><div class="qbcol">${qbCard(`<h2>Turn on your VPN</h2><p class="qbmuted" style="margin-top:0">This needs a <b>United States</b> connection. ${loc ? `Right now you are connected from <b>${esc(loc)}</b>${(q.vpn || {}).ip ? ' (' + esc(q.vpn.ip) + ')' : ''}.` : 'Checking your connection…'}</p>
       <p class="qbmuted">Open your VPN (Tuxler or any VPN), pick a <b>United States</b> location, then press Check again.</p><div class="qbrow"><button class="btn sm pri" data-v9qc="vpn">${lu('refresh-cw')}Check again</button></div>`, 'hi')}</div>
       <div class="qbcol">${qbCard(`<h2>QConnect</h2><p class="qbmuted" style="margin:0">Installed and connected${QCWEB.v ? ' · version ' + esc(QCWEB.v) : ''}.</p>`)}</div></div>`;
@@ -8972,7 +8973,7 @@ if (window.QCWEB) {
   };
   const _skr = skRender;
   skRender = function (...a) {
-    if (QCWEB.ok && QCWEB.v && QCWEB.v < '1.1.0' && !QCWEB.warned) { QCWEB.warned = 1; ndToast('QConnect has an update: download it again, then press Reload on it in chrome://extensions', 'Download', () => { location.href = ZIP; }); }
+    if (QCWEB.ok && QCWEB.v && QCWEB.v < '1.2.0' && !QCWEB.warned) { QCWEB.warned = 1; ndToast('QConnect has an update: download it again, then press Reload on it in chrome://extensions', 'Download', () => { location.href = ZIP; }); }
     const g = webGate(); const body = $('#sk-body');
     if (g && body) { _skr(...a); body.innerHTML = g; body.querySelectorAll('[data-v9qc]').forEach(b => b.onclick = async () => { b.disabled = true; const st = await QCWEB.check(true); QC.st = st; b.disabled = false; if (QCWEB.ok && (st.vpn || {}).loc !== 'US' && b.dataset.v9qc === 'vpn') toast((st.vpn || {}).loc ? 'Still not US (' + st.vpn.loc + ')' : 'Could not check the connection'); skRender(); }); return; }
     if (SK.tab === 'qc' && body) { _skr(...a); const q = QC.st || {}, v = q.vpn || {};
