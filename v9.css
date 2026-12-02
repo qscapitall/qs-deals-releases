@@ -640,3 +640,8 @@ html.nd #sk-body .v9skg,html.nd #sk-body .v9skg>.qbcol{gap:16px!important}
 @media (max-width:1099px){.v9 .hello{flex-direction:column!important;align-items:stretch!important;gap:12px!important}.v9 .goals{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;width:100%!important}.v9 .goal{min-width:0!important;width:auto!important;padding:8px 10px!important}.v9 .goal .row{font-size:12px}}
 @media (max-width:1099px){.v9lead .ldet>.row:first-child{flex-wrap:wrap!important}.v9lead .ldet>.row:first-child>div:not(.row){flex:1 1 0!important;min-width:0!important}.v9lead .ldet>.row:first-child>.row{flex:1 1 100%!important;order:3}.v9lead .ldet>.row:first-child>.row .btn{flex:1;justify-content:center}}
 @media (max-width:1099px){.v9lead .out kbd,.v9lead .sech .mu{display:none!important}}
+/* names, phones and addresses can be selected and copied everywhere */
+body,#app,.screen,.v9,#sheet,.nddr,.ndpop{user-select:text!important;-webkit-user-select:text!important}
+#rail,#tabbar,#topbar .tbact,.tabs,.ndseg,.chip,.btn,.ib,.v9b,.out,.stagepick button,.antabs,.qbtabs,#sk-tabs,kbd,svg{user-select:none!important;-webkit-user-select:none!important}
+button{-webkit-user-select:text;user-select:text}
+::selection{background:var(--bluebg);color:inherit}
