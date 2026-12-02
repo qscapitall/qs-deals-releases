@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QS Deals — Skip Trace Setup</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;max-width:760px;margin:0 auto;padding:24px;line-height:1.55;color:#111}
+h1{margin-bottom:4px} .sub{color:#555;margin-top:0}
+.card{border:1px solid #ddd;border-radius:12px;padding:16px 20px;margin:16px 0}
+.btn{display:inline-block;background:#111;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600}
+ol li{margin:8px 0} code{background:#f2f2f2;padding:2px 6px;border-radius:4px}
+.warn{background:#fff7e6;border-color:#e6c200}
+</style>
+</head>
+<body>
+<h1>Skip Trace Setup</h1>
+<p class="sub">QS Deals by QS Capital — read this before you run Skip Trace.</p>
+
+<div class="card warn">
+<b>Skip Trace will not run correctly on its own.</b>
+It reads Cyber Background Checks through a real browser on <b>your</b> computer.
+You must install the tools below first.
+</div>
+
+<div class="card">
+<h2>You need to install</h2>
+<ol>
+<li><b>Google Chrome</b> — Skip Trace runs inside Chrome on your PC.</li>
+<li><b>QConnect for QS Deals</b> Chrome extension — this connects this website to Chrome so searches can run in the background.</li>
+<li><b>Tuxler VPN</b>, set to a <b>United States</b> location — Cyber Background Checks blocks non-US connections.</li>
+<li><b>Node.js</b> (free, from nodejs.org) <b>and the QS Puppeteer Stealth tool</b> below — Puppeteer with the stealth plugin, so the browser is not flagged as a robot.</li>
+</ol>
+</div>
+
+<div class="card">
+<h2>Install the Puppeteer Stealth tool</h2>
+<ol>
+<li>Download the tool: <br><br><a class="btn" href="qs-skip-trace-stealth.zip">Download qs-skip-trace-stealth.zip</a></li>
+<li>Unzip it on your PC.</li>
+<li>Turn on <b>Tuxler</b> and set the location to <b>United States</b>.</li>
+<li>Open a terminal in the unzipped folder and run:<br><code>npm install</code><br>then:<br><code>npm run probe</code></li>
+<li>Leave Chrome / QConnect running when you use Skip Trace in QS Deals.</li>
+</ol>
+<p>If the site asks for a human check, finish the check in the window that opens — then Skip Trace continues by itself.</p>
+</div>
+
+<p><a href="/">← Back to QS Deals</a></p>
+</body>
+</html>
