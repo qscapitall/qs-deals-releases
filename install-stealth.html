@@ -15,34 +15,58 @@ ol li{margin:8px 0} code{background:#f2f2f2;padding:2px 6px;border-radius:4px}
 </head>
 <body>
 <h1>Skip Trace Setup</h1>
-<p class="sub">QS Deals by QS Capital — read this before you run Skip Trace.</p>
+<p class="sub">QS Deals by QS Capital — set this up once, then Skip Trace just works.</p>
 
 <div class="card warn">
-<b>Skip Trace will not run correctly on its own.</b>
-It reads Cyber Background Checks through a real browser on <b>your</b> computer.
-You must install the tools below first.
+<b>Skip Trace needs 3 things on your computer:</b> Chrome, the QConnect extension, and a US VPN.
+There is also an extra tool (Puppeteer) that makes searches smoother. Steps below — 5 minutes, one time only.
 </div>
 
 <div class="card">
-<h2>You need to install</h2>
+<h2>Step 1 — Install the QConnect extension</h2>
 <ol>
-<li><b>Google Chrome</b> — Skip Trace runs inside Chrome on your PC.</li>
-<li><b>QConnect for QS Deals</b> Chrome extension — this connects this website to Chrome so searches can run in the background.</li>
-<li><b>Tuxler VPN</b>, set to a <b>United States</b> location — Cyber Background Checks blocks non-US connections.</li>
-<li><b>Node.js</b> (free, from nodejs.org) <b>and the QS Puppeteer Stealth tool</b> below — Puppeteer with the stealth plugin, so the browser is not flagged as a robot.</li>
+<li>Use <b>Google Chrome</b> on a computer. Phones can't do this.</li>
+<li>Download QConnect: <br><br><a class="btn" href="qconnect-web.zip">Download QConnect</a></li>
+<li>Right-click the downloaded zip → <b>Extract All</b>. Keep the folder — do not delete it.</li>
+<li>In Chrome, go to <code>chrome://extensions</code></li>
+<li>Turn on <b>Developer mode</b> (top right).</li>
+<li>Click <b>Load unpacked</b> and pick the folder you extracted.</li>
+<li>Done. QConnect is installed when you see it in the extensions list.</li>
 </ol>
 </div>
 
 <div class="card">
-<h2>Install the Puppeteer Stealth tool</h2>
+<h2>Step 2 — Turn on a US VPN</h2>
 <ol>
-<li>Download the tool: <br><br><a class="btn" href="qs-skip-trace-stealth.zip">Download qs-skip-trace-stealth.zip</a></li>
+<li>Open <b>Tuxler VPN</b> (or any VPN).</li>
+<li>Pick a <b>United States</b> location and connect.</li>
+<li>The search site blocks non-US connections, so the VPN must stay on while you skip trace.</li>
+</ol>
+</div>
+
+<div class="card">
+<h2>Step 3 — Install the Puppeteer tool (extra, recommended)</h2>
+<p>What is it? A small robot browser that runs <b>hidden</b> — no window opens, nothing interrupts you.
+It only works on the Skip Trace part, only on the search site.</p>
+<ol>
+<li>Install <b>Node.js</b> (free) from <b>nodejs.org</b>. Restart your computer if it asks.</li>
+<li>Download the tool: <br><br><a class="btn" href="qs-skip-trace-stealth.zip">Download the Puppeteer tool</a></li>
 <li>Unzip it on your PC.</li>
-<li>Turn on <b>Tuxler</b> and set the location to <b>United States</b>.</li>
-<li>Open a terminal in the unzipped folder and run:<br><code>npm install</code><br>then:<br><code>npm run probe</code></li>
-<li>Leave Chrome / QConnect running when you use Skip Trace in QS Deals.</li>
+<li>Make sure your VPN from Step 2 is on (United States).</li>
+<li>Open the unzipped folder, open a terminal inside it, and run:<br>
+<code>npm install</code><br>then:<br><code>npm run probe</code></li>
+<li>That's it. It runs in the background by itself when Skip Trace runs.</li>
 </ol>
-<p>If the site asks for a human check, finish the check in the window that opens — then Skip Trace continues by itself.</p>
+</div>
+
+<div class="card">
+<h2>How to use Skip Trace</h2>
+<ol>
+<li>Chrome open, QConnect installed, VPN on US.</li>
+<li>Come back to QS Deals → <b>Skip Trace</b>.</li>
+<li>Search one owner, or upload a file of owners.</li>
+<li>Searches run with no window. If the site asks for a human check, a window opens — finish the check and it continues by itself.</li>
+</ol>
 </div>
 
 <p><a href="/">← Back to QS Deals</a></p>
