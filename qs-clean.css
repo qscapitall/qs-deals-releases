@@ -1,0 +1,93 @@
+/* ============================================================
+   QS Deals — qs-clean.css
+   Final layout layer. Loaded LAST in index.html, after v9.css.
+   Purpose: wider, cleaner, no overlaps. Same colours, same
+   style, same tabs — this file only fixes layout:
+   width, spacing, overflow and stacking order.
+   It does not change any app logic (app.js is untouched).
+   ============================================================ */
+
+:root{
+  --qs-max:1320px;        /* widest the content is allowed to get on PC */
+  --qs-gap:16px;          /* the one spacing size used everywhere */
+  --qs-gap-lg:24px;
+  /* One layer order for the whole site, low to high:
+     content 0 · top bar 25 · bottom tab bar 20 (below top bar popups)
+     · scrim 40 · sheets/menus 41-50 · toast 80 · splash 100 · gate top */
+}
+
+/* ---------- 1. Safety: nothing may push the page sideways ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+img,svg,video,canvas,iframe,table{max-width:100%}
+input,select,textarea{max-width:100%}
+/* Flex and grid children must be allowed to shrink — this is the
+   single biggest cause of text and cards overlapping each other. */
+.scroll>*,.panels>*,.tiles>*,.list>*,.group>*{min-width:0}
+/* Long words, addresses and links wrap instead of bursting out. */
+.top .sub,.top .addr,.li,.lrow,.tile,.group{overflow-wrap:break-word}
+
+/* ---------- 2. Readability: a touch bigger, calmer line spacing ---------- */
+body{line-height:1.45}
+.scroll{line-height:1.5}
+
+/* ---------- 3. Consistent spacing: cards never touch ---------- */
+.tiles{gap:var(--qs-gap)}
+.summary{margin-bottom:var(--qs-gap)}
+.top{margin-bottom:var(--qs-gap)}
+
+/* ---------- 4. PC (1100px and up): wider, centred, more air ---------- */
+@media (min-width:1100px){
+  /* Centre each screen's own blocks and cap them at --qs-max.
+     #s-leads is excluded: it is a full-width two-pane workspace
+     and already uses the whole width correctly. */
+  .screen:not(#s-leads)>header.top,
+  .screen:not(#s-leads)>.summary,
+  .screen:not(#s-leads)>.seg3,
+  .screen:not(#s-leads)>.panels,
+  .screen:not(#s-leads)>.scroll{
+    width:100%;
+    max-width:var(--qs-max);
+    margin-left:auto;
+    margin-right:auto;
+    align-self:center;
+  }
+  .screen{padding-left:var(--qs-gap-lg);padding-right:var(--qs-gap-lg)}
+
+  /* Lift the old narrow caps inside the widened area.
+     These blocks were capped at 720-760px while everything
+     around them grew — that mismatch caused crowding/overlap. */
+  .earn,.search,.gcard,.qrow,.kpis,.qwhome,
+  #more-body .group,#contacts-list,
+  #deals-body>.earn,#deals-body>.search{max-width:none}
+}
+
+/* ---------- 5. Phone (under 700px): one column, no sideways scroll ---------- */
+@media (max-width:700px){
+  .screen{padding-left:16px;padding-right:16px}
+  .tiles{grid-template-columns:1fr 1fr;gap:12px}
+  /* Any wide table or row scrolls inside its own box,
+     never the whole page. */
+  .scroll table{display:block;overflow-x:auto;max-width:100%}
+  /* Buttons in a card go full width so labels never collide. */
+  .sheet{max-height:92vh}
+  .toast{max-width:92vw;white-space:normal;text-align:center}
+}
+
+/* Very small phones */
+@media (max-width:420px){
+  .tiles{grid-template-columns:1fr}
+  .top h1{font-size:26px}
+}
+
+/* ---------- 6. Stacking: one clear order, nothing covers text ---------- */
+/* Content stays at the bottom of the stack by default (z-index auto/0).
+   Only these fixed layers sit above it, in this order: */
+.tabbar{z-index:20}          /* bottom nav, phone */
+.topbar{z-index:25}          /* desktop top bar */
+.scrim{z-index:40}           /* dim background for sheets */
+.sheet{z-index:41}           /* bottom sheets / menus */
+.gres{z-index:50}            /* global search results drop-down */
+.toast{z-index:80}           /* small message pill */
+.splash{z-index:100}         /* opening splash, above app only */
+/* #gate keeps its own top value (100000) from app.css — untouched. */
