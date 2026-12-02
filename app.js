@@ -8973,7 +8973,7 @@ if (window.QCWEB) {
   };
   const _skr = skRender;
   skRender = function (...a) {
-    if (QCWEB.ok && QCWEB.v && QCWEB.v < '1.2.0' && !QCWEB.warned) { QCWEB.warned = 1; ndToast('QConnect has an update: download it again, then press Reload on it in chrome://extensions', 'Download', () => { location.href = ZIP; }); }
+    if (QCWEB.ok && QCWEB.v && QCWEB.v < '1.3.0' && !QCWEB.warned) { QCWEB.warned = 1; ndToast('QConnect has an update: download it again, then press Reload on it in chrome://extensions', 'Download', () => { location.href = ZIP; }); }
     const g = webGate(); const body = $('#sk-body');
     if (g && body) { _skr(...a); body.innerHTML = g; body.querySelectorAll('[data-v9qc]').forEach(b => b.onclick = async () => { b.disabled = true; const st = await QCWEB.check(true); QC.st = st; b.disabled = false; if (QCWEB.ok && (st.vpn || {}).loc !== 'US' && b.dataset.v9qc === 'vpn') toast((st.vpn || {}).loc ? 'Still not US (' + st.vpn.loc + ')' : 'Could not check the connection'); skRender(); }); return; }
     if (SK.tab === 'qc' && body) { _skr(...a); const q = QC.st || {}, v = q.vpn || {};
