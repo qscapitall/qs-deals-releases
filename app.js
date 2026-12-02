@@ -108,7 +108,7 @@ function hy() {
 const tone = (coc, r) => coc >= r.target ? 'g' : coc >= r.amber ? 'a' : 'r';
 // deal score: best exit, judged against its own target and rules
 function grade() {
-  const opts = [['Cash', cash(), 1], ['Seller Fi', sf(), 0], ['Takeover', st(), 0], ['Hybrid', hy(), 0]];
+  const opts = [['Cash', cash(), 1], ['Seller Finance', sf(), 0], ['Takeover', st(), 0], ['Hybrid', hy(), 0]];
   let best = null;
   for (const [name, r] of opts) {
     if (!r.ready) continue;
