@@ -652,3 +652,44 @@ button{-webkit-user-select:text;user-select:text}
 .v9sw i{position:absolute;inset:0;border-radius:999px;background:var(--fill);border:1px solid var(--glass-b);transition:.2s}
 .v9sw i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
 .v9sw input:checked+i{background:var(--green);border-color:transparent}.v9sw input:checked+i::after{left:22px}
+/* 8.6 polish: gauge number always fits inside its circle; What if sits cleanly under it */
+.v9cv .v9ring .gauge,.v9 .gauge{container-type:size}
+.v9cv .v9ring svg{width:100%!important;height:100%!important}
+.v9cv .v9ring .gauge{width:104px!important;height:104px!important}
+.gauge .v{font-size:clamp(12px,19cqw,24px)!important;white-space:nowrap;padding:0 6px;letter-spacing:-.4px}
+.v9cv .gcol .wbtn,.v9 .gcol .wbtn,.gcol .wbtn{position:static!important;transform:none!important;margin:4px 0 0!important;white-space:nowrap}
+@media (max-width:600px){
+ .v9calc header.top .tools{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+ .v9calc header.top .tools>*{min-width:0;justify-content:center;padding:0 8px!important;font-size:13.5px!important;gap:6px!important;overflow:hidden;white-space:nowrap;width:auto!important}
+ .v9calc header.top .tools>* svg{display:none!important}
+ .v9cv .v9vc .row:has(.v9ring){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:16px!important}
+ .v9cv .v9vc .row:has(.v9ring)>*:not(.v9ring){min-width:0;flex:1}
+ .v9cv .v9ring .gauge{width:92px!important;height:92px!important}
+ .v9cv .v9vc .big{font-size:clamp(20px,7.2vw,28px)!important;white-space:nowrap}
+ .v9.v9cv{padding-left:0!important;padding-right:0!important}
+ .v9cv .verdict{padding-left:0!important;padding-right:0!important}
+ html body .screen.v9calc>header.top{display:block!important;padding-left:0!important;padding-right:0!important}
+ .v9calc header.top>div,.v9calc header.top .tools{width:100%!important;max-width:none!important}
+ .v9calc header.top .tools .v9b{min-width:0;justify-content:center;padding:0 8px!important;font-size:13.5px!important;gap:6px!important;overflow:hidden;white-space:nowrap}
+ .v9calc header.top .tools .v9b svg{display:none!important}
+ .v9calc header.top .tools>*:nth-child(n+4){grid-column:1/-1;width:100%!important;justify-content:center}
+}
+.v9cv .v9ring{margin-bottom:14px}
+@media (max-width:600px){
+ .sheet.v9deal .v9dh{padding:12px 4px 4px!important}
+ .sheet.v9deal .dtabs{display:flex!important;overflow-x:auto;scrollbar-width:none;margin:0 4px!important;width:auto!important;gap:2px}
+ .sheet.v9deal .dtabs::-webkit-scrollbar{display:none}
+ .sheet.v9deal .dtabs button{flex:1 0 auto;padding:0 10px!important;font-size:13px!important;white-space:nowrap;overflow:visible!important;text-overflow:clip!important}
+}
+@media (max-width:600px){
+ .v9 .goal{padding:9px 10px!important}
+ .v9 .goal .t,.v9 .goal span,.v9 .goal small{white-space:nowrap;font-size:12px!important}
+ .v9 .goal b{font-size:12.5px!important}
+ .sheet.v9deal .dtabs{margin:0!important;max-width:none!important;align-self:stretch;justify-content:flex-start!important}
+}
+@media (max-width:600px){
+ html.nd body .screen>header.top{padding-left:2px!important;padding-right:0!important}
+ .ndseg{overflow-x:auto;scrollbar-width:none;max-width:100%}.ndseg::-webkit-scrollbar{display:none}.ndseg button{flex:none;white-space:nowrap}
+ html body .screen>.v9:not(.v9cv){padding-left:0!important;padding-right:0!important}
+ .v9 .goal .row{flex-direction:column!important;align-items:flex-start!important;gap:2px!important}
+}
