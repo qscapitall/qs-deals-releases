@@ -6432,13 +6432,15 @@ function detBuild(P, R, Sl, X) {
     const od = names.reduce((a, n) => { const o = OD[Q86nameK(n)]; return o ? [a[0] + o[0], a[1] + o[1], a[2] + o[2]] : a; }, [0, 0, 0]);
     const wholes = wq + od[2], flipsAll = flips5 + od[1];
     if (wholes >= 2 && wholes >= (flipsAll + rentals) * 0.6) continue; // a wholesaler, not an end buyer
-    if (!(rentals >= 2 || buys5 >= 2 || (ents.length && (rentals || buys5)))) continue; // investors only, never a one-home owner
+    const known0 = g.own.filter(o => o.reg || o.insp).length, mk = g.mail ? Q86addrK(g.mail.street) : '', livesThere = !!mk && g.own.length === 1 && Q86addrK(g.own[0].a) === mk;
+    const one = !livesThere && (known0 >= 1 || rentals >= 1 || g.buys.some(b => b.sold && b.hold != null && b.hold <= 730)); // 8.6n: 1-house investors (a rental, or a buy-and-resell)
+    if (!(rentals >= 2 || buys5 >= 2 || (ents.length && (rentals || buys5)) || one)) continue;
     const recent = new Set(g.buys.filter(b => new Date(b.d).getTime() >= y1).map(b => b.pid)), held = g.own.filter(o => !recent.has(o.pid)).length, inspected = g.own.filter(o => o.insp).length, known = g.own.filter(o => o.reg || o.insp).length;
     let owner = people[0] ? Q86persName(people[0]) : [...g.t2][0] ? titleC([...g.t2][0]) : '', ownHow = people[0] ? 'same tax mailing address as the company' : owner ? 'named on the tax bill (c/o)' : '';
     if (!owner) for (const e of ents) { const w = OW[Q86nameK(e)]; if (w) { owner = w[0]; ownHow = w[1]; break; } }
-    const llcOk = !ents.length || (!!owner && !!g.mail && !g.mail.po && !g.mail.ra);
+    const llcOk = !ents.length || (!!owner && !!g.mail && !g.mail.po && !g.mail.ra); if (!llcOk) continue; // never list an LLC whose owner we do not know
     const dlba = g.buys.filter(b => b.dl).length + g.own.filter(o => o.dl && !g.buys.some(b => b.pid === o.pid)).length, auc = names.reduce((a, n) => a + (AU[Q86nameK(n)] || 0), 0);
-    const cats = []; if ((rentals >= 2 && held >= 1 && known >= 1) || known >= 2) cats.push('rent'); if (flips5 >= 1 || flipsAll >= 2 || (rehabNow >= 1 && buys5 >= 2)) cats.push('flip');
+    const cats = []; if ((rentals >= 1 && held >= 1 && known >= 1) || known >= 2) cats.push('rent'); if (flips5 >= 1 || flipsAll >= 2 || (rehabNow >= 1 && buys5 >= 2)) cats.push('flip');
     const last = g.buys.map(b => b.d).sort().pop() || '', n12 = g.buys.filter(b => new Date(b.d).getTime() >= y1).length, vol = g.buys.reduce((a, b) => a + (b.pr || 0), 0);
     const age = last ? (now - new Date(last)) / 864e5 : 9999;
     const score = Math.round(Math.min(99, 20 + Math.min(25, rentals * 2.5) + Math.min(25, flipsAll * 2.5 + rehabNow * 2) + Math.min(6, dlba + auc) + (age <= 30 ? 12 : age <= 90 ? 9 : age <= 180 ? 6 : age <= 365 ? 3 : 0) + Math.min(12, n12 * 2) + Math.min(8, Math.log10(vol + 1) * 1.4) + (rentals >= 5 || flipsAll > 10 ? 10 : 0) + (ents.length && llcOk ? 4 : 0)));
@@ -6461,7 +6463,7 @@ async function detLive(force) {
   try {
     let c = null; try { c = await detIdb('readonly', st => st.get('v2')); } catch (e) {}
     const X = await detX(); const use = c2 => { window.PUB_B = c2.B || detBuild(c2.P, c2.R, c2.S, X); DETC = null; DETLIVE.at = c2.sAt; DETLIVE.n = window.PUB_B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } };
-    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b4')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b4')); } catch (e) {} } }
+    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b5')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b5')); } catch (e) {} } }
     const wk = !c || !c.P || Date.now() - c.pAt > 7 * 864e5, dy = !c || Date.now() - c.sAt > 864e5;
     if (!force && !wk && !dy) return;
     const since = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
@@ -6474,7 +6476,7 @@ async function detLive(force) {
     const S2 = await agPages(Q86DS.sales, `sale_date >= DATE '${since}' AND sale_date <= DATE '${today}' AND amt_sale_price >= 1000`, 'parcel_id,address,sale_date,amt_sale_price,grantor,grantee,property_class_code,zip_code,latitude,longitude', '', (d, t) => say(`Loading Detroit sales since ${since.slice(0, 4)}… ${Math.round(d / t * 100)}%`));
     if (!P || P.length < 1000 || S2.length < 1000) { say(''); return; }
     const c2 = {P, R:R || [], S:S2, pAt, sAt:Date.now()}; try { await detIdb('readwrite', st => st.put(c2, 'v2')); } catch (e) {}
-    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b4')); } catch (e) {}
+    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b5')); } catch (e) {}
   } catch (e) { console.error('detroit live', e); say(''); } finally { DETLIVE.busy = false; }
 }
 window.PUBX2 = {detLive, live:DETLIVE, build:detBuild};
@@ -6505,7 +6507,7 @@ function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
   const bar = document.createElement('div'); bar.className = 'v9pbar';
-  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:sec8', 'Section 8 investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['phone', 'Has phone'], ['new', 'Not contacted'], ['c:review', 'Needs review']]) +
+  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:sec8', 'Section 8 investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['phone', 'Has phone'], ['new', 'Not contacted'], ['c:big', 'Most active (5+ houses)'], ['c:mid', 'Active (2-4 houses)'], ['c:one', 'New investors (1 house)']]) +
     sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
     sel('v9p-rad', 'Within', [[1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]);
@@ -6589,7 +6591,7 @@ const favOf = b => { const r = csRec(b, false); return !!(r && r.fav); };
 { const _rk86k = ranked; ranked = function () {
   let out = _rk86k(); const cat = PUB.cat, act = PUB.act, g = PUB.geoF;
   out = out.filter(r => { const b = r.b, c = catsOf(b);
-    if (cat === 'review') { if (!b.review) return false; } else if (b.review) return false;
+    if (b.review) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
     if (cat === 'rent' && !c.includes('rent')) return false; if (cat === 'flip' && !c.includes('flip')) return false; if (cat === 'sec8' && !c.includes('sec8')) return false;
     if (cat === 'mixed' && !(c.includes('rent') && c.includes('flip'))) return false; if (cat === 'uncl' && c.some(x => x === 'rent' || x === 'flip' || x === 'sec8')) return false; if (cat === 'fav' && !favOf(b)) return false;
     if (act) { const l = lastOf(b); if (!l || (Date.now() - new Date(l)) / 864e5 > act) return false; }
