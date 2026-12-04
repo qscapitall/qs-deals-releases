@@ -5657,6 +5657,7 @@ function ensureMap() {
   PUB.layer = L.layerGroup().addTo(m);
   m.on('click', e => { if (PUB.draw) return drawAdd(e.latlng); setTarget(e.latlng.lat, e.latlng.lng, 'Dropped pin', true); });
   m.on('zoomend', () => { if (PUB.mode === 'pub' && PUB.rows) drawMarks(); });
+  m.on('moveend', () => { if (PUB.mode === 'pub' && PUB.rows && !PUB.target && m.getZoom() >= 13) drawMarks(); });
   PUB.al = L.layerGroup().addTo(m); if (S.ui.pubArea && S.ui.pubArea.length > 2) { PUB.area = S.ui.pubArea; setTimeout(drawArea, 50); }
   setTimeout(() => m.invalidateSize(), 80); return m;
 }
@@ -6275,32 +6276,27 @@ const CachedTiles = window.L ? L.TileLayer.extend({
 }) : null;
 
 /* --- markers: numbered clusters when there are many, the buyer's whole portfolio when one is picked --- */
-function drawMarks() {
+function drawMarks() { // 8.6p: one small dot per buyer; bigger investors first, smaller ones appear as you zoom in
   const m = PUB.map, R = PUB.rows || []; if (!m || !PUB.layer) return;
   if (PUB.mk) PUB.mk.clearLayers(); else PUB.mk = L.layerGroup().addTo(m);
   const rend = PUB.cv || (PUB.cv = L.canvas({padding:.3})), pts = [], z = m.getZoom(), focus = PUB.focus;
-  const top = new Set(R.slice(0, 15).map(r => r.b.id));
-  const many = R.filter(r => r.near).length > 250 && z < 14 && !focus;
-  if (many) {
-    const cell = 84, grid = new Map();
-    for (const r of R) { if (!r.near) continue; const p = m.project([r.near.lat, r.near.lng], z), k = Math.floor(p.x / cell) + ':' + Math.floor(p.y / cell); const g = grid.get(k) || {n:0, la:0, lo:0, r}; g.n++; g.la += r.near.lat; g.lo += r.near.lng; grid.set(k, g); pts.push([r.near.lat, r.near.lng]); }
-    for (const g of grid.values()) { const ll = [g.la / g.n, g.lo / g.n];
-      if (g.n === 1) { const r = g.r, mk = L.circleMarker(ll, {renderer:rend, radius:6, color:'#fff', weight:1.5, fillColor:r.b.up ? '#7c3aed' : '#1760f0', fillOpacity:.95}); mk.on('click', () => openPub(r.b.id)); mk.bindTooltip(esc(r.b.name || r.b.llc), {direction:'top'}); mk.addTo(PUB.mk); continue; }
-      const s = g.n < 10 ? 34 : g.n < 100 ? 40 : 48, mk = L.marker(ll, {icon:L.divIcon({className:'pubcl', html:`<span>${g.n}</span>`, iconSize:[s, s], iconAnchor:[s / 2, s / 2]})});
-      mk.on('click', () => m.setView(ll, Math.min(z + 2, 16))); mk.addTo(PUB.mk); }
-    return pts;
-  }
-  R.slice(0, 1500).reverse().forEach(r => { if (!r.near || (focus && r.b.id === focus)) return; pts.push([r.near.lat, r.near.lng]); const col = r.b.up ? '#7c3aed' : r.b.tier === 2 ? '#5b7bb5' : '#1760f0', cs = csOf(r.b);
-    const mk = top.has(r.b.id) && !focus ? L.marker([r.near.lat, r.near.lng], {zIndexOffset:1000, icon:L.divIcon({className:'pubpin' + (r.b.up ? ' up' : r.b.tier === 2 ? ' t2' : ''), html:`<span>${r.match}</span>`, iconSize:[30, 30], iconAnchor:[15, 15]})})
-      : L.circleMarker([r.near.lat, r.near.lng], {renderer:rend, radius:focus ? 4 : 6, color:'#fff', weight:1.5, fillColor:cs && cs.s === 'no' ? '#9aa3b2' : col, fillOpacity:focus ? .45 : .95});
-    mk.on('click', () => openPub(r.b.id)); mk.bindTooltip(esc(r.b.name || r.b.llc), {direction:'top', offset:[0, -12]}); mk.addTo(PUB.mk); });
+  const szOf = b => Math.max(b.n || 0, b.rentals || 0, (b.props || []).length);
+  const minSz = PUB.target || PUB.area || focus ? 0 : z <= 10 ? 20 : z <= 11 ? 10 : z <= 12 ? 5 : z <= 13 ? 2 : 0; // an address search shows everyone
+  const bb = z >= 13 && !PUB.target ? m.getBounds().pad(.25) : null;
+  const rows = R.filter(r => r.near); rows.forEach(r => pts.push([r.near.lat, r.near.lng]));
+  const show = rows.filter(r => (!focus || r.b.id !== focus) && szOf(r.b) >= minSz && (!bb || bb.contains([r.near.lat, r.near.lng])));
+  show.slice(0, 12000).reverse().forEach(r => { const b = r.b, sz = szOf(b), cs = csOf(b);
+    const col = b.up ? '#7c3aed' : cs && cs.s === 'no' ? '#9aa3b2' : sz >= 10 ? '#1760f0' : sz >= 2 ? '#3d82f5' : '#7fa8f0';
+    const mk = L.circleMarker([r.near.lat, r.near.lng], {renderer:rend, radius:focus ? 3 : sz >= 10 ? 5.5 : sz >= 2 ? 4.5 : 3.5, color:'#fff', weight:sz >= 10 ? 1.4 : 1, fillColor:col, fillOpacity:focus ? .4 : .95});
+    mk.on('click', () => openPub(b.id)); mk.bindTooltip(esc(b.name || b.llc) + (sz ? ` · ${sz} house${sz === 1 ? '' : 's'}` : ''), {direction:'top', offset:[0, -6]}); mk.addTo(PUB.mk); });
   if (focus) { const b = pubList().find(x => x.id === focus); if (b) { const fp = [];
-    b.props.forEach((p, i) => { if (p.lat == null) return; fp.push([p.lat, p.lng]);
-      const mk = L.marker([p.lat, p.lng], {zIndexOffset:2000, icon:L.divIcon({className:'pubhome', html:`<span>${i + 1}</span>`, iconSize:[26, 26], iconAnchor:[13, 13]})});
-      mk.bindTooltip(esc(p.a) + (p.d ? '<br>' + esc(fd(p.d)) : '') + (p.pr ? ' · ' + usd(p.pr) : ''), {direction:'top', offset:[0, -10]}); mk.addTo(PUB.mk); });
     const ml = b.mlat != null ? [b.mlat, b.mlng] : b.ref && b.ref.mlat != null ? [b.ref.mlat, b.ref.mlng] : null;
-    if (ml) { L.marker(ml, {zIndexOffset:2100, icon:L.divIcon({className:'pubmail', html:lu('mail'), iconSize:[30, 30], iconAnchor:[15, 15]})}).bindTooltip('Mailing address: ' + esc(b.mail)).addTo(PUB.mk);
-      fp.forEach(p => L.polyline([ml, p], {color:'#7c3aed', weight:1.2, opacity:.45, dashArray:'4 5', interactive:false}).addTo(PUB.mk)); fp.push(ml); }
+    b.props.forEach(p => { if (p.lat != null) fp.push([p.lat, p.lng]); });
+    if (ml) fp.forEach(p => L.polyline([ml, p], {renderer:rend, color:'#8b5cf6', weight:1, opacity:.55, interactive:false}).addTo(PUB.mk)); // thin, continuous lines to the mailing address
+    b.props.forEach(p => { if (p.lat == null) return;
+      L.circleMarker([p.lat, p.lng], {renderer:rend, radius:5, color:'#fff', weight:1.4, fillColor:'#7c3aed', fillOpacity:1})
+        .bindTooltip(esc(p.a) + (p.d ? '<br>' + esc(fd(p.d)) : '') + (p.pr ? ' · ' + usd(p.pr) : ''), {direction:'top', offset:[0, -6]}).addTo(PUB.mk); });
+    if (ml) { L.marker(ml, {zIndexOffset:2100, icon:L.divIcon({className:'pubmail', html:lu('mail'), iconSize:[24, 24], iconAnchor:[12, 12]})}).bindTooltip('Mailing address: ' + esc(b.mail)).addTo(PUB.mk); fp.push(ml); }
     PUB.fpts = fp; return fp; } }
   return pts;
 }
