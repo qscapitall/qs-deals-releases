@@ -7741,16 +7741,17 @@ function skipAlarm(on, kind) { // kind: 'check' (human check) or 'vpn' (VPN off)
   skNotify(kind === 'vpn' ? 'VPN is off: skip trace waiting' : 'Human check needed', kind === 'vpn' ? 'Turn on Tuxler (US) in the QConnect browser. Skip trace continues by itself.' : 'Open QS Deals and press "Open the check" when you are ready.');
   const d = document.createElement('div'); d.id = 'sk-alarm'; d.className = 'skalarm'; const j = SK.job, qc = skipPlat() === 'qc';
   const where = SK.run && j ? `Skip trace is paused at ${qbN(j.i)} of ${qbN(j.rows.length)}` : 'Skip trace is waiting';
-  d.innerHTML = kind === 'vpn' ? `<div class="skal"><div class="skalh"><span class="skring">${lu('globe')}</span><span><b>VPN is off</b><small>${where}</small></span></div>
+  d.innerHTML = kind === 'vpn' ? `<div class="skal"><div class="skalh"><span class="skring">${lu('globe')}</span><span><b>VPN is off</b><small>${where}</small></span><button class="skx" id="sk-x" title="Cancel" aria-label="Cancel">${lu('x')}</button></div>
     <div class="skalb"><p>The QConnect browser is not on a US connection, so nothing is searched. Open it, click the Tuxler icon and turn it on with a US location. Skip trace continues by itself and the browser hides again.</p>
     <div class="skmute">${lu('bell')}<span>Beeps every 30 seconds until the VPN is back.</span><button class="qblink" id="sk-mute">${SK.mute ? 'Unmute' : 'Mute'}</button></div>
     <div class="qbrow"><button class="btn sm" id="sk-stop1">Pause</button>${qc ? '<button class="btn sm pri" id="sk-showw">Open the QConnect browser</button>' : ''}</div></div></div>`
-  : `<div class="skal"><div class="skalh"><span class="skring">${lu('bell')}</span><span><b>Human check needed</b><small>${where}</small></span></div>
+  : `<div class="skal"><div class="skalh"><span class="skring">${lu('bell')}</span><span><b>Human check needed</b><small>${where}</small></span><button class="skx" id="sk-x" title="Cancel" aria-label="Cancel">${lu('x')}</button></div>
     <div class="skalb"><p id="sk-chktxt">QSkip wants to confirm a person is searching. Nothing opens until you press <b>Open the check</b>. Then tap the check in that window; QS Deals hides it and continues by itself.</p>
     ${SK.chk && SK.chk.note ? `<p class="skmsg a-t" style="margin:0 0 10px">${esc(SK.chk.note)}</p>` : ''}${CB.checks > 1 ? `<p class="qbmuted" style="margin:0 0 10px">Checks this session: ${CB.checks}</p>` : ''}
     <div class="skmute">${lu('bell')}<span>Beeps 3 times, then every 30 seconds until it's done.</span><button class="qblink" id="sk-mute">${SK.mute ? 'Unmute' : 'Mute'}</button></div>
-    <div class="qbrow"><button class="btn sm" id="sk-skip1">Skip this owner</button><button class="btn sm" id="sk-stop1">Pause</button><button class="btn sm pri" id="sk-showw">Open the check</button></div></div></div>`;
+    <div class="qbrow"><button class="btn sm" id="sk-skip1">Skip trace</button><button class="btn sm" id="sk-stop1">Pause</button><button class="btn sm pri" id="sk-showw">Open the check</button></div></div></div>`;
   document.body.appendChild(d);
+  { const x = $('#sk-x'); if (x) x.onclick = () => { SKIP.stop = true; SK.run = false; if (SK.job) { SK.job.paused = true; SK.job.running = false; skJobSave(); } if (SK.chk) SK.chk.open = false; skipAlarm(false); try { skipShow(false); } catch (e) {} }; }
   $('#sk-mute').onclick = () => { SK.mute = !SK.mute; $('#sk-mute').textContent = SK.mute ? 'Unmute' : 'Mute'; };
   const s1 = $('#sk-skip1'); if (s1) s1.onclick = () => { SK.skipOne = true; SKIP.skipOne = true; };
   $('#sk-stop1').onclick = () => { SKIP.stop = true; SK.run = false; if (SK.job) { SK.job.paused = true; SK.job.running = false; skJobSave(); } };

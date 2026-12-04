@@ -824,3 +824,8 @@ html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(
 
 /* 8.6p: smaller mailing-address marker */
 .pubmail{width:24px!important;height:24px!important;border-width:1.5px!important}.pubmail svg{width:12px!important;height:12px!important}
+
+/* 8.6q: cancel (X) on the skip trace alert */
+.skalh{position:relative;padding-right:44px!important}
+.skx{position:absolute;top:50%;right:12px;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.skx:hover{background:rgba(255,255,255,.34)}.skx svg{width:16px;height:16px}
