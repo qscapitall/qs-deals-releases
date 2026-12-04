@@ -6742,7 +6742,7 @@ async function cxLoad(cfg, t, rad) {
     keep.push({g, ent, owner}); }
   // how many homes each owner has across the county
   const tot = new Map(), names = [...new Set(keep.map(x => x.g.o))]; let j2 = 0; const sq = s => "'" + String(s).replace(/'/g, "''") + "'";
-  await Promise.all(Array.from({length:6}, async () => { while (j2 < names.length) { const part = names.slice(j2, j2 + 25); j2 += 25;
+  await Promise.all(Array.from({length:8}, async () => { while (j2 < names.length) { const part = names.slice(j2, j2 + 100); j2 += 100;
     try { const j = await cxJ(cfg.url, {where:`(${cfg.where}) AND ${cfg.own} IN (${part.map(sq).join(',')})`, outStatistics:JSON.stringify([{statisticType:'count', onStatisticField:cfg.own, outStatisticFieldName:'n'}]), groupByFieldsForStatistics:[cfg.own].concat(cfg.mf || []).join(','), returnGeometry:'false'}, 30000);
       for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre); const nm = a[cfg.own.split('.').pop()]; const n = a.n ?? a.N ?? 0; if (!nm) continue; const m = cfg.map(a), key = Q86nmU(nm) + '|' + cxStreet(m.ms); tot.set(key, (tot.get(key) || 0) + n); } } catch (e) {} } }));
   const now = Date.now(), y2 = now - 2 * 365.25 * 864e5, out = [], sel = [];
@@ -6767,17 +6767,17 @@ async function cxLoad(cfg, t, rad) {
 { const _pl = pubList; pubList = function (city) { const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
 { const _stx = setTarget; setTarget = function (lat, lng, label, keepZoom) {
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
-  const r = _stx(lat, lng, label, keepZoom), rad = Math.min(PUB.radius || 1, 2); // county records are dense: up to 2 mi
+  const r = _stx(lat, lng, label, keepZoom), rad = Math.min(PUB.radius || 1, 1); // county records are dense: 1 mi around the address
   cxLoad(cfg, {lat, lng}, rad).then(() => { if (PUB.target && PUB.target.lat === lat) renderPubList(false); }).catch(e => { CXS.busy = false; toast('Could not read ' + cfg.src + ' right now. Try again.'); });
   return r; }; }
 /* typing one of these cities searches around its center */
 { const _pgx = pubGo; pubGo = async function () {
   const inp = $('#pub-addr'), q = inp ? inp.value.trim().toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim() : '';
   const cfg = q && !/\d/.test(q) && CX.find(c => c.names.some(n => q === n || q === n + ' ' + c.st.toLowerCase()));
-  if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; if ((PUB.radius || 1) > 2) { PUB.radius = 2; S.ui.pubR = 2; }
+  if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; if ((PUB.radius || 1) > 1) { PUB.radius = 1; S.ui.pubR = 1; }
     const nm = q.replace(/\b\w/g, c => c.toUpperCase()); return setTarget(cfg.c[0], cfg.c[1], nm + ', ' + cfg.st); }
   return _pgx(); }; }
-{ const _rx = renderPubList; renderPubList = function (fit) { _rx(fit); try { const t = PUB.target, cfg = t && cxOf(t.lat, t.lng), f = $('#pub-found'); if (cfg && CXS.busy && f) f.innerHTML = `Reading <b>${esc(cfg.src)}</b> around your address…`; } catch (e) {} }; }
+{ const _rx = renderPubList; renderPubList = function (fit) { _rx(fit); try { const t = PUB.target, cfg = t && cxOf(t.lat, t.lng), f = $('#pub-found'); if (cfg && CXS.busy && f) { f.innerHTML = `Reading <b>${esc(cfg.src)}</b> within 1 mi of your address…`; const l = $('#pub-list'); if (l && !l.querySelector('.pubcard')) l.innerHTML = `<div class="empty"><b>Loading ${esc(cfg.city.split(',')[0])} buyers…</b>Free county records, about 10-20 seconds.</div>`; } } catch (e) {} }; }
 window.PUBCX = {CX, CXS, cxLoad};
 })();
 window.pubCityNames = () => { const s = new Set(); if ((window.PUB_B || []).length) s.add('Detroit, MI'); BUYERS.forEach(b => { if (b.src === 'pub' && b.city) s.add(b.city); }); return [...s].sort(); };
