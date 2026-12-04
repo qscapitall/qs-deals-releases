@@ -6373,6 +6373,8 @@ window.pubRefresh = () => { if (PUB.mode === 'hub') renderHub(); if (PUB.mode ==
 window.PUBX = {cities: () => cities()};
 const PB86 = {show: false, load: 0, tm: []};
 try { S.ui.pubT = null; } catch (e) {}
+function pb86Wheel() { const m = PUB.map; if (!m || m._qs86) return; m._qs86 = 1; m.scrollWheelZoom.disable();
+  m.getContainer().addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); e.deltaY < 0 ? m.zoomIn() : m.zoomOut(); }, {passive:false}); }
 function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
@@ -6426,7 +6428,7 @@ function pb86City(q) {
   try { const m = ensureMap(); if (m && PUB.layer) PUB.layer.clearLayers(); if (PUB.mk) PUB.mk.clearLayers && PUB.mk.clearLayers(); } catch (e) {}
   const t = $('#pub-tools'); if (t) t.hidden = true;
 }; }
-{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { setTimeout(() => { try { PUB.map && PUB.map.invalidateSize(); } catch (e) {} }, 200); pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
+{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { pb86Wheel(); setTimeout(() => { try { PUB.map && PUB.map.invalidateSize(); } catch (e) {} }, 200); pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
 })();
 window.pubCityNames = () => { const s = new Set(); if ((window.PUB_B || []).length) s.add('Detroit, MI'); BUYERS.forEach(b => { if (b.src === 'pub' && b.city) s.add(b.city); }); return [...s].sort(); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#m-theme [data-th]'); if (!b) return; e.stopPropagation(); setTheme(b.dataset.th); renderMore(); }, true);
