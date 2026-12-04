@@ -9207,6 +9207,15 @@ if (window.QS_WEB) {
   setTimeout(clean, 500); setInterval(clean, 4000);
 }
 
+/* ================= 8.6 call mode: Text tab next to Call, Script, Property, Notes, History ================= */
+if (!DBTABS.some(t => t[0] === 'text')) DBTABS.splice(DBTABS.findIndex(t => t[0] === 'hist'), 0, ['text', 'Text', 'message-square']);
+{ const _dh86 = dialHtmlB; dialHtmlB = function (o) { let h = _dh86(o); try {
+  const i = h.indexOf('<div class="dbsec">Text message</div>'); if (i < 0) return h; const j = h.indexOf('<div class="dbp', i); if (j < 0) return h;
+  const seg = h.slice(i, j), k = seg.lastIndexOf('</div>'); if (k < 0) return h;
+  const on = S.ui.dtab === 'text' ? 'on' : '';
+  h = h.slice(0, i) + seg.slice(k) + `<div class="dbp ${on}" data-dpane="text">${seg.slice(0, k).replace('<div class="dbsec">Text message</div>', '<div class="dbsec" style="margin-top:0">Text message</div>')}</div>` + h.slice(j);
+} catch (e) { console.error('dial text tab', e); } return h; }; }
+
 /* deals board on every screen size, + Add under New (mockup) */
 dealsBoard = function () {
   const sb = $('#stagebar'); if (!sb) return;
