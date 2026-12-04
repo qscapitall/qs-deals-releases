@@ -5579,7 +5579,7 @@ function fromDet(b) {
   const props = (b.p || []).map(p => ({a:p[0] + ', Detroit, MI ' + (p[1] || ''), zip:p[1], d:p[2], pr:p[3], lat:p[4], lng:p[5], o:p[6], pid:p[7]}));
   return {id:b.id, det:true, city:DET, name:(((b.first || '') + ' ' + (b.last || '')).trim() || b.pname || b.owner || ''), llc:(b.llcs || []).map(titleC).join(', '), phones:[], email:'', mail:[b.street, b.city, b.state, b.zip].filter(Boolean).join(', '),
     n:b.n, n12:b.n12, avg:b.avg, mn:b.mn, mx:b.mx, strat:b.strat, score:b.score, tier:b.tier, zips:b.zips || [], props, how:b.how, aqc:b.aqc, rentals:b.rentals, rehab:b.rehab, flips:b.flips,
-    cats:b.cats, registered:b.registered, flips5:b.flips5, vol:b.vol, lastBuy:b.lastBuy, hist:b.hist, own:b.own, review:b.review, mailFlag:b.mailFlag, owner:b.owner, names:b.names, src:b.src, state:b.state || 'MI', live:!!b.cats};
+    cats:b.cats, registered:b.registered, flips5:b.flips5, vol:b.vol, lastBuy:b.lastBuy, hist:b.hist, own:b.own, review:b.review, mailFlag:b.mailFlag, owner:b.owner, names:b.names, src:b.src, state:b.state || 'MI', live:!!b.cats, ownHow:b.ownHow || '', wholes:b.wholes || 0, rehabNow:b.rehabNow || 0, dlba:b.dlba || 0, auc:b.auc || 0, old:b.old || null, inspected:b.inspected || 0, held:b.held || 0};
 }
 function withOv(d) { const o = overlays().get(d.id); if (!o) return d; return {...d, ov:o, phones:(o.phones && o.phones.length ? o.phones : [o.phone]).filter(Boolean), email:o.email || '', fid:fileOf(o)}; }
 function fromUp(b) {
@@ -6392,9 +6392,9 @@ async function agPages(url, where, fields, extra, onProg) {
   const work = async () => { while (i < pages) { const k = i++; out[k] = await one(k); done++; if (onProg) onProg(done, pages); } };
   await Promise.all([work(), work(), work(), work(), work(), work()]); return out.flat();
 }
-function detBuild(P, R, Sl) {
-  const now = Date.now(), d5 = now - 5 * 365.25 * 864e5, y1 = now - 365 * 864e5;
-  const reg = new Set(R.map(r => r.parcel_id)), G = new Map(), byName = new Map();
+function detBuild(P, R, Sl, X) {
+  X = X || {}; const now = Date.now(), d5 = now - 5 * 365.25 * 864e5, y1 = now - 365 * 864e5;
+  const reg = new Set(R.map(r => r.parcel_id)), insp = new Set(X.rp || []), PM = X.pm || {}, DL = X.dl || {}, OW = X.ow || {}, OD = X.od || {}, AU = X.au || {}, G = new Map(), byName = new Map();
   const grp = (key, mk) => { let g = G.get(key); if (!g && mk) { g = {key, names:new Map(), mail:null, own:[], buys:[], t2:new Set(), src:new Set()}; G.set(key, g); } return g; };
   const addName = (g, raw) => { const k = Q86nameK(raw); if (!k) return; g.names.set(k, g.names.get(k) || raw); if (!byName.has(k)) byName.set(k, g.key); };
   for (const p of P) {
@@ -6406,7 +6406,7 @@ function detBuild(P, R, Sl) {
     const g = grp(key, true); addName(g, t1); g.src.add('parcels');
     if (!g.mail && ma) g.mail = {street:titleC(ma), city:titleC(p.taxpayer_city || ''), st:String(p.taxpayer_state || '').toUpperCase(), zip:z5, po:Q86POBOX.test(ma), ra:Q86RAGENT.test(ma + ' ' + (p.taxpayer_2 || ''))};
     const t2 = String(p.taxpayer_2 || '').replace(/^(C\s*\/\s*O|ATTN:?)\s*/i, '').trim(); if (t2 && !Q86ENT.test(t2) && !Q86RAGENT.test(t2) && !/\d/.test(t2) && /^[A-Z.'-]+(\s+[A-Z.'-]+){1,4}$/i.test(t2)) g.t2.add(t2);
-    g.own.push({a:titleC(pa), zip:String(p.zip_code || ''), lat:p.cy, lng:p.cx, pid:p.parcel_id, reg:reg.has(p.parcel_id)});
+    g.own.push({a:titleC(pa), zip:String(p.zip_code || ''), lat:p.cy, lng:p.cx, pid:p.parcel_id, reg:reg.has(p.parcel_id), insp:insp.has(p.parcel_id), dl:DL[p.parcel_id] ? DL[p.parcel_id][1] : ''});
   }
   const salesByP = new Map(); for (const x of Sl) { const a = salesByP.get(x.parcel_id) || []; a.push(x); salesByP.set(x.parcel_id, a); }
   for (const x of Sl) {
@@ -6417,39 +6417,51 @@ function detBuild(P, R, Sl) {
     const later = (salesByP.get(x.parcel_id) || []).filter(y => Q86nameK(y.grantor) === k && new Date(y.sale_date).getTime() > t).sort((a, b) => String(a.sale_date).localeCompare(String(b.sale_date)))[0];
     g.buys.push({a:titleC(x.address || ''), zip:String(x.zip_code || ''), d:String(x.sale_date).slice(0, 10), pr:x.amt_sale_price || 0, lat:x.latitude, lng:x.longitude, pid:x.parcel_id, from:titleC(x.grantor || ''),
       type:x.property_class_code ? (/^40[1-3]/.test(String(x.property_class_code)) ? 'House' : 'Residential') : '', sold:later ? String(later.sale_date).slice(0, 10) : '', soldPr:later ? later.amt_sale_price || 0 : 0,
-      hold:later ? Math.round((new Date(later.sale_date) - t) / 864e5) : null});
+      hold:later ? Math.round((new Date(later.sale_date) - t) / 864e5) : null, rehab:(PM[x.parcel_id] || []).some(d => d >= String(x.sale_date).slice(0, 10) && (!later || d <= String(later.sale_date).slice(0, 10))), dl:/LAND BANK|DLBA/i.test(x.grantor || '') || !!DL[x.parcel_id]});
   }
   const out = [], upN = new Set(BUYERS.filter(b => isPub(b) && !b.pr && b.city === DET).flatMap(b => [normNm(b.name), normNm(b.llc)]).filter(x => x && x.length > 3));
   for (const g of G.values()) {
     if ([...g.names.values()].some(n => upN.has(normNm(n)))) continue; // already in your uploaded Detroit file
     g.buys.sort((a, b) => String(b.d).localeCompare(String(a.d)));
     const names = [...g.names.values()], isP = n => { const u = Q86nmU(n).replace(/\bET AL\b/g, '').trim(), w = u.split(' ').filter(Boolean); return !Q86ENT.test(u) && !/\d/.test(u) && !/\b(PORTFOLIO|SFR|OPPORTUNIT\w*|PINEWOOD|ESTATE OF|PARTNERSHIP|TRUSTEES?)\b/.test(u) && w.length >= 2 && w.length <= 5; }, ents = names.filter(n => !isP(n)), people = names.filter(isP), rentals = g.own.length, registered = g.own.filter(o => o.reg).length;
-    const flips5 = g.buys.filter(b => b.sold && b.hold != null && b.hold <= 730).length, buys5 = g.buys.length;
+    // 8.6m: flip = resold in 3-12 months at a clear markup (or a rehab permit before the resale); wholesale = resold within 60 days at about the same price
+    const resold = g.buys.filter(b => b.sold && b.hold != null), up = b => b.soldPr >= b.pr * 1.25 || b.soldPr - b.pr >= 20000;
+    const wq = resold.filter(b => b.hold <= 60 && b.soldPr <= Math.max(b.pr * 1.35, b.pr + 15000)).length;
+    const flips5 = resold.filter(b => (b.hold >= 60 && b.hold <= 365 && up(b)) || (b.hold >= 60 && b.hold <= 540 && b.rehab && b.soldPr > b.pr * 1.1)).length, buys5 = g.buys.length;
+    const rehabNow = g.buys.filter(b => !b.sold && b.rehab && new Date(b.d).getTime() >= now - 540 * 864e5).length;
+    const od = names.reduce((a, n) => { const o = OD[Q86nameK(n)]; return o ? [a[0] + o[0], a[1] + o[1], a[2] + o[2]] : a; }, [0, 0, 0]);
+    const wholes = wq + od[2], flipsAll = flips5 + od[1];
+    if (wholes >= 2 && wholes >= (flipsAll + rentals) * 0.6) continue; // a wholesaler, not an end buyer
     if (!(rentals >= 2 || buys5 >= 2 || (ents.length && (rentals || buys5)))) continue; // investors only, never a one-home owner
-    const owner = people[0] ? Q86persName(people[0]) : [...g.t2][0] ? titleC([...g.t2][0]) : '';
+    const recent = new Set(g.buys.filter(b => new Date(b.d).getTime() >= y1).map(b => b.pid)), held = g.own.filter(o => !recent.has(o.pid)).length, inspected = g.own.filter(o => o.insp).length, known = g.own.filter(o => o.reg || o.insp).length;
+    let owner = people[0] ? Q86persName(people[0]) : [...g.t2][0] ? titleC([...g.t2][0]) : '', ownHow = people[0] ? 'same tax mailing address as the company' : owner ? 'named on the tax bill (c/o)' : '';
+    if (!owner) for (const e of ents) { const w = OW[Q86nameK(e)]; if (w) { owner = w[0]; ownHow = w[1]; break; } }
     const llcOk = !ents.length || (!!owner && !!g.mail && !g.mail.po && !g.mail.ra);
-    const cats = []; if (rentals >= 2 && registered >= 1) cats.push('rent'); if (flips5 >= 2) cats.push('flip');
+    const dlba = g.buys.filter(b => b.dl).length + g.own.filter(o => o.dl && !g.buys.some(b => b.pid === o.pid)).length, auc = names.reduce((a, n) => a + (AU[Q86nameK(n)] || 0), 0);
+    const cats = []; if ((rentals >= 2 && held >= 1 && known >= 1) || known >= 2) cats.push('rent'); if (flips5 >= 1 || flipsAll >= 2 || (rehabNow >= 1 && buys5 >= 2)) cats.push('flip');
     const last = g.buys.map(b => b.d).sort().pop() || '', n12 = g.buys.filter(b => new Date(b.d).getTime() >= y1).length, vol = g.buys.reduce((a, b) => a + (b.pr || 0), 0);
     const age = last ? (now - new Date(last)) / 864e5 : 9999;
-    const score = Math.round(Math.min(99, 20 + Math.min(25, rentals * 2.5) + Math.min(25, flips5 * 2.5) + (age <= 30 ? 12 : age <= 90 ? 9 : age <= 180 ? 6 : age <= 365 ? 3 : 0) + Math.min(12, n12 * 2) + Math.min(8, Math.log10(vol + 1) * 1.4) + (rentals >= 5 || flips5 > 10 ? 10 : 0)));
+    const score = Math.round(Math.min(99, 20 + Math.min(25, rentals * 2.5) + Math.min(25, flipsAll * 2.5 + rehabNow * 2) + Math.min(6, dlba + auc) + (age <= 30 ? 12 : age <= 90 ? 9 : age <= 180 ? 6 : age <= 365 ? 3 : 0) + Math.min(12, n12 * 2) + Math.min(8, Math.log10(vol + 1) * 1.4) + (rentals >= 5 || flipsAll > 10 ? 10 : 0) + (ents.length && llcOk ? 4 : 0)));
     const pr = g.buys.map(b => b.pr).filter(Boolean), m = g.mail || {};
     const p = [...g.buys.map(b => [b.a, b.zip, b.d, b.pr, b.lat, b.lng, b.from ? 'from ' + b.from : '', b.pid]), ...g.own.filter(o => !g.buys.some(b => b.pid === o.pid)).map(o => [o.a, o.zip, '', 0, o.lat, o.lng, 'owns now', o.pid])];
     out.push({id:'dl:' + g.key.replace(/[^A-Za-z0-9]/g, '').slice(0, 60), first:'', last:'', llcs:ents.map(titleC), pname:people.length ? Q86persName(people[0]) : '', owner, street:m.street || '', city:m.city || '', state:m.st || '', zip:m.zip || '',
       n:buys5 || rentals, n12, avg:pr.length ? Math.round(vol / pr.length) : 0, mn:pr.length ? Math.min(...pr) : 0, mx:pr.length ? Math.max(...pr) : 0,
-      strat:cats.length === 2 ? 'Mixed' : cats[0] === 'rent' ? 'Rental' : cats[0] === 'flip' ? 'Flip' : 'Unclassified', cats, rentals, registered, flips5, flips:flips5, vol, lastBuy:last, score, tier:score >= 60 ? 1 : 2,
-      zips:[...new Set([...g.buys.map(b => b.zip), ...g.own.map(o => o.zip)].filter(Boolean))], p, hist:g.buys, own:g.own, review:!llcOk, mailFlag:m.po ? 'PO Box' : m.ra ? 'Registered agent' : '', names, src:[...g.src],
-      how:'City of Detroit public records: ' + [g.src.has('parcels') && 'current owner and tax mailing address', registered && 'rental registrations', g.src.has('sales') && 'sales since ' + new Date(d5).getFullYear()].filter(Boolean).join(', ')});
+      strat:cats.length === 2 ? 'Mixed' : cats[0] === 'rent' ? 'Rental' : cats[0] === 'flip' ? 'Flip' : 'Unclassified', cats, rentals, registered, flips5, flips:flipsAll, vol, lastBuy:last, score, tier:score >= 60 ? 1 : 2,
+      zips:[...new Set([...g.buys.map(b => b.zip), ...g.own.map(o => o.zip)].filter(Boolean))], p, hist:g.buys, own:g.own, review:!llcOk, mailFlag:m.po ? 'PO Box' : m.ra ? 'Registered agent' : '', names, src:[...g.src], ownHow, wholes, rehabNow, dlba, auc, held, inspected, old:od[0] ? od : null,
+      how:'City of Detroit public records: ' + [g.src.has('parcels') && 'current owner and tax mailing address', registered && 'rental registrations', inspected && 'rental inspections', g.src.has('sales') && 'sales since ' + new Date(d5).getFullYear(), od[0] && 'older sales 2014-2021', g.buys.some(b => b.rehab) && 'renovation permits', dlba && 'Land Bank house sales', auc && '2017 tax auction', ownHow && !people[0] && 'owner found from ' + (/deeded/.test(ownHow) ? 'deeds' : 'homestead records')].filter(Boolean).join(', ')});
   }
   return out.sort((a, b) => b.score - a.score);
 }
 function detName(b) { return b.pname || b.llcs[0] || 'Buyer'; }
+let DETX = null;
+async function detX() { if (DETX) return DETX; try { const r = await fetch('detx.json?v=' + (window.QS_DETX || '1'), {cache:'force-cache'}); if (r.ok) DETX = await r.json(); } catch (e) {} return DETX || {}; }
 async function detLive(force) {
   if (DETLIVE.busy) return; DETLIVE.busy = true;
   const say = t => { DETLIVE.msg = t; const f = $('#pub-geo'); if (f && PUB.mode === 'pub') f.textContent = t; };
   try {
     let c = null; try { c = await detIdb('readonly', st => st.get('v2')); } catch (e) {}
-    const use = c2 => { window.PUB_B = c2.B || detBuild(c2.P, c2.R, c2.S); DETC = null; DETLIVE.at = c2.sAt; DETLIVE.n = window.PUB_B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } };
-    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b3')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b3')); } catch (e) {} } }
+    const X = await detX(); const use = c2 => { window.PUB_B = c2.B || detBuild(c2.P, c2.R, c2.S, X); DETC = null; DETLIVE.at = c2.sAt; DETLIVE.n = window.PUB_B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } };
+    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b4')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b4')); } catch (e) {} } }
     const wk = !c || !c.P || Date.now() - c.pAt > 7 * 864e5, dy = !c || Date.now() - c.sAt > 864e5;
     if (!force && !wk && !dy) return;
     const since = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
@@ -6462,7 +6474,7 @@ async function detLive(force) {
     const S2 = await agPages(Q86DS.sales, `sale_date >= DATE '${since}' AND sale_date <= DATE '${today}' AND amt_sale_price >= 1000`, 'parcel_id,address,sale_date,amt_sale_price,grantor,grantee,property_class_code,zip_code,latitude,longitude', '', (d, t) => say(`Loading Detroit sales since ${since.slice(0, 4)}… ${Math.round(d / t * 100)}%`));
     if (!P || P.length < 1000 || S2.length < 1000) { say(''); return; }
     const c2 = {P, R:R || [], S:S2, pAt, sAt:Date.now()}; try { await detIdb('readwrite', st => st.put(c2, 'v2')); } catch (e) {}
-    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b3')); } catch (e) {}
+    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b4')); } catch (e) {}
   } catch (e) { console.error('detroit live', e); say(''); } finally { DETLIVE.busy = false; }
 }
 window.PUBX2 = {detLive, live:DETLIVE, build:detBuild};
@@ -6630,10 +6642,10 @@ function pb86Prof(b) {
   const sh = $('#sheet .pubprof'); if (!sh) return; const r = csRec(b, false) || {}, c = catsOf(b), sk = r.skip;
   const hd = sh.querySelector('.pubhd'); if (!hd) return;
   const chips = (c.includes('rent') && c.includes('flip') ? ['mixed'] : c).map(k => `<span class="pill ${CATN[k][1]}">${CATN[k][0]}</span>`).join('') || '<span class="pill mu">Unclassified</span>';
-  const why = b.live ? [`${b.rentals || 0} rental${b.rentals === 1 ? '' : 's'} owned now${b.registered ? ` (${b.registered} registered with the city)` : ''}`, `${b.flips5 || 0} bought and resold within 2 years (last 5 years)`, `${b.n || 0} purchase${b.n === 1 ? '' : 's'} in 5 years${b.vol ? ' · ' + mon(b.vol) + ' total' : ''}`] : [];
+  const why = b.live ? [`${b.rentals || 0} rental${b.rentals === 1 ? '' : 's'} owned now${b.registered || b.inspected ? ` (${[b.registered && b.registered + ' registered', b.inspected && b.inspected + ' inspected'].filter(Boolean).join(', ')} with the city)` : ''}`, `${b.flips5 || 0} flip${b.flips5 === 1 ? '' : 's'} in 5 years (resold in 3-12 months for more)${b.old && b.old[1] ? ` · ${b.old[1]} more in 2014-2021` : ''}`, b.rehabNow ? `${b.rehabNow} renovating now (city permit)` : '', `${b.n || 0} purchase${b.n === 1 ? '' : 's'} in 5 years${b.vol ? ' · ' + mon(b.vol) + ' total' : ''}${b.old && b.old[0] ? ` · ${b.old[0]} in 2014-2021` : ''}`, b.dlba ? `${b.dlba} house${b.dlba === 1 ? '' : 's'} from the Detroit Land Bank` : '', b.auc ? `Won ${b.auc} at the 2017 Wayne County tax auction` : ''].filter(Boolean) : [];
   hd.insertAdjacentHTML('afterend', `<div class="v9prof">
     <div class="chips" style="margin:2px 0 10px">${chips}${b.review ? '<span class="pill r">Needs review</span>' : ''}${b.mailFlag ? `<span class="pill r">${esc(b.mailFlag)}</span>` : ''}</div>
-    ${b.owner && b.llc ? `<div class="kp-hint" style="text-align:left;margin:0 2px 8px">Owner on record: <b>${esc(b.owner)}</b> (same tax mailing address as the LLC)</div>` : ''}
+    ${b.owner && b.llc ? `<div class="kp-hint" style="text-align:left;margin:0 2px 8px">Owner: <b>${esc(b.owner)}</b> <span class="pill g" style="margin-left:4px">Verified</span> (${esc(b.ownHow || 'same tax mailing address as the LLC')})</div>` : ''}
     ${b.review ? `<div class="kp-hint" style="text-align:left;margin:0 2px 8px;color:var(--orange,#ffb547)">Not added to the list: we could not confirm who owns ${esc(b.llc || 'this LLC')} or a real mailing address${b.mailFlag ? ' (' + esc(b.mailFlag) + ')' : ''}. Check the state business registry, then note the owner below.</div>` : ''}
     ${why.length ? `<div class="v9why2">${why.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
     <div class="row2" style="margin:10px 0 4px"><button class="btn pri" id="v9-sk">${lu('user-search')}Skip trace</button><button class="btn ${r.fav ? 'on' : ''}" id="v9-fav">${r.fav ? '★ Favorite' : '☆ Add to favorites'}</button></div>
