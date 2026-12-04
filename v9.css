@@ -780,3 +780,13 @@ html:not(.dark) .v9pov.empty{background:rgba(244,246,250,.55)}
 .v9msty button{border:0;background:none;color:#B8C3CF;font:inherit;font-size:12.5px;font-weight:600;height:30px;padding:0 12px;border-radius:9px;cursor:pointer}
 .v9msty button.on{background:#E6EDF3;color:#0B0F14}
 #pub-mapw.mapsat .leaflet-tile-pane{filter:none!important}
+/* 8.6g call mode: rounded panels, icons next to what they belong to */
+html.nd #lead-pane .dial .dbh{border-radius:20px!important;border:1px solid var(--ln,rgba(255,255,255,.08));margin:0 0 14px!important}
+html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(--ln,rgba(255,255,255,.08))}
+#lead-pane .dbaddr>span{flex:0 1 auto!important}
+#lead-pane .dbaddr{justify-content:flex-start!important;gap:8px}
+@media (min-width:1100px){
+ html.nd #s-leads .lmain{border-radius:20px!important;margin:12px 0 12px 12px!important;height:calc(100% - 24px)!important;border:1px solid var(--ln,rgba(255,255,255,.08))!important;box-sizing:border-box;overflow:hidden auto}
+ html.nd #s-qblast .qbaside{border-radius:20px!important;margin:12px 12px 12px 0!important;border:1px solid var(--ln,rgba(255,255,255,.08))!important;box-sizing:border-box;max-height:calc(100% - 24px)}
+ html.nd #sheet.v9deal.on,html.nd #sheet.on:has(.v9dh){border-radius:22px 0 0 22px!important;overflow:hidden}
+}
