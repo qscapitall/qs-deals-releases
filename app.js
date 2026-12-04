@@ -6774,7 +6774,7 @@ async function cxLoad(cfg, t, rad) {
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
   if ((PUB.radius || 1) > 1) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: 1 mi around the address
   const r = _stx(lat, lng, label, keepZoom), rad = 1;
-  cxLoad(cfg, {lat, lng}, rad).then(() => { if (PUB.target && PUB.target.lat === lat) renderPubList(false); }).catch(e => { CXS.busy = false; toast('Could not read ' + cfg.src + ' right now. Try again.'); });
+  cxLoad(cfg, {lat, lng}, rad).then(() => { if (PUB.target && PUB.target.lat === lat) renderPubList(false); }).catch(e => { CXS.busy = false; CXS.key = ''; CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not reach <b>${esc(cfg.src)}</b>. Some county sites block visitors outside the US: turn on your US VPN, then search again.`; const l = $('#pub-list'); if (l) l.innerHTML = '<div class="empty"><b>County records did not load</b>Turn on your US VPN and search again.</div>'; });
   return r; }; }
 /* typing one of these cities searches around its center */
 { const _pgx = pubGo; pubGo = async function () {
