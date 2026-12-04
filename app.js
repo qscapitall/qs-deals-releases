@@ -6412,13 +6412,13 @@ function pb86Ov(kind, text) {
   if (!kind) { ov.className = 'v9pov'; ov.innerHTML = ''; return; }
   ov.className = 'v9pov on ' + kind;
   ov.innerHTML = kind === 'empty' ? `<div class="v9pcard"><i>${lu('map-pin')}</i><b>Type your deal's address</b><span>We show the buyers who bought near that house. Type a city like Detroit to see every buyer there.</span></div>`
-    : `<span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="dot"></span><div class="v9pcard ld"><div class="t"><span class="spin"></span><b id="v9p-step">${esc(text)}</b></div><div class="bar"><i></i></div></div>`;
+    : `<div class="v9pcard ld"><div class="t"><span class="spin"></span><b id="v9p-step">${esc(text)}</b></div><div class="bar"><i></i></div></div>`;
 }
 function pb86Start(steps, done) {
   PB86.tm.forEach(clearTimeout); PB86.show = false; PB86.load = Date.now();
   pb86Ov('load', steps[0]); renderPubList(false);
-  PB86.tm = [setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[1]; }, 1000), setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[2]; }, 2000),
-    setTimeout(() => { PB86.load = 0; PB86.show = true; pb86Ov(null); if (done) done(); try { if (PUB.map) PUB.map.invalidateSize(); } catch (e) {} renderPubList(true); const l = $('#pub-list'); if (l) { l.classList.remove('v9in'); void l.offsetWidth; l.classList.add('v9in'); } }, 3000)];
+  PB86.tm = [setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[1]; }, 700), setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[2]; }, 1400),
+    setTimeout(() => { PB86.load = 0; PB86.show = true; pb86Ov(null); if (done) done(); try { if (PUB.map) PUB.map.invalidateSize(); } catch (e) {} renderPubList(true); const l = $('#pub-list'); if (l) { l.classList.remove('v9in'); void l.offsetWidth; l.classList.add('v9in'); } }, 2000)];
 }
 { const _st86 = setTarget; setTarget = function (lat, lng, label, keepZoom) {
   const r = _st86(lat, lng, label, keepZoom);

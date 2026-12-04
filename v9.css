@@ -790,3 +790,9 @@ html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(
  html.nd #s-qblast .qbaside{border-radius:20px!important;margin:12px 12px 12px 0!important;border:1px solid var(--ln,rgba(255,255,255,.08))!important;box-sizing:border-box;max-height:calc(100% - 24px)}
  html.nd #sheet.v9deal.on,html.nd #sheet.on:has(.v9dh){border-radius:22px 0 0 22px!important;overflow:hidden}
 }
+
+/* 8.6h loading: the map blurs, one card in the middle, 2 seconds */
+.v9pov.load{background:rgba(11,15,20,.35)!important;backdrop-filter:blur(10px) saturate(.9);-webkit-backdrop-filter:blur(10px) saturate(.9);display:grid!important;place-items:center}
+.v9pov.load .v9pcard.ld{position:static!important;transform:none!important;width:360px;max-width:calc(100% - 32px);padding:20px 22px}
+.v9pov.load .ring,.v9pov.load .dot{display:none!important}
+.v9pcard .bar i{animation-duration:2s!important}
