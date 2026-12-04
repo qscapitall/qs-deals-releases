@@ -6405,7 +6405,7 @@ function detBuild(P, R, Sl) {
     const key = ma && !bad ? 'm:' + Q86addrK(ma) + '|' + z5 : 'n:' + Q86nameK(t1);
     const g = grp(key, true); addName(g, t1); g.src.add('parcels');
     if (!g.mail && ma) g.mail = {street:titleC(ma), city:titleC(p.taxpayer_city || ''), st:String(p.taxpayer_state || '').toUpperCase(), zip:z5, po:Q86POBOX.test(ma), ra:Q86RAGENT.test(ma + ' ' + (p.taxpayer_2 || ''))};
-    const t2 = String(p.taxpayer_2 || '').replace(/^(C\s*\/\s*O|ATTN:?)\s*/i, '').trim(); if (t2 && !Q86ENT.test(t2) && !Q86RAGENT.test(t2) && /[A-Z]{2,}\s+[A-Z]{2,}/i.test(t2)) g.t2.add(t2);
+    const t2 = String(p.taxpayer_2 || '').replace(/^(C\s*\/\s*O|ATTN:?)\s*/i, '').trim(); if (t2 && !Q86ENT.test(t2) && !Q86RAGENT.test(t2) && !/\d/.test(t2) && /^[A-Z.'-]+(\s+[A-Z.'-]+){1,4}$/i.test(t2)) g.t2.add(t2);
     g.own.push({a:titleC(pa), zip:String(p.zip_code || ''), lat:p.cy, lng:p.cx, pid:p.parcel_id, reg:reg.has(p.parcel_id)});
   }
   const salesByP = new Map(); for (const x of Sl) { const a = salesByP.get(x.parcel_id) || []; a.push(x); salesByP.set(x.parcel_id, a); }
@@ -6423,7 +6423,7 @@ function detBuild(P, R, Sl) {
   for (const g of G.values()) {
     if ([...g.names.values()].some(n => upN.has(normNm(n)))) continue; // already in your uploaded Detroit file
     g.buys.sort((a, b) => String(b.d).localeCompare(String(a.d)));
-    const names = [...g.names.values()], ents = names.filter(n => Q86ENT.test(Q86nmU(n))), people = names.filter(n => !Q86ENT.test(Q86nmU(n))), rentals = g.own.length, registered = g.own.filter(o => o.reg).length;
+    const names = [...g.names.values()], isP = n => { const u = Q86nmU(n).replace(/\bET AL\b/g, '').trim(), w = u.split(' ').filter(Boolean); return !Q86ENT.test(u) && !/\d/.test(u) && !/\b(PORTFOLIO|SFR|OPPORTUNIT\w*|PINEWOOD|ESTATE OF|PARTNERSHIP|TRUSTEES?)\b/.test(u) && w.length >= 2 && w.length <= 5; }, ents = names.filter(n => !isP(n)), people = names.filter(isP), rentals = g.own.length, registered = g.own.filter(o => o.reg).length;
     const flips5 = g.buys.filter(b => b.sold && b.hold != null && b.hold <= 730).length, buys5 = g.buys.length;
     if (!(rentals >= 2 || buys5 >= 2 || (ents.length && (rentals || buys5)))) continue; // investors only, never a one-home owner
     const owner = people[0] ? Q86persName(people[0]) : [...g.t2][0] ? titleC([...g.t2][0]) : '';
@@ -6449,7 +6449,7 @@ async function detLive(force) {
   try {
     let c = null; try { c = await detIdb('readonly', st => st.get('v2')); } catch (e) {}
     const use = c2 => { window.PUB_B = c2.B || detBuild(c2.P, c2.R, c2.S); DETC = null; DETLIVE.at = c2.sAt; DETLIVE.n = window.PUB_B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } };
-    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b2')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b2')); } catch (e) {} } }
+    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b3')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b3')); } catch (e) {} } }
     const wk = !c || !c.P || Date.now() - c.pAt > 7 * 864e5, dy = !c || Date.now() - c.sAt > 864e5;
     if (!force && !wk && !dy) return;
     const since = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
@@ -6462,7 +6462,7 @@ async function detLive(force) {
     const S2 = await agPages(Q86DS.sales, `sale_date >= DATE '${since}' AND sale_date <= DATE '${today}' AND amt_sale_price >= 1000`, 'parcel_id,address,sale_date,amt_sale_price,grantor,grantee,property_class_code,zip_code,latitude,longitude', '', (d, t) => say(`Loading Detroit sales since ${since.slice(0, 4)}… ${Math.round(d / t * 100)}%`));
     if (!P || P.length < 1000 || S2.length < 1000) { say(''); return; }
     const c2 = {P, R:R || [], S:S2, pAt, sAt:Date.now()}; try { await detIdb('readwrite', st => st.put(c2, 'v2')); } catch (e) {}
-    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b2')); } catch (e) {}
+    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b3')); } catch (e) {}
   } catch (e) { console.error('detroit live', e); say(''); } finally { DETLIVE.busy = false; }
 }
 window.PUBX2 = {detLive, live:DETLIVE, build:detBuild};
