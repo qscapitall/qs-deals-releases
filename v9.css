@@ -775,3 +775,8 @@ html:not(.dark) .v9pov.empty{background:rgba(244,246,250,.55)}
 /* 8.6e map: closed border all round, always fits on screen */
 #bpub .pubmapw{border:1px solid var(--ln2,rgba(255,255,255,.14))!important;border-radius:20px!important;box-sizing:border-box}
 @media (min-width:1100px){html.nd body #bpub .pubside{max-height:calc(100vh - 230px);display:flex;flex-direction:column}html.nd body #bpub .pubmapw:not(.big){flex:none}}
+/* 8.6f map look switch */
+.v9msty{position:absolute;left:12px;bottom:12px;z-index:600;display:flex;gap:2px;padding:4px;border-radius:12px;background:rgba(18,24,31,.92);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.v9msty button{border:0;background:none;color:#B8C3CF;font:inherit;font-size:12.5px;font-weight:600;height:30px;padding:0 12px;border-radius:9px;cursor:pointer}
+.v9msty button.on{background:#E6EDF3;color:#0B0F14}
+#pub-mapw.mapsat .leaflet-tile-pane{filter:none!important}
