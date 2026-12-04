@@ -6662,7 +6662,8 @@ async function pb86Skip(b) {
   if (btn) { btn.disabled = true; btn.innerHTML = lu('loader') + 'Searching…'; }
   try {
     const r = await skipCore({owner:who, street:(b.ref && b.ref.street) || m[0] || '', city:m[1] || '', st:(b.state || stOf(b.mail) || 'MI'), pa:String(lp.a || '').split(',')[0], pc:'Detroit', ps:'MI'});
-    if (r.s === 'vpn' || r.s === 'pcvpn' || (r.s === 'down' && window.QCWEB && QCWEB.ok)) { if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left;color:var(--orange,#ffb547)">${SKVPN}</div>`; toast(SKVPN); return; }
+    if (r.s === 'vpn' || r.s === 'pcvpn') { if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left;color:var(--orange,#ffb547)">${SKVPN}</div>`; toast(SKVPN); return; }
+    if (r.s === 'down' || r.s === 'notab') { const t = 'Could not reach CyberBackgroundChecks. Press Skip trace again.'; if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left;color:var(--orange,#ffb547)">${t}</div>`; toast(t); return; }
     if (r.s === 'check' || r.s === 'blocked') { toast('Stopped: the site check was not completed'); return; }
     if (r.s !== 'ok') { if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left">${r.s === 'company' ? 'Skip trace finds people, not companies.' : 'No confident match for ' + esc(who) + '.'}</div>`; return; }
     const ok = /^High/.test(r.conf || ''), sk = {at:new Date().toISOString().slice(0, 10), conf:r.conf, name:r.name, age:r.age, addr:r.addr, phones:(r.phones || []).map(p => ({d:p.d, lt:p.lt || '', v:ok}))};
