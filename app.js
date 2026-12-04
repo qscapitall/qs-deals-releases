@@ -6604,7 +6604,7 @@ const favOf = b => { const r = csRec(b, false); return !!(r && r.fav); };
     if (cat === 'mixed' && !(c.includes('rent') && c.includes('flip'))) return false; if (cat === 'uncl' && c.some(x => x === 'rent' || x === 'flip' || x === 'sec8')) return false; if (cat === 'fav' && !favOf(b)) return false;
     if (act) { const l = lastOf(b); if (!l || (Date.now() - new Date(l)) / 864e5 > act) return false; }
     if (g && g.zip && !(b.zips || []).includes(g.zip) && !b.props.some(p => String(p.zip || '').startsWith(g.zip))) return false;
-    if (g && g.st && String(b.state || stOf(b.city) || '').toUpperCase() !== g.st) return false;
+    if (g && g.st && String(b.cx ? b.state : b.det ? 'MI' : (stOf(b.city) || b.state || '')).toUpperCase() !== g.st) return false; // the state of the homes
     return true; });
   const k = PUB.sort2;
   if (k === 'rent') out.sort((a, c) => (c.b.rentals || 0) - (a.b.rentals || 0) || c.match - a.match);
@@ -6826,9 +6826,10 @@ async function cxState(st) {
   const g = await stateBorder(st); if (PUB.sbl) PUB.sbl.remove(); PUB.sbl = null;
   if (g && m) { PUB.sbl = L.geoJSON(g, {interactive:false, style:{color:S.ui.dark ? '#8fc1ff' : '#1760f0', weight:2.6, opacity:.95, fillColor:'#1760f0', fillOpacity:.03}}).addTo(m); try { m.fitBounds(PUB.sbl.getBounds(), {padding:[16, 16]}); } catch (e) {} }
   const all = []; const done = () => { PB86.load = 0; PB86.show = true; pb86Ov(null); CXS.key = 'state|' + st; CXS.list = all.slice(); renderPubList(false); try { drawBorders(false); } catch (e) {} const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows ? PUB.rows.length.toLocaleString('en-US') : 0}</b> investors in ${esc(st)}${cfgs.length ? ' · ' + esc(cfgs.map(c => c.city.split(',')[0]).join(', ')) : ''} · type an address to search one area`; };
-  for (const c of cfgs) { try { const L2 = await cxCity(c); all.push(...L2); done(); } catch (e) {} }
+  done(); // the state shows right away; county investors are added as they arrive
+  for (const c of cfgs) { try { const L2 = await Promise.race([cxCity(c), new Promise((_, rj) => setTimeout(() => rj(new Error('slow')), 25000))]); all.push(...L2); done(); } catch (e) { CXS.busy = false; } }
   done(); }
-{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city); if (CXS.key.startsWith('state|') && !PUB.target) return L.concat(CXS.list);
+{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city); if (CXS.key.startsWith('state|') && !PUB.target) { const st = CXS.key.slice(6); return L.filter(b => b.cx ? false : st === 'MI').concat(CXS.list); } // homes in that state, not owners who live there
   if (!PUB.target && !PUB.city && PUB.tcity && !PUB.area) { const g = CITYB[PUB.tcity]; if (!g) return []; let bb; try { bb = L.geoJSON ? null : null; } catch (e) {} // only buyers inside the city you typed
     const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]; let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (const pg of polys) for (const [x, y] of pg[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const inC = p => p.lat != null && p.lng >= x0 && p.lng <= x1 && p.lat >= y0 && p.lat <= y1 && polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
