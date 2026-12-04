@@ -6736,7 +6736,7 @@ async function cxLoad(cfg, t, rad) {
   for (const r of rows) { const o = Q86nmU(r.o || ''); if (!o || Q86NOTBUYER.test(o)) continue;
     const lives = r.hs === true || (r.hs == null && cxStreet(r.ms) && cxStreet(r.ms) === cxStreet(r.s)); if (lives) continue;
     const gk = Q86nameK(o) + '|' + cxStreet(r.ms), g = G.get(gk) || {o:r.o, o2:r.o2, ms:r.ms, mc:r.mc, mst:r.mst, mz:r.mz, props:[]}; g.props.push(r); G.set(gk, g); }
-  const isPer = n => { const u = Q86nmU(n).replace(/\bET\s?AL\b|\bET\s?UX\b|\bLIFE ESTATE\b|\bL\/E\b/g, '').trim(); return !Q86ENT.test(u) && !/\b(TRUST|TRUSTEE|ESTATE|PARTNERSHIP|ASSOC|CHURCH|MINISTR)\w*/.test(u) && !/\d/.test(u) && u.split(/\s+/).length >= 2; };
+  const isPer = n => { const u = Q86nmU(n).replace(/\bET\s?AL\b|\bET\s?UX\b|\bLIFE ESTATE\b|\bL\/E\b/g, '').trim(); return !Q86ENT.test(u) && !/\b(TRUST|TRUSTEE|ESTATE|PARTNERSHIP|ASSOC|CHURCH|MINISTR|SFR|PROPCO|BORROWER|REIT|L P|D L P|VILLAGE|CONDO\w*|COUNTRY CLUB|TOWNHOME\w*|HOA)\w*/.test(u) && !/\d/.test(u) && u.split(/\s+/).length >= 2; };
   const keep = []; for (const g of G.values()) { const ent = !isPer(g.o); let owner = '';
     if (ent) { const o2 = String(g.o2 || '').replace(/^(C\/O|ATTN:?)\s*/i, ''); if (o2 && isPer(o2) && !Q86NOTBUYER.test(Q86nmU(o2))) owner = titleC(o2); if (!owner) continue; } // never list an LLC whose owner we do not know
     keep.push({g, ent, owner}); }
@@ -6746,7 +6746,7 @@ async function cxLoad(cfg, t, rad) {
     try { const j = await cxJ(cfg.url, {where:`(${cfg.where}) AND ${cfg.own} IN (${part.map(sq).join(',')})`, outStatistics:JSON.stringify([{statisticType:'count', onStatisticField:cfg.own, outStatisticFieldName:'n'}]), groupByFieldsForStatistics:[cfg.own].concat(cfg.mf || []).join(','), returnGeometry:'false'}, 30000);
       for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre); const nm = a[cfg.own.split('.').pop()]; const n = a.n ?? a.N ?? 0; if (!nm) continue; const m = cfg.map(a), key = Q86nmU(nm) + '|' + cxStreet(m.ms); tot.set(key, (tot.get(key) || 0) + n); } } catch (e) {} } }));
   const now = Date.now(), y2 = now - 2 * 365.25 * 864e5, out = [], sel = [];
-  for (const {g, ent, owner} of keep) { const n = Math.max(tot.get(Q86nmU(g.o) + '|' + cxStreet(g.ms)) || 0, g.props.length), dates = g.props.map(p => p.d).filter(Boolean), last = dates.length ? Math.max(...dates) : null;
+  for (const {g, ent, owner} of keep) { const n = Math.max(tot.get(Q86nmU(g.o) + '|' + cxStreet(g.ms)) || 0, g.props.length), dates = g.props.map(p => p.d).filter(d => d && d <= now), last = dates.length ? Math.max(...dates) : null;
     if (!(n >= 2 || (last && last >= y2))) continue; // investors only: 2+ homes, or a recent buy they do not live in
     sel.push({g, ent, owner, n, dates, last}); }
   // map positions only for the investors' homes
@@ -6758,7 +6758,7 @@ async function cxLoad(cfg, t, rad) {
     const score = Math.round(Math.min(99, 22 + Math.min(40, n * 3) + Math.min(14, n2y * 5) + (last ? (now - last < 365 * 864e5 ? 10 : now - last < 3 * 365 * 864e5 ? 5 : 0) : 0) + (ent ? 3 : 0)));
     const nm = ent ? owner : Q86persName(g.o), lastIso = last ? new Date(last).toISOString().slice(0, 10) : '';
     out.push({id:'cx:' + cfg.k + ':' + Q86nameK(g.o) + ':' + cxStreet(g.ms).replace(/\s+/g, ''), cx:cfg.k, det:false, live:true, city:cfg.city, state:cfg.st, name:nm, llc:ent ? titleC(g.o) : '', owner:ent ? owner : '', ownHow:ent ? 'second owner on the county record' : '', phones:[], email:'',
-      mail:[titleC(g.ms || ''), titleC(g.mc || ''), String(g.mst || '').toUpperCase(), String(g.mz || '').slice(0, 5)].filter(Boolean).join(', '),
+      mail:[titleC(String(g.ms || '').replace(/\s+/g, ' ').trim()), titleC(String(g.mc || '').replace(/\s+/g, ' ').trim()), String(g.mst || '').trim().toUpperCase(), String(g.mz || '').trim().slice(0, 5)].filter(Boolean).join(', '),
       n, n12:dates.filter(d => d >= now - 365 * 864e5).length, rentals:n, registered:0, inspected:0, flips5:0, flips:0, vol:0, lastBuy:lastIso, cats, strat:cats.length ? 'Rental' : 'Unclassified', score, tier:score >= 60 ? 1 : 2,
       zips:[...new Set(g.props.map(p => String(p.z || '').slice(0, 5)).filter(Boolean))], props:g.props.map(p => ({a:titleC(p.s || '') + ', ' + cfg.city, zip:String(p.z || '').slice(0, 5), d:p.d ? new Date(p.d).toISOString().slice(0, 10) : '', pr:p.pr || 0, lat:p.lat, lng:p.lng})),
       how:cfg.src + ' (free public records): owners, tax mailing addresses' + (cfg.k === 'harris' || cfg.k === 'duval' || cfg.k === 'cuy' ? ', purchase dates' : ''), names:[g.o], src:[cfg.k], hist:[], own:[]}); }
