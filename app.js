@@ -5673,7 +5673,7 @@ async function photon(q, lim, ab) {
   if (!r.ok) throw new Error('geo'); const j = await r.json();
   return (j.features || []).filter(f => !f.properties.countrycode || f.properties.countrycode === 'US').map(f => { const p = f.properties;
     const line = [[p.housenumber, p.street || p.name].filter(Boolean).join(' '), p.city || p.county, [p.state && (STATE_AB[p.state.toLowerCase()] || p.state), p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-    return {lat:f.geometry.coordinates[1], lng:f.geometry.coordinates[0], label:line, exact:!!p.housenumber}; });
+    return {lat:f.geometry.coordinates[1], lng:f.geometry.coordinates[0], label:line, exact:!!p.housenumber, kind:p.type || p.osm_value || '', place:/^(city|town|village|municipality|hamlet)$/.test(p.osm_value || p.type || '') ? p.name : (p.city || ''), st:p.state ? (STATE_AB[p.state.toLowerCase()] || p.state) : '', ext:p.extent || null}; });
 }
 const STATE_AB = {}; try { Object.entries(STATES).forEach(([k, v]) => STATE_AB[k] = String(v).toUpperCase()); } catch (e) {}
 /* offline Detroit geocoder from the city's street centerline (loads only when needed) */
@@ -5772,18 +5772,18 @@ function cityBorder(c) {
   if (cbLoading[c] || !/,\s*[A-Z]{2}$/.test(c)) return null; cbLoading[c] = 1;
   const [cn, st] = c.split(',').map(x => x.trim());
   fetch(`https://nominatim.openstreetmap.org/search?city=${encodeURIComponent(cn)}&state=${encodeURIComponent(st)}&country=USA&format=json&polygon_geojson=1&polygon_threshold=0.0002&limit=1`)
-    .then(r => r.json()).then(j => { const g = j && j[0] && j[0].geojson; if (!g || !/Polygon/.test(g.type)) return; CITYB[c] = g; try { localStorage.setItem(KEY + '.cb.' + c, JSON.stringify(g)); } catch (e) {} if (PUB.mode === 'pub') drawBorders(true); }).catch(() => {});
+    .then(r => r.json()).then(j => { const g = j && j[0] && j[0].geojson; if (!g || !/Polygon/.test(g.type)) return; CITYB[c] = g; try { localStorage.setItem(KEY + '.cb.' + c, JSON.stringify(g)); } catch (e) {} if (PUB.mode === 'pub') { drawBorders(true); if (PUB.target) { PB86.zk = null; renderPubList(false); } } }).catch(() => {});
   return null;
 }
 const cxCities = () => { try { return [...new Set(CX.map(c => c.city))]; } catch (e) { return []; } }; // 8.6z: county cities get their border too
 function drawBorders(fit) {
   const m = PUB.map; if (!m) return; if (PUB.bl) PUB.bl.remove(); PUB.bl = L.layerGroup().addTo(m);
-  const own = PUB.city ? [PUB.city] : cities().map(c => c.k), cs = own.concat(PUB.city ? [] : cxCities().filter(c => !own.includes(c))); let fb = null;
+  const own = (PUB.city ? [PUB.city] : cities().map(c => c.k)).concat(PUB.tcity && !PUB.target ? [PUB.tcity] : []), cs = own.concat(PUB.city ? [] : cxCities().concat(PUB.tcity ? [PUB.tcity] : []).filter(c => !own.includes(c))); let fb = null;
   cs.forEach(c => { const g = cityBorder(c); if (!g) return;
     const glow = L.geoJSON(g, {interactive:false, style:{color:'#5aa2ff', weight:9, opacity:.18, fill:false}}).addTo(PUB.bl);
     const ln = L.geoJSON(g, {interactive:false, style:{color:S.ui.dark ? '#8fc1ff' : '#1760f0', weight:2.6, opacity:.95, fillColor:'#1760f0', fillOpacity:S.ui.dark ? .05 : .035}}).addTo(PUB.bl);
     if (!own.includes(c)) return; const b = ln.getBounds(); fb = fb ? fb.extend(b) : b; });
-  if (fit && fb && !PUB.target) try { m.fitBounds(fb, {padding:[16, 16]}); } catch (e) {}
+  if (fit && fb && !PUB.target) try { const tb = PUB.tcity && CITYB[PUB.tcity] ? L.geoJSON(CITYB[PUB.tcity]).getBounds() : fb; m.fitBounds(tb, {padding:[16, 16]}); } catch (e) {}
   return fb;
 }
 /* ---------- draw your own area on the map ---------- */
@@ -6284,7 +6284,7 @@ function drawMarks() { // 8.6p: one small dot per buyer; bigger investors first,
   if (PUB.mk) PUB.mk.clearLayers(); else PUB.mk = L.layerGroup().addTo(m);
   const rend = PUB.cv || (PUB.cv = L.canvas({padding:.3})), pts = [], z = m.getZoom(), focus = PUB.focus;
   const szOf = b => Math.max(b.n || 0, b.rentals || 0, (b.props || []).length);
-  const minSz = PUB.target || PUB.area ? 0 : z <= 10 ? 20 : z <= 11 ? 10 : z <= 12 ? 5 : z <= 13 ? 2 : 0; // an address search shows everyone
+  const minSz = PUB.target || PUB.area || (typeof CXS !== 'undefined' && CXS.key.startsWith('city|')) ? 0 : z <= 10 ? 20 : z <= 11 ? 10 : z <= 12 ? 5 : z <= 13 ? 2 : 0; // an address search shows everyone
   const bb = z >= 13 && !PUB.target ? m.getBounds().pad(.25) : null;
   const rows = R.filter(r => r.near); rows.forEach(r => pts.push([r.near.lat, r.near.lng]));
   const show = rows.filter(r => (!focus || r.b.id !== focus) && szOf(r.b) >= minSz && (!bb || bb.contains([r.near.lat, r.near.lng])));
@@ -6556,7 +6556,7 @@ function pb86Zone() {
   const t = PUB.target; if (!t || PUB.area || !window.polygonClipping) return null;
   const key = [t.lat, t.lng, PUB.radius].join('|'); if (PB86.zk === key && PB86.zone) return PB86.zone;
   let zone = null;
-  try { for (const c of [...new Set(cities().map(x => x.k).concat(cxCities()))]) { const g = cityBorder(c); if (!g) continue; const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+  try { for (const c of [...new Set((PUB.tcity ? [PUB.tcity] : []).concat(cities().map(x => x.k), cxCities()))]) { const g = cityBorder(c); if (!g) continue; const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
       const inside = polys.some(pg => inPoly(t.lat, t.lng, pg[0].map(([x, y]) => [y, x])) && !pg.slice(1).some(h => inPoly(t.lat, t.lng, h.map(([x, y]) => [y, x]))));
       if (!inside) continue;
       const R = PUB.radius / 69.05, k = Math.cos(t.lat * Math.PI / 180), ring = [];
@@ -6780,7 +6780,9 @@ async function cxCity(cfg, onFirst) {
         const k = u + '|' + cxStreet(m.ms), x = M.get(k) || {o, o2:cfg.o2f ? a[cfg.o2f.split('.').pop()] : '', ms:m.ms, mc:m.mc, mst:m.mst, mz:m.mz, n:0}; x.n += n; M.set(k, x); } } catch (e) {} }));
   const cand = [...M.values()].map(x => { let owner = ''; const ent = !cxIsPer(x.o); if (ent) { const o2 = String(x.o2 || '').replace(/^(C\/O|ATTN:?)\s*/i, ''); if (o2 && cxIsPer(o2) && !Q86NOTBUYER.test(Q86nmU(o2))) owner = titleC(o2); } return {...x, ent, owner}; })
     .filter(x => !x.ent || x.owner).sort((a, b) => b.n - a.n).slice(0, 250);
-  if (!cand.length) { CXS.busy = false; throw new Error('no data'); }
+  if (!cand.length) { // this county cannot count owners citywide: show the investors around downtown instead
+    CXS.key = ''; const L2 = await cxLoad(cfg, {lat:cfg.c[0], lng:cfg.c[1]}, 2); CXS.key = 'city|' + cfg.k; CXS.list = L2; CXS.busy = false; CXS.near = true; if (onFirst) try { onFirst(); } catch (e) {} return L2; }
+  CXS.near = false;
   const mkB = (x, props) => { const now = Date.now(), y2 = now - 2 * 365.25 * 864e5, dates = props.map(p => p.d).filter(d => d && d <= now), last = dates.length ? Math.max(...dates) : null, reg = props.filter(p => p.reg).length, n2y = dates.filter(d => d >= y2).length;
     const score = Math.round(Math.min(99, 22 + Math.min(40, x.n * 3) + Math.min(14, n2y * 5) + (last ? (now - last < 365 * 864e5 ? 10 : now - last < 3 * 365 * 864e5 ? 5 : 0) : 0) + (x.ent ? 3 : 0)));
     return {id:'cx:' + cfg.k + ':' + Q86nameK(x.o) + ':' + cxStreet(x.ms).replace(/\s+/g, ''), cx:cfg.k, det:false, live:true, city:cfg.city, state:cfg.st, name:x.ent ? x.owner : Q86persName(x.o), llc:x.ent ? titleC(x.o) : '', owner:x.ent ? x.owner : '', ownHow:x.ent ? 'second owner on the county record' : '', phones:[], email:'',
@@ -6798,8 +6800,13 @@ async function cxCity(cfg, onFirst) {
   const out = []; for (const x of byK.values()) { const props = x.props.filter(inC); if (props.length) out.push(mkB(x, props)); }
   CXS.list = out.map(withOv); CXS.busy = false; return CXS.list;
 }
-{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
+{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city);
+  if (!PUB.target && !PUB.city && PUB.tcity && !PUB.area) { const g = CITYB[PUB.tcity]; if (!g) return []; let bb; try { bb = L.geoJSON ? null : null; } catch (e) {} // only buyers inside the city you typed
+    const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]; let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (const pg of polys) for (const [x, y] of pg[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const inC = p => p.lat != null && p.lng >= x0 && p.lng <= x1 && p.lat >= y0 && p.lat <= y1 && polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
+    return L.filter(b => b.props.some(inC)); } return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
 { const _stx = setTarget; setTarget = function (lat, lng, label, keepZoom) {
+  { const m = String(label || '').match(/,\s*([^,]+?),\s*([A-Z]{2})\b[^,]*$/); PUB.tcity = m ? titleC(m[1].trim()) + ', ' + m[2] : PUB.tcity; if (PUB.tcity) cityBorder(PUB.tcity); }
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
   if ((PUB.radius || 1) > 2) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: up to 2 mi around the address
   const r = _stx(lat, lng, label, keepZoom), rad = PUB.radius || 1;
@@ -6813,11 +6820,18 @@ async function cxCity(cfg, onFirst) {
     sugN++; clearTimeout(sugT); PUB.target = null; PUB.focus = null; S.ui.pubT = null; PUB.label = cfg.city; save(); const m = ensureMap(); try { cityBorder(cfg.city); drawBorders(false); const bd = cityBorder(cfg.city); if (m) bd ? m.fitBounds(L.geoJSON(bd).getBounds(), {padding:[16, 16]}) : m.setView(cfg.c, 11); } catch (e) {}
     const nm = cfg.city.split(',')[0]; PB86.show = false; PB86.load = Date.now(); pb86Ov('load', `Finding ${nm} investors`); renderPubList(false); const f0 = $('#pub-found'); if (f0) f0.innerHTML = `Reading <b>${esc(cfg.src)}</b> for all of ${esc(nm)}…`;
     const first = () => { PB86.load = 0; PB86.show = true; pb86Ov(null); renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · map dots loading…`; };
-    try { await cxCity(cfg, first); PB86.load = 0; PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · type an address to search one area`; }
+    try { await cxCity(cfg, first); PB86.load = 0; PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors ${CXS.near ? 'near downtown ' : 'in '}${esc(nm)} · busiest first · type an address to search one area`; }
     catch (e) { PB86.load = 0; PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
     return; }
   if (CXS.key.startsWith('city|')) { CXS.key = ''; CXS.list = []; }
-  return _pgx(); }; }
+  const raw = inp ? inp.value.trim() : '';
+  if (raw && !/\d/.test(raw) && !/^[A-Za-z]{2}$/.test(raw) && !/detroit/i.test(raw) && !(typeof pb86City === 'function' && pb86City(raw))) {
+    try { const g = await Promise.race([photon(raw, 1), new Promise(r => setTimeout(() => r([]), 6000))]); const c = g && g[0];
+      if (c && c.place && !c.exact && /^(city|town|village|municipality|hamlet|county)$/.test(c.kind)) { if (inp) inp.blur(); sugN++; clearTimeout(sugT); const sg = $('#pub-sug'); if (sg) sg.hidden = true;
+        PUB.city = null; PUB.area = null; PUB.focus = null; PUB.target = null; S.ui.pubT = null; PUB.tcity = c.place + ', ' + c.st; PUB.label = PUB.tcity; save(); PB86.show = true; PB86.load = 0; pb86Ov(null);
+        const m = ensureMap(); cityBorder(PUB.tcity); drawBorders(true); if (m && !CITYB[PUB.tcity]) m.setView([c.lat, c.lng], 11); renderPubList(false);
+        const f = $('#pub-found'); if (f) f.innerHTML = `<b>${esc(PUB.tcity)}</b> · type an address to see buyers around a property`; return; } } catch (e) {} }
+  PUB.tcity = null; return _pgx(); }; }
 { const _rx = renderPubList; renderPubList = function (fit) { _rx(fit); try { const t = PUB.target, cfg = t && cxOf(t.lat, t.lng), f = $('#pub-found'); if (cfg && CXS.busy && f) { f.innerHTML = `Reading <b>${esc(cfg.src)}</b> within ${PUB.radius} mi of your address…`; const l = $('#pub-list'); if (l && !l.querySelector('.pubcard')) l.innerHTML = `<div class="empty"><b>Loading ${esc(cfg.city.split(',')[0])} buyers…</b>Free county records, about 10-20 seconds.</div>`; } } catch (e) {} }; }
 window.PUBCX = {CX, CXS, cxLoad};
 })();
