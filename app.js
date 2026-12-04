@@ -5572,7 +5572,8 @@ const cityAllowed = c => { if (!Team.on || !Team.me || isBoss(Team.me)) return t
 const stOf = a => (String(a || '').toUpperCase().match(/,\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?\s*$/) || String(a || '').toUpperCase().match(/\b([A-Z]{2})\s+\d{5}\b/) || [])[1] || '';
 const normNm = s => String(s || '').toLowerCase().replace(/\b(llc|inc|l\.l\.c|corp|co|ltd|lp|the)\b/g, '').replace(/[^a-z]/g, '');
 let OVC = null, OVK = '';
-function overlays() { const k = BUYERS.length + ':' + BUYERS.filter(b => b.pr && isPub(b)).length; if (OVC && OVK === k) return OVC; OVK = k; OVC = new Map(); BUYERS.forEach(b => { if (isPub(b) && b.pr) OVC.set(b.pr, b); }); return OVC; }
+let OVT = false; const ovTick = () => { if (!OVT) { OVT = true; setTimeout(() => { OVT = false; }, 0); } };
+function overlays() { if (OVC && OVT) return OVC; ovTick(); const k = BUYERS.length + ':' + BUYERS.filter(b => b.pr && isPub(b)).length; if (OVC && OVK === k) return OVC; OVK = k; OVC = new Map(); BUYERS.forEach(b => { if (isPub(b) && b.pr) OVC.set(b.pr, b); }); return OVC; }
 const fileOf = b => b.fid || 'city:' + (b.city || 'Other');
 const hidden = () => new Set(S.ui.pubHide || []);
 function fromDet(b) {
@@ -5598,7 +5599,7 @@ function pubList(city) {
   const det = (!city || city === DET) && cityAllowed(DET) && !H.has('det') ? detAll().map(withOv) : [];
   return det.concat(up);
 }
-const linked = id => BUYERS.find(b => !isPub(b) && b.pr === id);
+let LKC = null, LKT = false; const linked = id => { if (!LKC || !LKT) { LKC = new Map(); BUYERS.forEach(b => { if (!isPub(b) && b.pr && !LKC.has(b.pr)) LKC.set(b.pr, b); }); LKT = true; setTimeout(() => { LKT = false; }, 0); } return LKC.get(id); };
 
 /* ---------- hub ---------- */
 function setBMode(m) {
