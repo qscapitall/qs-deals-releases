@@ -5819,7 +5819,7 @@ function renderPub() {
 /* ---------- buyer profile ---------- */
 function openPub(id) {
   const b = pubList().find(x => x.id === id); if (!b) return;
-  if (PUB.mode === 'pub' && PUB.map && b.props.some(p => p.lat != null)) focusBuyer(id);
+  if (PUB.mode === 'pub' && PUB.map && !PUB.target && b.props.some(p => p.lat != null)) focusBuyer(id); // 8.6: after an address search, tapping a buyer keeps the map on your circle
   const l = linked(b.id), phones = b.phones.length ? b.phones : l && l.phone ? [l.phone] : [], email = b.email || (l && l.email) || '';
   const hide = Team.on && !can('bcontact');
   const lp = b.props[0], ago = Date.now() - 90 * 864e5;
