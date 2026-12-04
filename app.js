@@ -6771,7 +6771,7 @@ async function cxLoad(cfg, t, rad) {
 }
 /* 8.6ab: typing a county city shows its busiest investors citywide (no circle), like Detroit */
 const cxIsPer = n => { const u = Q86nmU(n).replace(/\bET\s?AL\b|\bET\s?UX\b|\bLIFE ESTATE\b|\bL\/E\b/g, '').trim(); return !Q86ENT.test(u) && !/\b(TRUST|TRUSTEE|ESTATE|PARTNERSHIP|ASSOC|CHURCH|MINISTR|SFR|PROPCO|BORROWER|REIT|L P|D L P|VILLAGE|CONDO\w*|COUNTRY CLUB|TOWNHOME\w*|HOA|WITHHELD)\w*/.test(u) && !/\d/.test(u) && u.split(/\s+/).length >= 2; };
-async function cxCity(cfg) {
+async function cxCity(cfg, onFirst) {
   CXS.busy = true; CXS.key = 'city|' + cfg.k; CXS.list = [];
   const own = cfg.own, g1 = [own].concat(cfg.mf || []).concat(cfg.o2f ? [cfg.o2f] : []), base = '(' + cfg.where + ')' + (cfg.nh ? ' AND ' + cfg.nh : '');
   const M = new Map(); await Promise.all((cfg.parts || ['']).map(async part => {
@@ -6779,22 +6779,23 @@ async function cxCity(cfg) {
       for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre), m = cfg.map(a), o = a[own.split('.').pop()], n = a.n ?? a.N ?? 0; if (!o || n < 2) continue; const u = Q86nmU(o); if (Q86NOTBUYER.test(u) || /WITHHELD/.test(u)) continue;
         const k = u + '|' + cxStreet(m.ms), x = M.get(k) || {o, o2:cfg.o2f ? a[cfg.o2f.split('.').pop()] : '', ms:m.ms, mc:m.mc, mst:m.mst, mz:m.mz, n:0}; x.n += n; M.set(k, x); } } catch (e) {} }));
   const cand = [...M.values()].map(x => { let owner = ''; const ent = !cxIsPer(x.o); if (ent) { const o2 = String(x.o2 || '').replace(/^(C\/O|ATTN:?)\s*/i, ''); if (o2 && cxIsPer(o2) && !Q86NOTBUYER.test(Q86nmU(o2))) owner = titleC(o2); } return {...x, ent, owner}; })
-    .filter(x => !x.ent || x.owner).sort((a, b) => b.n - a.n).slice(0, 300);
+    .filter(x => !x.ent || x.owner).sort((a, b) => b.n - a.n).slice(0, 250);
   if (!cand.length) { CXS.busy = false; throw new Error('no data'); }
-  // their homes in the city, for the map
-  const byK = new Map(cand.map(x => [Q86nmU(x.o) + '|' + cxStreet(x.ms), {...x, props:[]}])), names = [...new Set(cand.map(x => x.o))], sq = s => "'" + String(s).replace(/'/g, "''") + "'", ch = []; for (let i = 0; i < names.length; i += 15) ch.push(names.slice(i, i + 15)); let q = 0;
-  await Promise.all(Array.from({length:6}, async () => { while (q < ch.length) { const part = ch[q++];
-    try { const j = await cxJ(cfg.url, {where:base + ` AND ${own} IN (${part.map(sq).join(',')})`, outFields:cfg.of, returnGeometry:cfg.ll ? 'false' : 'true', outSR:'4326', maxAllowableOffset:'0.0008', geometryPrecision:'5'}, 60000);
-      for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre), m = cfg.map(a); if (!m.lat) { const c = cxCen(f.geometry); if (c) { m.lat = c.lat; m.lng = c.lng; } } if (m.lat == null) continue; const x = byK.get(Q86nmU(m.o) + '|' + cxStreet(m.ms)); if (x && x.props.length < 60) x.props.push(m); } } catch (e) {} } }));
-  const bd = cityBorder(cfg.city), polys = bd ? (bd.type === 'MultiPolygon' ? bd.coordinates : [bd.coordinates]) : null, inC = p => !polys || polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
-  const now = Date.now(), y2 = now - 2 * 365.25 * 864e5, out = [];
-  for (const x of byK.values()) { const props = x.props.filter(inC); if (!props.length) continue; const dates = props.map(p => p.d).filter(d => d && d <= now), last = dates.length ? Math.max(...dates) : null, reg = props.filter(p => p.reg).length, n2y = dates.filter(d => d >= y2).length;
+  const mkB = (x, props) => { const now = Date.now(), y2 = now - 2 * 365.25 * 864e5, dates = props.map(p => p.d).filter(d => d && d <= now), last = dates.length ? Math.max(...dates) : null, reg = props.filter(p => p.reg).length, n2y = dates.filter(d => d >= y2).length;
     const score = Math.round(Math.min(99, 22 + Math.min(40, x.n * 3) + Math.min(14, n2y * 5) + (last ? (now - last < 365 * 864e5 ? 10 : now - last < 3 * 365 * 864e5 ? 5 : 0) : 0) + (x.ent ? 3 : 0)));
-    out.push({id:'cx:' + cfg.k + ':' + Q86nameK(x.o) + ':' + cxStreet(x.ms).replace(/\s+/g, ''), cx:cfg.k, det:false, live:true, city:cfg.city, state:cfg.st, name:x.ent ? x.owner : Q86persName(x.o), llc:x.ent ? titleC(x.o) : '', owner:x.ent ? x.owner : '', ownHow:x.ent ? 'second owner on the county record' : '', phones:[], email:'',
+    return {id:'cx:' + cfg.k + ':' + Q86nameK(x.o) + ':' + cxStreet(x.ms).replace(/\s+/g, ''), cx:cfg.k, det:false, live:true, city:cfg.city, state:cfg.st, name:x.ent ? x.owner : Q86persName(x.o), llc:x.ent ? titleC(x.o) : '', owner:x.ent ? x.owner : '', ownHow:x.ent ? 'second owner on the county record' : '', phones:[], email:'',
       mail:[titleC(String(x.ms || '').replace(/\s+/g, ' ').trim()), titleC(String(x.mc || '').replace(/\s+/g, ' ').trim()), String(x.mst || '').trim().toUpperCase(), String(x.mz || '').trim().slice(0, 5)].filter(Boolean).join(', '),
       n:x.n, n12:dates.filter(d => d >= now - 365 * 864e5).length, rentals:x.n, registered:reg, inspected:0, flips5:0, flips:0, vol:0, lastBuy:last ? new Date(last).toISOString().slice(0, 10) : '', cats:['rent'], strat:'Rental', score, tier:score >= 60 ? 1 : 2,
       zips:[...new Set(props.map(p => String(p.z || '').slice(0, 5)).filter(Boolean))], props:props.map(p => ({a:titleC(String(p.s || '')) + ', ' + cfg.city, zip:String(p.z || '').slice(0, 5), d:p.d && p.d <= now ? new Date(p.d).toISOString().slice(0, 10) : '', pr:p.pr || 0, lat:p.lat, lng:p.lng})),
-      how:cfg.src + ' (free public records): the busiest owners citywide, tax mailing addresses', names:[x.o], src:[cfg.k], hist:[], own:[]}); }
+      how:cfg.src + ' (free public records): the busiest owners citywide, tax mailing addresses', names:[x.o], src:[cfg.k], hist:[], own:[]}; };
+  CXS.list = cand.map(x => withOv(mkB(x, []))); if (onFirst) try { onFirst(); } catch (e) {} // the list shows now; homes for the map follow
+  // their homes in the city, for the map
+  const byK = new Map(cand.map(x => [Q86nmU(x.o) + '|' + cxStreet(x.ms), {...x, props:[]}])), names = [...new Set(cand.map(x => x.o))], sq = s => "'" + String(s).replace(/'/g, "''") + "'", ch = []; for (let i = 0; i < names.length; i += 25) ch.push(names.slice(i, i + 25)); let q = 0;
+  await Promise.all(Array.from({length:8}, async () => { while (q < ch.length) { const part = ch[q++];
+    try { const j = await cxJ(cfg.url, {where:base + ` AND ${own} IN (${part.map(sq).join(',')})`, outFields:cfg.of, returnGeometry:cfg.ll ? 'false' : 'true', outSR:'4326', maxAllowableOffset:'0.0008', geometryPrecision:'5'}, 60000);
+      for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre), m = cfg.map(a); if (!m.lat) { const c = cxCen(f.geometry); if (c) { m.lat = c.lat; m.lng = c.lng; } } if (m.lat == null) continue; const x = byK.get(Q86nmU(m.o) + '|' + cxStreet(m.ms)); if (x && x.props.length < 60) x.props.push(m); } } catch (e) {} } }));
+  const bd = cityBorder(cfg.city), polys = bd ? (bd.type === 'MultiPolygon' ? bd.coordinates : [bd.coordinates]) : null, inC = p => !polys || polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
+  const out = []; for (const x of byK.values()) { const props = x.props.filter(inC); if (props.length) out.push(mkB(x, props)); }
   CXS.list = out.map(withOv); CXS.busy = false; return CXS.list;
 }
 { const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
@@ -6810,9 +6811,10 @@ async function cxCity(cfg) {
   const cfg = q && !/\d/.test(q) && CX.find(c => c.names.some(n => q === n || q === n + ' ' + c.st.toLowerCase()));
   if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; 
     sugN++; clearTimeout(sugT); PUB.target = null; PUB.focus = null; S.ui.pubT = null; PUB.label = cfg.city; save(); const m = ensureMap(); try { cityBorder(cfg.city); drawBorders(false); const bd = cityBorder(cfg.city); if (m) bd ? m.fitBounds(L.geoJSON(bd).getBounds(), {padding:[16, 16]}) : m.setView(cfg.c, 11); } catch (e) {}
-    const nm = cfg.city.split(',')[0]; pb86Ov('load', `Finding ${nm} investors`); PB86.show = false; renderPubList(false); const f0 = $('#pub-found'); if (f0) f0.innerHTML = `Reading <b>${esc(cfg.src)}</b> for all of ${esc(nm)}…`;
-    try { await cxCity(cfg); PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · type an address to search one area`; }
-    catch (e) { PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
+    const nm = cfg.city.split(',')[0]; PB86.show = false; PB86.load = Date.now(); pb86Ov('load', `Finding ${nm} investors`); renderPubList(false); const f0 = $('#pub-found'); if (f0) f0.innerHTML = `Reading <b>${esc(cfg.src)}</b> for all of ${esc(nm)}…`;
+    const first = () => { PB86.load = 0; PB86.show = true; pb86Ov(null); renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · map dots loading…`; };
+    try { await cxCity(cfg, first); PB86.load = 0; PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · type an address to search one area`; }
+    catch (e) { PB86.load = 0; PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
     return; }
   if (CXS.key.startsWith('city|')) { CXS.key = ''; CXS.list = []; }
   return _pgx(); }; }
