@@ -6503,7 +6503,7 @@ function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
   const bar = document.createElement('div'); bar.className = 'v9pbar';
-  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:sec8', 'Section 8 investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['phone', 'Has phone'], ['new', 'Not contacted'], ['c:big', 'Most active (5+ houses)'], ['c:mid', 'Active (2-4 houses)'], ['c:one', 'New investors (1 house)']]) +
+  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites']]) +
     sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
     sel('v9p-rad', 'Within', [[1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
@@ -6617,6 +6617,10 @@ const CATN = {rent:['Rental', 'g'], flip:['Fix & flip', 'a'], sec8:['Section 8',
   const tags = (c.includes('rent') && c.includes('flip') ? ['mixed'] : c).map(k => CATN[k] ? `<span class="pill ${CATN[k][1]}">${CATN[k][0]}</span>` : '').join('') || (b.live ? '<span class="pill mu">Unclassified</span>' : '');
   const extra = `${b.live ? `<span class="pill mu">${b.rentals || 0} rentals · ${b.flips5 || 0} flips</span>` : ''}${b.review ? '<span class="pill r">Needs review</span>' : ''}${favOf(b) ? '<span class="pill a">★ Favorite</span>' : ''}`;
   h = h.replace(/<div class="chips"><span class="pill [ag]">[^<]*<\/span>/, `<div class="chips">${tags}${extra}`);
+  const ini = (w => (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase())(String(b.name || b.llc || '?').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(x => !/^(LLC|INC|THE|AND|OF)$/i.test(x)));
+  h = h.replace(/(<span class="pubsc[^"]*">)[^<]*(<\/span>)/, `$1${esc(ini)}$2`);
+  const rec = csRec(b, false), seen = rec && rec.skip && rec.skip.at ? 'Skip traced ' + fd(rec.skip.at) : rec && rec.seen ? 'Opened ' + fd(rec.seen) : '';
+  if (seen) { const k = h.lastIndexOf('</button>'); h = h.slice(0, k) + `<div class="v9seen">${lu(rec.skip && rec.skip.at ? 'user-search' : 'eye')}${esc(seen)}</div>` + h.slice(k); }
   h = h.replace('<button class="ncard pubcard"', `<button class="ncard pubcard${on ? ' v9sel-on' : ''}"`).replace('<div class="nrow">', `<div class="nrow"><span class="v9sel" data-sel="${esc(b.id)}" role="checkbox" aria-checked="${on}" title="Select for export">${on ? lu('check') : ''}</span>`);
 } catch (e) {} return h; }; }
 window.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-sel]'); if (!t) return; e.preventDefault(); e.stopPropagation();
@@ -6641,7 +6645,8 @@ function pb86Csv() { if (deny('exp')) return;
 /* profile: categories, sources, favorite, notes, purchase history, skip trace */
 const SKVPN = 'Please connect to a VPN before using skip tracing.';
 function pb86Prof(b) {
-  const sh = $('#sheet .pubprof'); if (!sh) return; const r = csRec(b, false) || {}, c = catsOf(b), sk = r.skip;
+  const sh = $('#sheet .pubprof'); if (!sh) return; { const x = csRec(b, true); if (x) { x.seen = new Date().toISOString().slice(0, 10); saveBuyers(); } }
+  const r = csRec(b, false) || {}, c = catsOf(b), sk = r.skip;
   const hd = sh.querySelector('.pubhd'); if (!hd) return;
   const chips = (c.includes('rent') && c.includes('flip') ? ['mixed'] : c).map(k => `<span class="pill ${CATN[k][1]}">${CATN[k][0]}</span>`).join('') || '<span class="pill mu">Unclassified</span>';
   const why = b.live ? [`${b.rentals || 0} rental${b.rentals === 1 ? '' : 's'} owned now${b.registered || b.inspected ? ` (${[b.registered && b.registered + ' registered', b.inspected && b.inspected + ' inspected'].filter(Boolean).join(', ')} with the city)` : ''}`, `${b.flips5 || 0} flip${b.flips5 === 1 ? '' : 's'} in 5 years (resold in 3-12 months for more)${b.old && b.old[1] ? ` · ${b.old[1]} more in 2014-2021` : ''}`, b.rehabNow ? `${b.rehabNow} renovating now (city permit)` : '', `${b.n || 0} purchase${b.n === 1 ? '' : 's'} in 5 years${b.vol ? ' · ' + mon(b.vol) + ' total' : ''}${b.old && b.old[0] ? ` · ${b.old[0]} in 2014-2021` : ''}`, b.dlba ? `${b.dlba} house${b.dlba === 1 ? '' : 's'} from the Detroit Land Bank` : '', b.auc ? `Won ${b.auc} at the 2017 Wayne County tax auction` : ''].filter(Boolean) : [];

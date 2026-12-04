@@ -829,3 +829,10 @@ html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(
 .skalh{position:relative;padding-right:44px!important}
 .skx{position:absolute;top:50%;right:12px;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 .skx:hover{background:rgba(255,255,255,.34)}.skx svg{width:16px;height:16px}
+
+/* 8.6q: map dots were hidden (a global canvas max-width shrank the Leaflet canvas to 0) */
+.leaflet-container canvas{max-width:none!important;max-height:none!important}
+/* initials avatar + opened / skip traced tag on buyer cards */
+.pubcard .pubsc{font-size:13px;letter-spacing:.3px;font-weight:700}
+.pubcard .v9seen{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--mu,#8b93a7)}
+.pubcard .v9seen svg{width:13px;height:13px;flex:0 0 13px}
