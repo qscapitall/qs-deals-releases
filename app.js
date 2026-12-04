@@ -6797,7 +6797,7 @@ async function cxCity(cfg) {
       how:cfg.src + ' (free public records): the busiest owners citywide, tax mailing addresses', names:[x.o], src:[cfg.k], hist:[], own:[]}); }
   CXS.list = out.map(withOv); CXS.busy = false; return CXS.list;
 }
-{ const _pl = pubList; pubList = function (city) { const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
+{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
 { const _stx = setTarget; setTarget = function (lat, lng, label, keepZoom) {
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
   if ((PUB.radius || 1) > 2) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: up to 2 mi around the address
@@ -6809,7 +6809,7 @@ async function cxCity(cfg) {
   const inp = $('#pub-addr'), q = inp ? inp.value.trim().toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim() : '';
   const cfg = q && !/\d/.test(q) && CX.find(c => c.names.some(n => q === n || q === n + ' ' + c.st.toLowerCase()));
   if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; 
-    PUB.target = null; PUB.focus = null; S.ui.pubT = null; PUB.label = cfg.city; save(); const m = ensureMap(); try { cityBorder(cfg.city); drawBorders(false); const bd = cityBorder(cfg.city); if (m) bd ? m.fitBounds(L.geoJSON(bd).getBounds(), {padding:[16, 16]}) : m.setView(cfg.c, 11); } catch (e) {}
+    sugN++; clearTimeout(sugT); PUB.target = null; PUB.focus = null; S.ui.pubT = null; PUB.label = cfg.city; save(); const m = ensureMap(); try { cityBorder(cfg.city); drawBorders(false); const bd = cityBorder(cfg.city); if (m) bd ? m.fitBounds(L.geoJSON(bd).getBounds(), {padding:[16, 16]}) : m.setView(cfg.c, 11); } catch (e) {}
     const nm = cfg.city.split(',')[0]; pb86Ov('load', `Finding ${nm} investors`); PB86.show = false; renderPubList(false); const f0 = $('#pub-found'); if (f0) f0.innerHTML = `Reading <b>${esc(cfg.src)}</b> for all of ${esc(nm)}…`;
     try { await cxCity(cfg); PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · type an address to search one area`; }
     catch (e) { PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
