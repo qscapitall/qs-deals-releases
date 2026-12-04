@@ -5668,8 +5668,8 @@ window.pubMapTheme = mapTheme;
 /* ---------- address search: Photon (open source, OpenStreetMap) + offline Detroit streets ---------- */
 let sugT = null, sugN = 0;
 async function photon(q, lim, ab) {
-  const bias = PUB.map ? PUB.map.getCenter() : {lat:42.37, lng:-83.1};
-  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${lim || 5}&lang=en&lat=${bias.lat}&lon=${bias.lng}`, ab ? {signal:ab.signal} : {});
+  const bias = PUB.target; // 8.6y: search all of the US, only nudged toward your last search
+  const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${lim || 5}&lang=en&bbox=-125,24,-66.5,49.5${bias ? `&lat=${bias.lat}&lon=${bias.lng}&location_bias_scale=0.2` : ''}`, ab ? {signal:ab.signal} : {});
   if (!r.ok) throw new Error('geo'); const j = await r.json();
   return (j.features || []).filter(f => !f.properties.countrycode || f.properties.countrycode === 'US').map(f => { const p = f.properties;
     const line = [[p.housenumber, p.street || p.name].filter(Boolean).join(' '), p.city || p.county, [p.state && (STATE_AB[p.state.toLowerCase()] || p.state), p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -6230,13 +6230,14 @@ function localSug(q) {
   const ql = q.toLowerCase().replace(/[.,#]/g, ' ').replace(/\s+/g, ' ').trim(), toks = ql.split(' ').filter(Boolean); if (!toks.length) return out;
   const seen = new Set(out.map(x => x.label.toLowerCase())), a = [], b = [];
   for (const x of sugIndex()) { if (seen.has(x.low)) continue; if (x.low.startsWith(ql)) a.push(x); else if (toks.every(t => x.low.includes(t))) b.push(x); if (a.length >= 7) break; }
-  for (const x of a.concat(b)) { if (out.length >= 7) break; seen.add(x.low); out.push(x); }
-  return out;
+  for (const x of a.concat(b)) { if (out.length >= 3) break; seen.add(x.low); out.push(x); } // at most 3 of your own, the rest from the whole US
+  const cityHits = [{name:'Detroit', st:'MI', det:true}].concat(typeof CX !== 'undefined' ? CX.flatMap(c => c.names.filter(n => !/county/.test(n)).map(n => ({name:n.replace(/\b\w/g, z => z.toUpperCase()), st:c.st, c:c.c}))) : []).filter(c => ql.length >= 2 && !/\d/.test(ql) && c.name.toLowerCase().startsWith(ql)).slice(0, 3);
+  return cityHits.map(c => ({label:c.name + ', ' + c.st, own:'city', low:(c.name + ', ' + c.st).toLowerCase(), lat:c.det ? null : c.c[0], lng:c.det ? null : c.c[1], cityQ:c.name})).concat(out);
 }
 function showSug(r) {
-  const box = $('#pub-sug'); box.innerHTML = r.map((x, i) => `<button data-sg="${i}">${lu(x.own === 'home' ? 'home' : x.own === 'lead' ? 'contact-round' : 'map-pin')}<span>${esc(x.label)}</span>${x.own ? `<small>${x.own === 'home' ? 'Buyer home' : 'Lead'}</small>` : ''}</button>`).join('');
+  const box = $('#pub-sug'); box.innerHTML = r.map((x, i) => `<button data-sg="${i}">${lu(x.own === 'home' ? 'home' : x.own === 'lead' ? 'contact-round' : x.own === 'city' ? 'globe' : 'map-pin')}<span>${esc(x.label)}</span>${x.own ? `<small>${x.own === 'home' ? 'Buyer home' : x.own === 'city' ? 'City · buyers' : 'Lead'}</small>` : ''}</button>`).join('');
   box.hidden = !r.length;
-  box.querySelectorAll('[data-sg]').forEach(b => b.onpointerdown = b.onclick = async e => { e.preventDefault(); const x = r[+b.dataset.sg]; $('#pub-addr').value = x.label; box.hidden = true;
+  box.querySelectorAll('[data-sg]').forEach(b => b.onpointerdown = b.onclick = async e => { e.preventDefault(); const x = r[+b.dataset.sg]; $('#pub-addr').value = x.own === 'city' ? x.cityQ : x.label; box.hidden = true; if (x.own === 'city') return pubGo();
     if (x.lat != null) return setTarget(x.lat, x.lng, x.label); $('#pub-found').textContent = 'Finding the address…'; const g = await geocodeOne(x.label); if (g) setTarget(g.lat, g.lng, x.label); else $('#pub-found').textContent = 'Address not found on the map. Tap the map to drop a pin.'; });
 }
 function pubSuggest() {
@@ -6244,7 +6245,7 @@ function pubSuggest() {
   if (q.length < 2) { $('#pub-sug').hidden = true; return; }
   PUB.geoHold = Date.now() + 2500;
   const my = ++sugN, loc = localSug(q); showSug(loc);
-  if (q.length < 4 && loc.length) return;
+  if (q.length < 3 && loc.length) return;
   const key = (PUB.city || '') + '|' + q.toLowerCase();
   const merge = r => { if (my !== sugN) return; const seen = new Set(loc.map(x => x.label.toLowerCase())); showSug(loc.concat(r.filter(x => !seen.has(x.label.toLowerCase()))).slice(0, 8)); };
   if (SUGC.has(key)) return merge(SUGC.get(key));
