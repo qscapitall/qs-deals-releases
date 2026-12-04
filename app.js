@@ -5775,13 +5775,14 @@ function cityBorder(c) {
     .then(r => r.json()).then(j => { const g = j && j[0] && j[0].geojson; if (!g || !/Polygon/.test(g.type)) return; CITYB[c] = g; try { localStorage.setItem(KEY + '.cb.' + c, JSON.stringify(g)); } catch (e) {} if (PUB.mode === 'pub') drawBorders(true); }).catch(() => {});
   return null;
 }
+const cxCities = () => { try { return [...new Set(CX.map(c => c.city))]; } catch (e) { return []; } }; // 8.6z: county cities get their border too
 function drawBorders(fit) {
   const m = PUB.map; if (!m) return; if (PUB.bl) PUB.bl.remove(); PUB.bl = L.layerGroup().addTo(m);
-  const cs = PUB.city ? [PUB.city] : cities().map(c => c.k); let fb = null;
+  const own = PUB.city ? [PUB.city] : cities().map(c => c.k), cs = own.concat(PUB.city ? [] : cxCities().filter(c => !own.includes(c))); let fb = null;
   cs.forEach(c => { const g = cityBorder(c); if (!g) return;
     const glow = L.geoJSON(g, {interactive:false, style:{color:'#5aa2ff', weight:9, opacity:.18, fill:false}}).addTo(PUB.bl);
     const ln = L.geoJSON(g, {interactive:false, style:{color:S.ui.dark ? '#8fc1ff' : '#1760f0', weight:2.6, opacity:.95, fillColor:'#1760f0', fillOpacity:S.ui.dark ? .05 : .035}}).addTo(PUB.bl);
-    const b = ln.getBounds(); fb = fb ? fb.extend(b) : b; });
+    if (!own.includes(c)) return; const b = ln.getBounds(); fb = fb ? fb.extend(b) : b; });
   if (fit && fb && !PUB.target) try { m.fitBounds(fb, {padding:[16, 16]}); } catch (e) {}
   return fb;
 }
@@ -6555,7 +6556,7 @@ function pb86Zone() {
   const t = PUB.target; if (!t || PUB.area || !window.polygonClipping) return null;
   const key = [t.lat, t.lng, PUB.radius].join('|'); if (PB86.zk === key && PB86.zone) return PB86.zone;
   let zone = null;
-  try { for (const c of cities().map(x => x.k)) { const g = cityBorder(c); if (!g) continue; const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+  try { for (const c of [...new Set(cities().map(x => x.k).concat(cxCities()))]) { const g = cityBorder(c); if (!g) continue; const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
       const inside = polys.some(pg => inPoly(t.lat, t.lng, pg[0].map(([x, y]) => [y, x])) && !pg.slice(1).some(h => inPoly(t.lat, t.lng, h.map(([x, y]) => [y, x]))));
       if (!inside) continue;
       const R = PUB.radius / 69.05, k = Math.cos(t.lat * Math.PI / 180), ring = [];
