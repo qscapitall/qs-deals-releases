@@ -6375,6 +6375,21 @@ const PB86 = {show: false, load: 0, tm: []};
 try { S.ui.pubT = null; } catch (e) {}
 function pb86Wheel() { const m = PUB.map; if (!m || m._qs86) return; m._qs86 = 1; m.scrollWheelZoom.disable();
   m.getContainer().addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); e.deltaY < 0 ? m.zoomIn() : m.zoomOut(); }, {passive:false}); }
+/* 8.6f map look: Dark, Light or Satellite */
+const SAT86 = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', LBL86 = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+const mapSty86 = () => S.ui.mapSty || (S.ui.dark ? 'dark' : 'light');
+mapTheme = function () {
+  const w = $('#pub-mapw'), m = PUB.map, st = mapSty86(); if (w) { w.classList.toggle('mapdark', st === 'dark'); w.classList.toggle('mapsat', st === 'sat'); }
+  if (m) { if (st === 'sat') { if (!PUB.sat) { PUB.sat = L.tileLayer(SAT86, {maxZoom:19, attribution:'Imagery © Esri', referrerPolicy:'no-referrer'}); PUB.satL = L.tileLayer(LBL86, {maxZoom:19, referrerPolicy:'no-referrer'}); }
+      if (PUB.tiles && m.hasLayer(PUB.tiles)) m.removeLayer(PUB.tiles); if (!m.hasLayer(PUB.sat)) { PUB.sat.addTo(m); PUB.satL.addTo(m); PUB.sat.bringToBack(); } }
+    else { if (PUB.sat && m.hasLayer(PUB.sat)) { m.removeLayer(PUB.sat); m.removeLayer(PUB.satL); } if (PUB.tiles && !m.hasLayer(PUB.tiles)) { PUB.tiles.addTo(m); PUB.tiles.bringToBack(); } } }
+  const c = w && w.querySelector('.v9msty'); if (c) c.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.msty === st));
+};
+function pb86Sty() { const w = $('#pub-mapw'); if (!w || w.querySelector('.v9msty')) return;
+  w.insertAdjacentHTML('beforeend', `<div class="v9msty" role="group" aria-label="Map look"><button data-msty="dark">Dark</button><button data-msty="light">Light</button><button data-msty="sat">Satellite</button></div>`);
+  w.querySelector('.v9msty').addEventListener('click', e => { const b = e.target.closest('[data-msty]'); if (!b) return; e.stopPropagation(); S.ui.mapSty = b.dataset.msty; save(); mapTheme(); });
+  ['click', 'dblclick', 'mousedown', 'pointerdown', 'touchstart', 'wheel'].forEach(k => w.querySelector('.v9msty').addEventListener(k, e => e.stopPropagation()));
+  mapTheme(); }
 function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
@@ -6451,7 +6466,7 @@ function pb86DrawZone() { const z = PB86.zone; if (!z || !PUB.layer || !PB86.sho
   try { const m = ensureMap(); if (m && PUB.layer) PUB.layer.clearLayers(); if (PUB.mk) PUB.mk.clearLayers && PUB.mk.clearLayers(); } catch (e) {}
   const t = $('#pub-tools'); if (t) t.hidden = true;
 }; }
-{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { pb86Wheel(); setTimeout(() => { try { PUB.map && PUB.map.invalidateSize(); } catch (e) {} }, 200); pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
+{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { pb86Wheel(); pb86Sty(); setTimeout(() => { try { PUB.map && PUB.map.invalidateSize(); } catch (e) {} }, 200); pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
 })();
 window.pubCityNames = () => { const s = new Set(); if ((window.PUB_B || []).length) s.add('Detroit, MI'); BUYERS.forEach(b => { if (b.src === 'pub' && b.city) s.add(b.city); }); return [...s].sort(); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#m-theme [data-th]'); if (!b) return; e.stopPropagation(); setTheme(b.dataset.th); renderMore(); }, true);
