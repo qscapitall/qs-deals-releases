@@ -6417,9 +6417,10 @@ function pb86City(q) {
   if (q) { PUB.city = null; pb86Ov('load', 'Finding the address'); PB86.show = false; renderPubList(false); }
   return _pg86(); }; }
 { const _rl86 = renderPubList; renderPubList = function (fit) {
-  if (PB86.show || PUB.area || PUB.focus) { const r = _rl86(fit); try { if (!PB86.load) pb86Ov(null); pb86Sync(); if (PUB.city && !PUB.target && !PUB.area) { const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows.length.toLocaleString('en-US')}</b> buyers in <b>${esc(PUB.city.split(',')[0])}</b> · most active first`; } } catch (e) {} return r; }
+  if (PB86.show || PUB.area || PUB.focus) { const bp0 = $('#bpub'); if (bp0) bp0.classList.remove('v9idle'); const r = _rl86(fit); try { if (!PB86.load) pb86Ov(null); pb86Sync(); if (PUB.city && !PUB.target && !PUB.area) { const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows.length.toLocaleString('en-US')}</b> buyers in <b>${esc(PUB.city.split(',')[0])}</b> · most active first`; } } catch (e) {} return r; }
   const el = $('#pub-list'), f = $('#pub-found'); PUB.rows = [];
-  if (el) el.innerHTML = PB86.load ? '<div class="v9psk"></div><div class="v9psk"></div><div class="v9psk"></div>' : '';
+  if (el) el.innerHTML = PB86.load ? '<div class="v9psk"></div><div class="v9psk"></div><div class="v9psk"></div>' : `<div class="v9pidle">${lu('users')}<b>Buyers show here</b><span>Type your deal's address on the left. You will see who bought near it, best match first.</span></div>`;
+  const bp = $('#bpub'); if (bp) { bp.classList.toggle('v9idle', !PB86.load); bp.scrollTop = 0; }
   if (f) f.innerHTML = PB86.load ? '' : '';
   if (!PB86.load) pb86Ov('empty');
   try { const m = ensureMap(); if (m && PUB.layer) PUB.layer.clearLayers(); if (PUB.mk) PUB.mk.clearLayers && PUB.mk.clearLayers(); } catch (e) {}
