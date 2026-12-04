@@ -818,3 +818,6 @@ html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(
 @keyframes qsPulse{0%,100%{opacity:1}50%{opacity:.72}}
 #v9-sk:disabled{animation:qsPulse 1.2s ease-in-out infinite;cursor:progress;opacity:1}
 #v9-sk:disabled svg,button:disabled svg.lucide-loader,button:disabled svg.lucide-loader-circle,button:disabled .lucide-loader-2{animation:qsSpin .9s linear infinite;transform-origin:50% 50%}
+
+/* 8.6o: 6 filters in two tidy rows */
+@media (min-width:1100px){.v9pbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}.v9pbar .v9psel{min-width:0}}

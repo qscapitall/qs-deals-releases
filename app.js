@@ -6510,17 +6510,21 @@ function pb86Bar() {
   bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:sec8', 'Section 8 investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['phone', 'Has phone'], ['new', 'Not contacted'], ['c:big', 'Most active (5+ houses)'], ['c:mid', 'Active (2-4 houses)'], ['c:one', 'New investors (1 house)']]) +
     sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
-    sel('v9p-rad', 'Within', [[1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]);
+    sel('v9p-rad', 'Within', [[1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
+    sel('v9p-mr', 'Rentals', [['', 'Any'], [1, '1 or more'], [2, '2 or more'], [5, '5 or more'], [10, '10 or more'], [25, '25 or more'], [50, '50 or more']]) +
+    sel('v9p-mf', 'Flips', [['', 'Any'], [1, '1 or more'], [3, '3 or more'], [5, '5 or more'], [10, '10 or more'], [20, '20 or more']]);
   side.querySelector('.pubsrch').after(bar);
   const go = side.querySelector('#pub-go'); if (go) go.textContent = 'Find buyers';
   const inp = $('#pub-addr'); if (inp) inp.placeholder = innerWidth < 700 ? 'Deal address or city' : "Type your deal's address, or a city like Detroit";
   $('#v9p-fil').onchange = e => { const v = e.target.value; if (v.startsWith('c:')) { PUB.cat = v.slice(2); PUB.fil = ''; } else { PUB.cat = ''; PUB.fil = v; } renderPubList(); };
   $('#v9p-sort').onchange = e => { const v = e.target.value; if (v.startsWith('s:')) { PUB.sort2 = v.slice(2); PUB.sort = 'match'; } else { PUB.sort2 = ''; PUB.sort = v; } renderPubList(); };
   $('#v9p-act').onchange = e => { PUB.act = +e.target.value || 0; renderPubList(); };
+  $('#v9p-mr').onchange = e => { PUB.minR = +e.target.value || 0; renderPubList(); };
+  $('#v9p-mf').onchange = e => { PUB.minF = +e.target.value || 0; renderPubList(); };
   $('#v9p-rad').onchange = e => { PUB.radius = +e.target.value; S.ui.pubR = PUB.radius; save(); if (PUB.target && PUB.map) try { PUB.map.fitBounds(L.latLng(PUB.target.lat, PUB.target.lng).toBounds(PUB.radius * 3218.7), {padding:[10, 10]}); } catch (x) {} renderPubList(); };
   const mw = $('#pub-mapw'); if (mw && !mw.querySelector('.v9pov')) mw.insertAdjacentHTML('beforeend', `<div class="v9pov" id="v9p-ov"></div>`);
 }
-function pb86Sync() { const f = $('#v9p-fil'), s = $('#v9p-sort'), r = $('#v9p-rad'), a = $('#v9p-act'); if (f) f.value = PUB.cat ? 'c:' + PUB.cat : PUB.fil || ''; if (s) s.value = PUB.sort2 ? 's:' + PUB.sort2 : PUB.sort || 'match'; if (r) r.value = String(PUB.radius); if (a) a.value = String(PUB.act || ''); }
+function pb86Sync() { const f = $('#v9p-fil'), s = $('#v9p-sort'), r = $('#v9p-rad'), a = $('#v9p-act'); if (f) f.value = PUB.cat ? 'c:' + PUB.cat : PUB.fil || ''; if (s) s.value = PUB.sort2 ? 's:' + PUB.sort2 : PUB.sort || 'match'; if (r) r.value = String(PUB.radius); if (a) a.value = String(PUB.act || ''); const mr = $('#v9p-mr'), mf = $('#v9p-mf'); if (mr) mr.value = String(PUB.minR || ''); if (mf) mf.value = String(PUB.minF || ''); }
 function pb86Ov(kind, text) {
   const ov = $('#v9p-ov'); if (!ov) return;
   if (!kind) { ov.className = 'v9pov'; ov.innerHTML = ''; return; }
@@ -6591,7 +6595,7 @@ const favOf = b => { const r = csRec(b, false); return !!(r && r.fav); };
 { const _rk86k = ranked; ranked = function () {
   let out = _rk86k(); const cat = PUB.cat, act = PUB.act, g = PUB.geoF;
   out = out.filter(r => { const b = r.b, c = catsOf(b);
-    if (b.review) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
+    if (b.review) return false; if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
     if (cat === 'rent' && !c.includes('rent')) return false; if (cat === 'flip' && !c.includes('flip')) return false; if (cat === 'sec8' && !c.includes('sec8')) return false;
     if (cat === 'mixed' && !(c.includes('rent') && c.includes('flip'))) return false; if (cat === 'uncl' && c.some(x => x === 'rent' || x === 'flip' || x === 'sec8')) return false; if (cat === 'fav' && !favOf(b)) return false;
     if (act) { const l = lastOf(b); if (!l || (Date.now() - new Date(l)) / 864e5 > act) return false; }
