@@ -6370,7 +6370,7 @@ window.pubSearch = q => { if (!canPub() || q.length < 2) return []; q = q.toLowe
 window.pubNext = m => { PUB.next = m; };
 window.pubRefresh = () => { if (PUB.mode === 'hub') renderHub(); if (PUB.mode === 'pub') renderPubList(); };
 /* 8.6 Buyers: nothing until you search, 3 s finder, dropdowns (approved mockup) */
-window.PUBX = {cities: () => cities()};
+window.PUBX = {cities: () => cities(), zone: () => PB86.zone};
 const PB86 = {show: false, load: 0, tm: []};
 try { S.ui.pubT = null; } catch (e) {}
 function pb86Wheel() { const m = PUB.map; if (!m || m._qs86) return; m._qs86 = 1; m.scrollWheelZoom.disable();
@@ -6418,8 +6418,31 @@ function pb86City(q) {
     const nm = c.k.split(',')[0]; return pb86Start([`Finding ${nm}`, `Collecting every buyer in ${nm}`, 'Ranking by activity'], () => { PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; pb86Sync(); }); }
   if (q) { PUB.city = null; pb86Ov('load', 'Finding the address'); PB86.show = false; renderPubList(false); }
   return _pg86(); }; }
+/* 8.6d the search circle follows the city line: only the part inside the city counts */
+function pb86Zone() {
+  const t = PUB.target; if (!t || PUB.area || !window.polygonClipping) return null;
+  const key = [t.lat, t.lng, PUB.radius].join('|'); if (PB86.zk === key && PB86.zone) return PB86.zone;
+  let zone = null;
+  try { for (const c of cities().map(x => x.k)) { const g = cityBorder(c); if (!g) continue; const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+      const inside = polys.some(pg => inPoly(t.lat, t.lng, pg[0].map(([x, y]) => [y, x])) && !pg.slice(1).some(h => inPoly(t.lat, t.lng, h.map(([x, y]) => [y, x]))));
+      if (!inside) continue;
+      const R = PUB.radius / 69.05, k = Math.cos(t.lat * Math.PI / 180), ring = [];
+      for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI; ring.push([t.lng + R * Math.sin(a) / k, t.lat + R * Math.cos(a)]); }
+      ring[72] = ring[0];
+      const cut = polygonClipping.intersection([ring], g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]);
+      if (cut && cut.length) zone = cut; break; } } catch (e) { console.error('zone', e); zone = null; }
+  PB86.zk = key; PB86.zone = zone; return zone;
+}
+function pb86In(lat, lng) { const z = PB86.zone; if (!z) return true;
+  return z.some(pg => inPoly(lat, lng, pg[0].map(([x, y]) => [y, x])) && !pg.slice(1).some(h => inPoly(lat, lng, h.map(([x, y]) => [y, x])))); }
+{ const _rk86 = ranked; ranked = function () { const out = _rk86(); if (!PB86.show || !PUB.target || PUB.area || !pb86Zone()) return out;
+  return out.filter(r => { const b = r.b, locs = b.props.filter(p => p.lat != null && mi(PUB.target.lat, PUB.target.lng, p.lat, p.lng) <= PUB.radius);
+    const hit = locs.find(p => pb86In(p.lat, p.lng)); if (!hit) return false; if (hit !== r.near) { r.near = hit; r.d = mi(PUB.target.lat, PUB.target.lng, hit.lat, hit.lng); } return true; }); }; }
+function pb86DrawZone() { const z = PB86.zone; if (!z || !PUB.layer || !PB86.show || !PUB.target || PUB.area) return;
+  PUB.layer.eachLayer(l => { if (l instanceof L.Circle) PUB.layer.removeLayer(l); });
+  L.geoJSON({type:'MultiPolygon', coordinates:z}, {interactive:false, style:{color:'#1760f0', weight:2, dashArray:'7 6', fillColor:'#1760f0', fillOpacity:.1}}).addTo(PUB.layer); }
 { const _rl86 = renderPubList; renderPubList = function (fit) {
-  if (PB86.show || PUB.area || PUB.focus) { const bp0 = $('#bpub'); if (bp0) bp0.classList.remove('v9idle'); const r = _rl86(fit); try { if (!PB86.load) pb86Ov(null); pb86Sync(); if (PUB.city && !PUB.target && !PUB.area) { const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows.length.toLocaleString('en-US')}</b> buyers in <b>${esc(PUB.city.split(',')[0])}</b> · most active first`; } } catch (e) {} return r; }
+  if (PB86.show || PUB.area || PUB.focus) { const bp0 = $('#bpub'); if (bp0) bp0.classList.remove('v9idle'); try { pb86Zone(); } catch (e) {} const r = _rl86(fit); try { pb86DrawZone(); } catch (e) {} try { if (!PB86.load) pb86Ov(null); pb86Sync(); if (PUB.city && !PUB.target && !PUB.area) { const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows.length.toLocaleString('en-US')}</b> buyers in <b>${esc(PUB.city.split(',')[0])}</b> · most active first`; } } catch (e) {} return r; }
   const el = $('#pub-list'), f = $('#pub-found'); PUB.rows = [];
   if (el) el.innerHTML = PB86.load ? '<div class="v9psk"></div><div class="v9psk"></div><div class="v9psk"></div>' : `<div class="v9pidle">${lu('users')}<b>Buyers show here</b><span>Type your deal's address on the left. You will see who bought near it, best match first.</span></div>`;
   const bp = $('#bpub'); if (bp) { bp.classList.toggle('v9idle', !PB86.load); bp.scrollTop = 0; }

@@ -762,7 +762,7 @@ html:not(.dark) .v9pov.empty{background:rgba(244,246,250,.55)}
 @media (min-width:1100px){
  html.nd body #s-buyers[data-bm="pub"] .bpub{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr)!important;gap:0 20px!important;align-items:start!important}
  html.nd body #bpub .pubside{position:sticky;top:0;z-index:2;padding-bottom:16px}
- html.nd body #bpub .pubmapw:not(.big){height:calc(100vh - 400px)!important;min-height:320px!important}
+ html.nd body #bpub .pubmapw:not(.big){height:calc(100vh - 440px)!important;min-height:320px!important}
  html.nd body #bpub .publist{padding-top:0;min-width:0}
  html.nd body #bpub .publist #pub-tools{margin-bottom:10px}
 }
@@ -772,3 +772,6 @@ html:not(.dark) .v9pov.empty{background:rgba(244,246,250,.55)}
 .v9pidle{border:1px dashed var(--ln2,var(--glass-b));border-radius:18px;padding:40px 24px;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:6px}
 .v9pidle svg{width:28px;height:28px;color:var(--bl,#4C8DFF);margin-bottom:6px}.v9pidle b{color:var(--fg);font-size:16px}.v9pidle span{max-width:300px;line-height:1.5}
 @media (max-width:1099px){.v9pidle{display:none}#bpub.v9idle{overflow-y:auto!important}}
+/* 8.6e map: closed border all round, always fits on screen */
+#bpub .pubmapw{border:1px solid var(--ln2,rgba(255,255,255,.14))!important;border-radius:20px!important;box-sizing:border-box}
+@media (min-width:1100px){html.nd body #bpub .pubside{max-height:calc(100vh - 230px);display:flex;flex-direction:column}html.nd body #bpub .pubmapw:not(.big){flex:none}}
