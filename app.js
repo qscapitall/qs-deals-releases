@@ -6767,7 +6767,8 @@ async function cxLoad(cfg, t, rad) {
 { const _pl = pubList; pubList = function (city) { const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
 { const _stx = setTarget; setTarget = function (lat, lng, label, keepZoom) {
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
-  const r = _stx(lat, lng, label, keepZoom), rad = Math.min(PUB.radius || 1, 1); // county records are dense: 1 mi around the address
+  if ((PUB.radius || 1) > 1) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: 1 mi around the address
+  const r = _stx(lat, lng, label, keepZoom), rad = 1;
   cxLoad(cfg, {lat, lng}, rad).then(() => { if (PUB.target && PUB.target.lat === lat) renderPubList(false); }).catch(e => { CXS.busy = false; toast('Could not read ' + cfg.src + ' right now. Try again.'); });
   return r; }; }
 /* typing one of these cities searches around its center */
