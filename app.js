@@ -6281,11 +6281,11 @@ function drawMarks() { // 8.6p: one small dot per buyer; bigger investors first,
   if (PUB.mk) PUB.mk.clearLayers(); else PUB.mk = L.layerGroup().addTo(m);
   const rend = PUB.cv || (PUB.cv = L.canvas({padding:.3})), pts = [], z = m.getZoom(), focus = PUB.focus;
   const szOf = b => Math.max(b.n || 0, b.rentals || 0, (b.props || []).length);
-  const minSz = PUB.target || PUB.area || focus ? 0 : z <= 10 ? 20 : z <= 11 ? 10 : z <= 12 ? 5 : z <= 13 ? 2 : 0; // an address search shows everyone
+  const minSz = PUB.target || PUB.area ? 0 : z <= 10 ? 20 : z <= 11 ? 10 : z <= 12 ? 5 : z <= 13 ? 2 : 0; // an address search shows everyone
   const bb = z >= 13 && !PUB.target ? m.getBounds().pad(.25) : null;
   const rows = R.filter(r => r.near); rows.forEach(r => pts.push([r.near.lat, r.near.lng]));
   const show = rows.filter(r => (!focus || r.b.id !== focus) && szOf(r.b) >= minSz && (!bb || bb.contains([r.near.lat, r.near.lng])));
-  show.slice(0, 12000).reverse().forEach(r => { const b = r.b, sz = szOf(b), cs = csOf(b);
+  show.slice(0, focus ? 3000 : 12000).reverse().forEach(r => { const b = r.b, sz = szOf(b), cs = csOf(b);
     const col = b.up ? '#7c3aed' : cs && cs.s === 'no' ? '#9aa3b2' : sz >= 10 ? '#1760f0' : sz >= 2 ? '#3d82f5' : '#7fa8f0';
     const mk = L.circleMarker([r.near.lat, r.near.lng], {renderer:rend, radius:focus ? 3 : sz >= 10 ? 5.5 : sz >= 2 ? 4.5 : 3.5, color:'#fff', weight:sz >= 10 ? 1.4 : 1, fillColor:col, fillOpacity:focus ? .4 : .95});
     mk.on('click', () => openPub(b.id)); mk.bindTooltip(esc(b.name || b.llc) + (sz ? ` · ${sz} house${sz === 1 ? '' : 's'}` : ''), {direction:'top', offset:[0, -6]}); mk.addTo(PUB.mk); });
@@ -6645,7 +6645,7 @@ function pb86Csv() { if (deny('exp')) return;
 /* profile: categories, sources, favorite, notes, purchase history, skip trace */
 const SKVPN = 'Please connect to a VPN before using skip tracing.';
 function pb86Prof(b) {
-  const sh = $('#sheet .pubprof'); if (!sh) return; { const x = csRec(b, true); if (x) { x.seen = new Date().toISOString().slice(0, 10); saveBuyers(); } }
+  const sh = $('#sheet .pubprof'); if (!sh) return; { const today = new Date().toISOString().slice(0, 10), x0 = csRec(b, false); if (!x0 || x0.seen !== today) setTimeout(() => { const x = csRec(b, true); if (x) { x.seen = today; saveBuyers(); } }, 400); }
   const r = csRec(b, false) || {}, c = catsOf(b), sk = r.skip;
   const hd = sh.querySelector('.pubhd'); if (!hd) return;
   const chips = (c.includes('rent') && c.includes('flip') ? ['mixed'] : c).map(k => `<span class="pill ${CATN[k][1]}">${CATN[k][0]}</span>`).join('') || '<span class="pill mu">Unclassified</span>';
