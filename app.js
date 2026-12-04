@@ -6460,9 +6460,14 @@ async function detLive(force) {
   if (DETLIVE.busy) return; DETLIVE.busy = true;
   const say = t => { DETLIVE.msg = t; const f = $('#pub-geo'); if (f && PUB.mode === 'pub') f.textContent = t; };
   try {
+    const X = await detX(); let bc0 = null; try { bc0 = await detIdb('readonly', st => st.get('b6')); } catch (e) {}
+    if (!window.PUB_B && bc0 && bc0.B) { window.PUB_B = bc0.B; DETC = null; DETLIVE.at = bc0.sAt; DETLIVE.n = bc0.B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } } // 8.6ag: open from the saved list
+    const due = !bc0 || !bc0.pAt || Date.now() - bc0.pAt > 7 * 864e5 || Date.now() - (bc0.sAt || 0) > 864e5;
+    if (!force && bc0 && bc0.B && bc0.pAt && !due) return;
+    if (!force && bc0 && bc0.B) await new Promise(r => setTimeout(r, 15000)); // refresh quietly after the app is up
     let c = null; try { c = await detIdb('readonly', st => st.get('v2')); } catch (e) {}
-    const X = await detX(); const use = c2 => { window.PUB_B = c2.B || detBuild(c2.P, c2.R, c2.S, X); DETC = null; DETLIVE.at = c2.sAt; DETLIVE.n = window.PUB_B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } };
-    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b6')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt}, 'b6')); } catch (e) {} } }
+    const use = c2 => { window.PUB_B = c2.B || detBuild(c2.P, c2.R, c2.S, X); DETC = null; DETLIVE.at = c2.sAt; DETLIVE.n = window.PUB_B.length; if (PUB.mode === 'pub') { renderPub(); try { ndBSeg('pub'); } catch (e) {} } };
+    if (!window.PUB_B) { let bc = null; try { bc = await detIdb('readonly', st => st.get('b6')); } catch (e) {} if (bc && bc.B) use(bc); else if (c && c.P) { use(c); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c.sAt, pAt:c.pAt}, 'b6')); } catch (e) {} } }
     const wk = !c || !c.P || Date.now() - c.pAt > 7 * 864e5, dy = !c || Date.now() - c.sAt > 864e5;
     if (!force && !wk && !dy) return;
     const since = new Date(Date.now() - 5 * 365.25 * 864e5).toISOString().slice(0, 10), today = new Date().toISOString().slice(0, 10);
@@ -6475,7 +6480,7 @@ async function detLive(force) {
     const S2 = await agPages(Q86DS.sales, `sale_date >= DATE '${since}' AND sale_date <= DATE '${today}' AND amt_sale_price >= 1000`, 'parcel_id,address,sale_date,amt_sale_price,grantor,grantee,property_class_code,zip_code,latitude,longitude', '', (d, t) => say(`Loading Detroit sales since ${since.slice(0, 4)}… ${Math.round(d / t * 100)}%`));
     if (!P || P.length < 1000 || S2.length < 1000) { say(''); return; }
     const c2 = {P, R:R || [], S:S2, pAt, sAt:Date.now()}; try { await detIdb('readwrite', st => st.put(c2, 'v2')); } catch (e) {}
-    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt}, 'b6')); } catch (e) {}
+    say(''); use(c2); try { await detIdb('readwrite', st => st.put({B:window.PUB_B, sAt:c2.sAt, pAt:c2.pAt}, 'b6')); } catch (e) {}
   } catch (e) { console.error('detroit live', e); say(''); } finally { DETLIVE.busy = false; }
 }
 window.PUBX2 = {detLive, live:DETLIVE, build:detBuild};
@@ -6720,6 +6725,10 @@ const CX = [
     map:a => ({o:a.parcel_owner, o2:a.second_owner || (a.mail_name && a.mail_name !== a.parcel_owner ? a.mail_name : ''), ms:a.mail_addr_street, mc:a.mail_city, mst:a.mail_state, mz:a.mail_zip, s:String(a.par_addr_all || '').split(',')[0], z:a.parcel_zip, d:a.last_transfer_date, pr:a.last_sales_amount, hs:/^(Y|1|T)/i.test(String(a.homestead_flag || ''))}), src:'Cuyahoga County Fiscal Officer'}
 ];
 const CXS = {at:null, key:'', list:[], busy:false, msg:''};
+const cxDb = (mode, fn) => new Promise((res, rej) => { const r = indexedDB.open('qs-cx', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onerror = () => rej(r.error);
+  r.onsuccess = () => { const tx = r.result.transaction('c', mode), q = fn(tx.objectStore('c')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }; });
+const cxGet = async k => { try { const v = await cxDb('readonly', st => st.get(k)); return v && Date.now() - v.at < 7 * 864e5 ? v.list : null; } catch (e) { return null; } };
+const cxPut = (k, list) => { try { cxDb('readwrite', st => st.put({at:Date.now(), list:list.map(b => { const {ov, ...r} = b; return r; })}, k)); } catch (e) {} };
 const cxOf = (lat, lng) => CX.find(c => lat >= c.bb[0] && lat <= c.bb[2] && lng >= c.bb[1] && lng <= c.bb[3]) || null;
 const cxStrip = (a, pre) => { if (!pre) return a; const o = {}; for (const k in a) o[k.split('.').pop()] = a[k]; return o; };
 async function cxJ1(u, p, ms) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 45000); try { const r = await fetch(u + '/query', {method:'POST', body:new URLSearchParams({f:'json', ...p}), signal:c.signal}); const j = await r.json(); if (j.error) throw new Error(j.error.message || 'query failed'); return j; } finally { clearTimeout(t); } }
@@ -6727,7 +6736,8 @@ async function cxJ(u, p, ms) { try { return await cxJ1(u, p, ms); } catch (e) { 
 const cxCen = g => { const r = g && (g.rings || [])[0]; if (!r || !r.length) return null; let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return {lat:y / r.length, lng:x / r.length}; };
 const cxStreet = s => Q86addrK(String(s || '').replace(/\s+(APT|UNIT|STE|#).*$/i, ''));
 async function cxLoad(cfg, t, rad) {
-  const key = cfg.k + '|' + t.lat.toFixed(4) + '|' + t.lng.toFixed(4) + '|' + rad; if (CXS.key === key && CXS.list.length) return CXS.list;
+  const key = cfg.k + '|' + t.lat.toFixed(3) + '|' + t.lng.toFixed(3) + '|' + rad; if (CXS.key === key && CXS.list.length) return CXS.list;
+  { const hit = await cxGet('a|' + key); if (hit && hit.length) { CXS.key = key; CXS.list = hit.map(withOv); CXS.busy = false; return CXS.list; } }
   CXS.busy = true; CXS.key = key; CXS.msg = 'Reading ' + cfg.src;
   const geo = {geometry:`${t.lng},${t.lat}`, geometryType:'esriGeometryPoint', inSR:'4326', distance:String(rad), units:'esriSRUnit_StatuteMile', spatialRel:'esriSpatialRelIntersects'};
   const ids = ((await cxJ(cfg.url, {where:cfg.where, returnIdsOnly:'true', ...geo})).objectIds || []).sort((a, b) => a - b);
@@ -6767,11 +6777,12 @@ async function cxLoad(cfg, t, rad) {
       n, n12:dates.filter(d => d >= now - 365 * 864e5).length, rentals:n, registered:reg, inspected:0, flips5:0, flips:0, vol:0, lastBuy:lastIso, cats, strat:cats.length ? 'Rental' : 'Unclassified', score, tier:score >= 60 ? 1 : 2,
       zips:[...new Set(g.props.map(p => String(p.z || '').slice(0, 5)).filter(Boolean))], props:g.props.map(p => ({a:titleC(p.s || '') + ', ' + cfg.city, zip:String(p.z || '').slice(0, 5), d:p.d ? new Date(p.d).toISOString().slice(0, 10) : '', pr:p.pr || 0, lat:p.lat, lng:p.lng})),
       how:cfg.src + ' (free public records): owners, tax mailing addresses' + (/^(harris|duval|cuy|franklin)$/.test(cfg.k) ? ', purchase dates' : '') + (cfg.k === 'franklin' ? ', rental registrations' : ''), names:[g.o], src:[cfg.k], hist:[], own:[]}); }
-  CXS.list = out.map(withOv); CXS.at = Date.now(); CXS.busy = false; CXS.msg = ''; return CXS.list;
+  CXS.list = out.map(withOv); CXS.at = Date.now(); CXS.busy = false; CXS.msg = ''; if (out.length) cxPut('a|' + key, out); return CXS.list;
 }
 /* 8.6ab: typing a county city shows its busiest investors citywide (no circle), like Detroit */
 const cxIsPer = n => { const u = Q86nmU(n).replace(/\bET\s?AL\b|\bET\s?UX\b|\bLIFE ESTATE\b|\bL\/E\b/g, '').trim(); return !Q86ENT.test(u) && !/\b(TRUST|TRUSTEE|ESTATE|PARTNERSHIP|ASSOC|CHURCH|MINISTR|SFR|PROPCO|BORROWER|REIT|L P|D L P|VILLAGE|CONDO\w*|COUNTRY CLUB|TOWNHOME\w*|HOA|WITHHELD)\w*/.test(u) && !/\d/.test(u) && u.split(/\s+/).length >= 2; };
 async function cxCity(cfg, onFirst) {
+  { const hit = await cxGet('c|' + cfg.k); if (hit && hit.length) { CXS.key = 'city|' + cfg.k; CXS.list = hit.map(withOv); CXS.busy = false; CXS.near = false; if (onFirst) try { onFirst(); } catch (e) {} return CXS.list; } }
   CXS.busy = true; CXS.key = 'city|' + cfg.k; CXS.list = [];
   const own = cfg.own, g1 = [own].concat(cfg.mf || []).concat(cfg.o2f ? [cfg.o2f] : []), base = '(' + cfg.where + ')' + (cfg.nh ? ' AND ' + cfg.nh : '');
   const M = new Map(); await Promise.all((cfg.parts || ['']).map(async part => {
@@ -6798,6 +6809,7 @@ async function cxCity(cfg, onFirst) {
       for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre), m = cfg.map(a); if (!m.lat) { const c = cxCen(f.geometry); if (c) { m.lat = c.lat; m.lng = c.lng; } } if (m.lat == null) continue; const x = byK.get(Q86nmU(m.o) + '|' + cxStreet(m.ms)); if (x && x.props.length < 60) x.props.push(m); } } catch (e) {} } }));
   const bd = cityBorder(cfg.city), polys = bd ? (bd.type === 'MultiPolygon' ? bd.coordinates : [bd.coordinates]) : null, inC = p => !polys || polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
   const out = []; for (const x of byK.values()) { const props = x.props.filter(inC); if (props.length) out.push(mkB(x, props)); }
+  if (out.length) cxPut('c|' + cfg.k, out);
   CXS.list = out.map(withOv); CXS.busy = false; return CXS.list;
 }
 { const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city);
