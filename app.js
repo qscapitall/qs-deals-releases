@@ -6400,7 +6400,7 @@ function pb86Start(steps, done) {
   PB86.tm.forEach(clearTimeout); PB86.show = false; PB86.load = Date.now();
   pb86Ov('load', steps[0]); renderPubList(false);
   PB86.tm = [setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[1]; }, 1000), setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[2]; }, 2000),
-    setTimeout(() => { PB86.load = 0; PB86.show = true; pb86Ov(null); if (done) done(); renderPubList(true); const l = $('#pub-list'); if (l) { l.classList.remove('v9in'); void l.offsetWidth; l.classList.add('v9in'); } }, 3000)];
+    setTimeout(() => { PB86.load = 0; PB86.show = true; pb86Ov(null); if (done) done(); try { if (PUB.map) PUB.map.invalidateSize(); } catch (e) {} renderPubList(true); const l = $('#pub-list'); if (l) { l.classList.remove('v9in'); void l.offsetWidth; l.classList.add('v9in'); } }, 3000)];
 }
 { const _st86 = setTarget; setTarget = function (lat, lng, label, keepZoom) {
   const r = _st86(lat, lng, label, keepZoom);
@@ -6425,7 +6425,7 @@ function pb86City(q) {
   try { const m = ensureMap(); if (m && PUB.layer) PUB.layer.clearLayers(); if (PUB.mk) PUB.mk.clearLayers && PUB.mk.clearLayers(); } catch (e) {}
   const t = $('#pub-tools'); if (t) t.hidden = true;
 }; }
-{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
+{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { setTimeout(() => { try { PUB.map && PUB.map.invalidateSize(); } catch (e) {} }, 200); pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
 })();
 window.pubCityNames = () => { const s = new Set(); if ((window.PUB_B || []).length) s.add('Detroit, MI'); BUYERS.forEach(b => { if (b.src === 'pub' && b.city) s.add(b.city); }); return [...s].sort(); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#m-theme [data-th]'); if (!b) return; e.stopPropagation(); setTheme(b.dataset.th); renderMore(); }, true);

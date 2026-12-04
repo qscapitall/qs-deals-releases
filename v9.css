@@ -694,7 +694,6 @@ button{-webkit-user-select:text;user-select:text}
  .v9 .goal .row{flex-direction:column!important;align-items:flex-start!important;gap:2px!important}
 }
 /* 8.6 Buyers · Public records (approved mockup) */
-#s-buyers[data-bm="pub"] .bpub{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
 #bpub .pubrow:has(#pub-city),#bpub #pub-rad,#bpub .publist>.pubrow{display:none!important}
 #bpub .pubsrch .search{height:54px;border-radius:14px}
 #bpub .pubgo{height:40px!important;padding:0 18px!important;border-radius:10px!important;background:var(--bl,#4C8DFF)!important;color:#fff!important;font-weight:600;white-space:nowrap}
@@ -706,7 +705,8 @@ button{-webkit-user-select:text;user-select:text}
 .v9psel svg{position:absolute;right:14px;width:15px;height:15px;pointer-events:none;color:var(--muted)}
 html.nd8 #bpub .pubmapw:not(.big),#bpub .pubmapw:not(.big){height:560px!important;min-height:0!important}
 @media (max-width:700px){html.nd8 #bpub .pubmapw:not(.big),#bpub .pubmapw:not(.big){height:380px!important}.v9pbar{flex-wrap:nowrap;gap:8px}.v9psel{flex:1 1 0;min-width:0;padding:0 10px;height:46px}.v9psel select{font-size:13.5px;padding-right:16px}.v9psel svg{right:8px}#s-buyers .ndbseg .ndseg{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.v9psel span{display:none}}
-#bpub .publist #pub-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+#bpub .publist #pub-list{display:flex;flex-direction:column;gap:12px}
+#bpub .publist #pub-list>*{width:100%!important;margin:0!important;max-width:none!important;position:relative!important;left:auto!important;top:auto!important;transform:none;box-sizing:border-box}
 #bpub .publist #pub-list>.empty,#bpub .publist #pub-list>.kp-hint{grid-column:1/-1}
 @media (max-width:700px){#bpub .publist #pub-list{grid-template-columns:minmax(0,1fr)}}
 .v9pov{position:absolute;inset:0;z-index:500;display:none;pointer-events:none}
@@ -757,3 +757,12 @@ html:not(.dark) .v9pov.empty{background:rgba(244,246,250,.55)}
 }
 #s-buyers [data-bpanel=contacts]{display:none!important}
 @media (min-width:1100px){html.nd body #notes-list .dbw{grid-template-columns:repeat(6,minmax(250px,1fr))!important;overflow-x:auto!important}}
+
+/* 8.6b Buyers on PC: map on the left (stays in view), buyers on the right */
+@media (min-width:1100px){
+ html.nd body #s-buyers[data-bm="pub"] .bpub{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr)!important;gap:0 20px!important;align-items:start!important}
+ html.nd body #bpub .pubside{position:sticky;top:0;z-index:2;padding-bottom:16px}
+ html.nd body #bpub .pubmapw:not(.big){height:calc(100vh - 330px)!important;min-height:440px!important}
+ html.nd body #bpub .publist{padding-top:0;min-width:0}
+ html.nd body #bpub .publist #pub-tools{margin-bottom:10px}
+}
