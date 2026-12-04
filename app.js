@@ -6812,12 +6812,29 @@ async function cxCity(cfg, onFirst) {
   if (out.length) cxPut('c|' + cfg.k, out);
   CXS.list = out.map(withOv); CXS.busy = false; return CXS.list;
 }
-{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city);
+/* 8.6ah: typing a state (FL, TX…) shows the state border and every investor we have there; no pin, no circle */
+const STB = {};
+function stateBorder(st) { if (STB[st]) return Promise.resolve(STB[st]); try { const v = localStorage.getItem(KEY + '.sb.' + st); if (v) return Promise.resolve(STB[st] = JSON.parse(v)); } catch (e) {}
+  const nm = Object.keys(STATES).find(k => String(STATES[k]).toUpperCase() === st); if (!nm) return Promise.resolve(null);
+  return fetch(`https://nominatim.openstreetmap.org/search?state=${encodeURIComponent(nm)}&country=USA&format=json&polygon_geojson=1&polygon_threshold=0.01&limit=1`).then(r => r.json())
+    .then(j => { const g = j && j[0] && j[0].geojson; if (!g || !/Polygon/.test(g.type)) return null; STB[st] = g; try { localStorage.setItem(KEY + '.sb.' + st, JSON.stringify(g)); } catch (e) {} return g; }).catch(() => null); }
+async function cxState(st) {
+  const m = ensureMap(); PUB.city = null; PUB.area = null; PUB.focus = null; PUB.target = null; S.ui.pubT = null; PUB.tcity = null; PUB.geoF = {st}; PUB.label = st; save();
+  try { if (PUB.layer) PUB.layer.clearLayers(); if (PUB.mk) PUB.mk.clearLayers(); } catch (e) {}
+  const cfgs = CX.filter(c => c.st === st); CXS.key = 'state|' + st; CXS.list = [];
+  PB86.show = false; PB86.load = Date.now(); pb86Ov('load', `Finding investors in ${st}`); renderPubList(false);
+  const g = await stateBorder(st); if (PUB.sbl) PUB.sbl.remove(); PUB.sbl = null;
+  if (g && m) { PUB.sbl = L.geoJSON(g, {interactive:false, style:{color:S.ui.dark ? '#8fc1ff' : '#1760f0', weight:2.6, opacity:.95, fillColor:'#1760f0', fillOpacity:.03}}).addTo(m); try { m.fitBounds(PUB.sbl.getBounds(), {padding:[16, 16]}); } catch (e) {} }
+  const all = []; const done = () => { PB86.load = 0; PB86.show = true; pb86Ov(null); CXS.key = 'state|' + st; CXS.list = all.slice(); renderPubList(false); try { drawBorders(false); } catch (e) {} const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows ? PUB.rows.length.toLocaleString('en-US') : 0}</b> investors in ${esc(st)}${cfgs.length ? ' · ' + esc(cfgs.map(c => c.city.split(',')[0]).join(', ')) : ''} · type an address to search one area`; };
+  for (const c of cfgs) { try { const L2 = await cxCity(c); all.push(...L2); done(); } catch (e) {} }
+  done(); }
+{ const _pl = pubList; pubList = function (city) { if (CXS.key.startsWith('city|') && !PUB.target && CXS.list.length) return CXS.list; const L = _pl(city); if (CXS.key.startsWith('state|') && !PUB.target) return L.concat(CXS.list);
   if (!PUB.target && !PUB.city && PUB.tcity && !PUB.area) { const g = CITYB[PUB.tcity]; if (!g) return []; let bb; try { bb = L.geoJSON ? null : null; } catch (e) {} // only buyers inside the city you typed
     const polys = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates]; let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (const pg of polys) for (const [x, y] of pg[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const inC = p => p.lat != null && p.lng >= x0 && p.lng <= x1 && p.lat >= y0 && p.lat <= y1 && polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
     return L.filter(b => b.props.some(inC)); } return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
 { const _stx = setTarget; setTarget = function (lat, lng, label, keepZoom) {
+  if (PUB.sbl) { PUB.sbl.remove(); PUB.sbl = null; } if (CXS.key.startsWith('state|')) { CXS.key = ''; CXS.list = []; }
   { const m = String(label || '').match(/,\s*([^,]+?),\s*([A-Z]{2})\b[^,]*$/); PUB.tcity = m ? titleC(m[1].trim()) + ', ' + m[2] : PUB.tcity; if (PUB.tcity) cityBorder(PUB.tcity); }
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
   if ((PUB.radius || 1) > 2) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: up to 2 mi around the address
@@ -6835,8 +6852,11 @@ async function cxCity(cfg, onFirst) {
     try { await cxCity(cfg, first); PB86.load = 0; PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors ${CXS.near ? 'near downtown ' : 'in '}${esc(nm)} · busiest first · type an address to search one area`; }
     catch (e) { PB86.load = 0; PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
     return; }
-  if (CXS.key.startsWith('city|')) { CXS.key = ''; CXS.list = []; }
+  if (CXS.key.startsWith('city|') || CXS.key.startsWith('state|')) { CXS.key = ''; CXS.list = []; }
+  if (PUB.sbl) { PUB.sbl.remove(); PUB.sbl = null; }
   const raw = inp ? inp.value.trim() : '';
+  if (/^[A-Za-z]{2}$/.test(raw) && Object.values(STATES).some(v => String(v).toUpperCase() === raw.toUpperCase())) { if (inp) inp.blur(); sugN++; clearTimeout(sugT); const sg = $('#pub-sug'); if (sg) sg.hidden = true; return cxState(raw.toUpperCase()); }
+  { const k = raw.toLowerCase().replace(/[^a-z ]/g, '').trim(); if (STATES[k]) { if (inp) inp.blur(); sugN++; clearTimeout(sugT); const sg = $('#pub-sug'); if (sg) sg.hidden = true; return cxState(String(STATES[k]).toUpperCase()); } }
   if (raw && !/\d/.test(raw) && !/^[A-Za-z]{2}$/.test(raw) && !/detroit/i.test(raw) && !(typeof pb86City === 'function' && pb86City(raw))) {
     try { const g = await Promise.race([photon(raw, 1), new Promise(r => setTimeout(() => r([]), 6000))]); const c = g && g[0];
       if (c && c.place && !c.exact && /^(city|town|village|municipality|hamlet|county)$/.test(c.kind)) { if (inp) inp.blur(); sugN++; clearTimeout(sugT); const sg = $('#pub-sug'); if (sg) sg.hidden = true;
