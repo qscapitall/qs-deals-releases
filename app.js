@@ -5810,7 +5810,7 @@ function drawArea(fit) {
 function renderPub() {
   const cs = cities(); if (PUB.city && !cs.some(c => c.k === PUB.city)) PUB.city = null; if (!PUB.city && cs.length === 1) PUB.city = cs[0].k;
   $('#pub-city').innerHTML = `<button data-pc="" class="${!PUB.city ? 'on' : ''}">All cities</button>` + cs.map(c => `<button data-pc="${esc(c.k)}" class="${PUB.city === c.k ? 'on' : ''}">${esc(c.k)}<i>${c.n}</i></button>`).join('') + (can('pubup') ? '<button data-pubup class="add">+ Upload</button><button data-pubone class="add">+ Add one</button>' : '');
-  $('#pub-rad').innerHTML = [1, 3, 5, 10, 25].map(r => `<button data-pr="${r}" class="${PUB.radius === r ? 'on' : ''}">${r} mi</button>`).join('');
+  $('#pub-rad').innerHTML = [0.5, 1, 3, 5, 10, 25].map(r => `<button data-pr="${r}" class="${PUB.radius === r ? 'on' : ''}">${r} mi</button>`).join('');
   $('#pub-fil').innerHTML = [['', 'All'], ['rent', 'Rental'], ['flip', 'Flipper'], ['recent', 'Last 90 days'], ['phone', 'Has phone'], ['new', 'Not contacted']].map(([k, l]) => `<button data-pf="${k}" class="${PUB.fil === k ? 'on' : ''}">${l}</button>`).join('');
   $('#pub-sort').innerHTML = [['match', 'Best match'], ['big', 'Biggest'], ['act', 'Most active'], ['near', 'Nearest'], ['new', 'Newest buy']].map(([k, l]) => `<button data-ps="${k}" class="${PUB.sort === k ? 'on' : ''}">${l}</button>`).join('');
   $('#pub-tools').innerHTML = (can('dupe') ? `<button class="btn sm" data-dupes>${lu('copy')}Repeated</button>` : '') + (can('exp') ? `<button class="btn sm" id="pub-csv">${lu('download')}Export</button>` : '');
@@ -6509,7 +6509,7 @@ function pb86Bar() {
   bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites']]) +
     sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
-    sel('v9p-rad', 'Within', [[1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
+    sel('v9p-rad', 'Within', [[0.5, '0.5 mi'], [1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
     sel('v9p-mr', 'Rentals', [['', 'Any'], [1, '1 or more'], [2, '2 or more'], [5, '5 or more'], [10, '10 or more'], [25, '25 or more'], [50, '50 or more']]) +
     sel('v9p-mf', 'Flips', [['', 'Any'], [1, '1 or more'], [3, '3 or more'], [5, '5 or more'], [10, '10 or more'], [20, '20 or more']]);
   side.querySelector('.pubsrch').after(bar);
@@ -6520,7 +6520,7 @@ function pb86Bar() {
   $('#v9p-act').onchange = e => { PUB.act = +e.target.value || 0; renderPubList(); };
   $('#v9p-mr').onchange = e => { PUB.minR = +e.target.value || 0; renderPubList(); };
   $('#v9p-mf').onchange = e => { PUB.minF = +e.target.value || 0; renderPubList(); };
-  $('#v9p-rad').onchange = e => { PUB.radius = +e.target.value; S.ui.pubR = PUB.radius; save(); if (PUB.target && PUB.map) try { PUB.map.fitBounds(L.latLng(PUB.target.lat, PUB.target.lng).toBounds(PUB.radius * 3218.7), {padding:[10, 10]}); } catch (x) {} renderPubList(); };
+  $('#v9p-rad').onchange = e => { PUB.radius = +e.target.value; S.ui.pubR = PUB.radius; save(); if (PUB.target && PUB.map) try { PUB.map.fitBounds(L.latLng(PUB.target.lat, PUB.target.lng).toBounds(PUB.radius * 3218.7), {padding:[10, 10]}); } catch (x) {} renderPubList(); try { const t = PUB.target; if (t && typeof cxOf === 'function' && cxOf(t.lat, t.lng)) setTarget(t.lat, t.lng, PUB.label, true); } catch (x) {} };
   const mw = $('#pub-mapw'); if (mw && !mw.querySelector('.v9pov')) mw.insertAdjacentHTML('beforeend', `<div class="v9pov" id="v9p-ov"></div>`);
 }
 function pb86Sync() { const f = $('#v9p-fil'), s = $('#v9p-sort'), r = $('#v9p-rad'), a = $('#v9p-act'); if (f) f.value = PUB.cat ? 'c:' + PUB.cat : PUB.fil || ''; if (s) s.value = PUB.sort2 ? 's:' + PUB.sort2 : PUB.sort || 'match'; if (r) r.value = String(PUB.radius); if (a) a.value = String(PUB.act || ''); const mr = $('#v9p-mr'), mf = $('#v9p-mf'); if (mr) mr.value = String(PUB.minR || ''); if (mf) mf.value = String(PUB.minF || ''); }
@@ -6698,25 +6698,25 @@ async function pb86Skip(b) {
 /* 8.6t: buyers from free county records outside Detroit (loaded live in the browser around your search) */
 const CX = [
   {k:'harris', city:'Houston, TX', st:'TX', names:['houston', 'pasadena', 'baytown', 'katy', 'humble', 'spring', 'cypress', 'tomball', 'bellaire', 'harris county'], c:[29.76, -95.37], bb:[29.49, -95.97, 30.17, -94.9], url:'https://www.gis.hctx.net/arcgis/rest/services/HCAD/Parcels/MapServer/0', max:1000, oid:'OBJECTID',
-    where:"(state_class LIKE 'A%' OR state_class LIKE 'B%')", of:'owner_name_1,owner_name_2,mail_addr_1,mail_city,mail_state,mail_zip,site_str_num,site_str_name,site_str_sfx,site_zip,state_class,new_owner_date', own:'owner_name_1', mf:['mail_addr_1'],
+    where:"(state_class LIKE 'A%' OR state_class LIKE 'B%')", of:'owner_name_1,owner_name_2,mail_addr_1,mail_city,mail_state,mail_zip,site_str_num,site_str_name,site_str_sfx,site_zip,state_class,new_owner_date', own:'owner_name_1', mf:['mail_addr_1'], o2f:'owner_name_2', parts:Array.from({length:10}, (_, i) => "site_zip IN (" + Array.from({length:10}, (_, j) => "'770" + String(i * 10 + j).padStart(2, '0') + "'").join(',') + ')'),
     map:a => ({o:a.owner_name_1, o2:a.owner_name_2, ms:a.mail_addr_1, mc:a.mail_city, mst:a.mail_state, mz:a.mail_zip, s:[a.site_str_num, a.site_str_name, a.site_str_sfx].filter(x => x && x !== 0).join(' '), z:a.site_zip, d:a.new_owner_date, mf:/^B/.test(a.state_class || '')}), src:'Harris County Appraisal District'},
   {k:'dallas', city:'Dallas, TX', st:'TX', names:['dallas', 'garland', 'irving', 'mesquite', 'grand prairie', 'richardson', 'desoto', 'duncanville', 'lancaster', 'dallas county'], c:[32.78, -96.8], bb:[32.54, -97.04, 33.02, -96.51], url:'https://maps.dcad.org/prdwa/rest/services/Property/ParcelQuery/MapServer/4', max:4000, oid:'OBJECTID',
-    where:"USECD = '1'", of:'OWNERNME1,OWNERNME2,PSTLADDRESS,PSTLCITY,PSTLSTATE,PSTLZIP5,SITEADDRESS,CLASSCD', own:'OWNERNME1', mf:['PSTLADDRESS'],
+    where:"USECD = '1'", of:'OWNERNME1,OWNERNME2,PSTLADDRESS,PSTLCITY,PSTLSTATE,PSTLZIP5,SITEADDRESS,CLASSCD', own:'OWNERNME1', mf:['PSTLADDRESS'], o2f:'OWNERNME2',
     map:a => ({o:a.OWNERNME1, o2:a.OWNERNME2, ms:a.PSTLADDRESS, mc:a.PSTLCITY, mst:a.PSTLSTATE, mz:a.PSTLZIP5, s:a.SITEADDRESS, z:'', d:null}), src:'Dallas Central Appraisal District'},
   {k:'bexar', city:'San Antonio, TX', st:'TX', names:['san antonio', 'converse', 'leon valley', 'universal city', 'live oak', 'bexar county'], c:[29.42, -98.49], bb:[29.11, -98.81, 29.76, -98.12], url:'https://maps.bcad.org/arcgis/rest/services/PAMapSearch/MapServer/6', max:20000, oid:'PAMaps.DBO.ParcelFabric_Parcels.OBJECTID', pre:'PAMaps.dbo.web_map_property.',
     where:"(PAMaps.dbo.web_map_property.state_cd LIKE 'A%' OR PAMaps.dbo.web_map_property.state_cd LIKE 'B%')", of:'*', own:'PAMaps.dbo.web_map_property.owner_name', mf:['PAMaps.dbo.web_map_property.addr_line1', 'PAMaps.dbo.web_map_property.addr_line2'],
     map:a => ({o:a.owner_name, o2:/^(C\/O|ATTN)\b/i.test(a.addr_line1 || '') ? a.addr_line1 : '', ms:a.addr_line2 || a.addr_line1, mc:a.addr_city, mst:a.addr_state, mz:a.addr_zip, s:a.situs, z:'', d:null, hs:/\bHS\b/.test(a.exemptions || '')}), src:'Bexar Appraisal District'},
   {k:'fulton', city:'Atlanta, GA', st:'GA', names:['atlanta', 'east point', 'college park', 'south fulton', 'sandy springs', 'roswell', 'fulton county'], c:[33.75, -84.39], bb:[33.5, -84.85, 34.19, -84.09], url:'https://gismaps.fultoncountyga.gov/arcgispub2/rest/services/PropertyMapViewer/ParcelQuery/MapServer/0', max:2000, oid:'OBJECTID',
-    where:"ClassCode LIKE 'R%'", of:'Owner,OwnerAddr1,OwnerAddr2,Address,ClassCode,ExCode,LivUnits', own:'Owner', mf:['OwnerAddr1'],
+    where:"ClassCode LIKE 'R%'", of:'Owner,OwnerAddr1,OwnerAddr2,Address,ClassCode,ExCode,LivUnits', own:'Owner', mf:['OwnerAddr1'], nh:"(ExCode IS NULL OR ExCode = '')",
     map:a => { const m = String(a.OwnerAddr2 || '').match(/^(.*?)\s+([A-Z]{2})\s+(\d{5})/) || []; return {o:a.Owner, o2:'', ms:a.OwnerAddr1, mc:m[1] || '', mst:m[2] || '', mz:m[3] || '', s:a.Address, z:'', d:null, hs:!!String(a.ExCode || '').trim()}; }, src:'Fulton County Assessor'},
   {k:'duval', city:'Jacksonville, FL', st:'FL', names:['jacksonville', 'duval county'], c:[30.33, -81.66], bb:[30.1, -82.05, 30.59, -81.32], url:'https://maps.coj.net/coj/rest/services/CityBiz/Parcels/MapServer/0', max:2000,
-    where:"PUSE LIKE '0%'", of:'LNAMEOWNER,LNAME2,MAILADDR1,MAILCITY,MAILSTATE,MAILZIP,STREET_NO,ST_NAME,ST_TYPE,ZIPCODE,PUSE,CURREXEMPT,SALESLDD,SALESLMM,SALESLYY,LAT,LONG', own:'LNAMEOWNER', mf:['MAILADDR1'], ll:true,
+    where:"PUSE LIKE '0%'", of:'LNAMEOWNER,LNAME2,MAILADDR1,MAILCITY,MAILSTATE,MAILZIP,STREET_NO,ST_NAME,ST_TYPE,ZIPCODE,PUSE,CURREXEMPT,SALESLDD,SALESLMM,SALESLYY,LAT,LONG', own:'LNAMEOWNER', mf:['MAILADDR1'], o2f:'LNAME2', nh:'CURREXEMPT = 0', ll:true,
     map:a => ({o:a.LNAMEOWNER, o2:a.LNAME2, ms:a.MAILADDR1, mc:a.MAILCITY, mst:a.MAILSTATE, mz:a.MAILZIP, s:[a.STREET_NO, a.ST_NAME, a.ST_TYPE].filter(Boolean).join(' '), z:a.ZIPCODE, d:a.SALESLYY ? Date.UTC(a.SALESLYY, (a.SALESLMM || 1) - 1, a.SALESLDD || 1) : null, hs:+a.CURREXEMPT > 0, lat:a.LAT, lng:a.LONG}), src:'City of Jacksonville property records'},
   {k:'franklin', city:'Columbus, OH', st:'OH', names:['columbus', 'whitehall', 'reynoldsburg', 'grove city', 'hilliard', 'westerville', 'gahanna', 'franklin county'], c:[39.96, -82.99], bb:[39.75, -83.25, 40.16, -82.76], url:'https://gis.franklincountyohio.gov/hosting/rest/services/ParcelFeatures/Parcel_Features/FeatureServer/0', max:3000, oid:'OBJECTID',
-    where:"CLASSCD LIKE '5%'", of:'OWNERNME1,OWNERNME2,MAILNME1,MAILNME2,PSTLADDRES,SITEADDRESS,ZIPCD,CLASSCD,SALEDATE,SALEPRICE,OWNEROCCUPIED,HOMSTD,RENTAL', own:'OWNERNME1', mf:['MAILNME1'],
+    where:"CLASSCD LIKE '5%'", of:'OWNERNME1,OWNERNME2,MAILNME1,MAILNME2,PSTLADDRES,SITEADDRESS,ZIPCD,CLASSCD,SALEDATE,SALEPRICE,OWNEROCCUPIED,HOMSTD,RENTAL', own:'OWNERNME1', mf:['MAILNME1'], o2f:'OWNERNME2', nh:"HOMSTD = 'N' AND (OWNEROCCUPIED IS NULL OR OWNEROCCUPIED <> 'Y')",
     map:a => { const m2 = String(a.MAILNME2 || '').match(/^(.*?),?\s+([A-Z]{2})\s+(\d{5})/) || []; return {o:a.OWNERNME1, o2:a.OWNERNME2, ms:a.MAILNME1 || String(a.PSTLADDRES || '').replace(/\s+[A-Z .]+\s+[A-Z]{2}\s+\d{5}(-\d{4})?$/, ''), mc:m2[1] || '', mst:m2[2] || '', mz:m2[3] || '', s:a.SITEADDRESS, z:a.ZIPCD, d:a.SALEDATE, pr:a.SALEPRICE, hs:a.OWNEROCCUPIED === 'Y' || a.HOMSTD === 'Y', reg:a.RENTAL === 'Y'}; }, src:'Franklin County Auditor'},
   {k:'cuy', city:'Cleveland, OH', st:'OH', names:['cleveland', 'lakewood', 'parma', 'euclid', 'east cleveland', 'cleveland heights', 'garfield heights', 'maple heights', 'cuyahoga county'], c:[41.48, -81.69], bb:[41.2, -81.98, 41.65, -81.39], url:'https://gis.cuyahogacounty.gov/server/rest/services/CCFO/Parcel_Fabric_Taxparcels/FeatureServer/0', max:5000, oid:'ObjectID',
-    where:"tax_luc LIKE '5%' AND parcel_owner IS NOT NULL", of:'parcel_owner,second_owner,mail_name,mail_addr_street,mail_city,mail_state,mail_zip,par_addr_all,parcel_zip,tax_luc,last_transfer_date,last_sales_amount,homestead_flag', own:'parcel_owner', mf:['mail_addr_street'],
+    where:"tax_luc LIKE '5%' AND parcel_owner IS NOT NULL", of:'parcel_owner,second_owner,mail_name,mail_addr_street,mail_city,mail_state,mail_zip,par_addr_all,parcel_zip,tax_luc,last_transfer_date,last_sales_amount,homestead_flag', own:'parcel_owner', mf:['mail_addr_street'], o2f:'second_owner',
     map:a => ({o:a.parcel_owner, o2:a.second_owner || (a.mail_name && a.mail_name !== a.parcel_owner ? a.mail_name : ''), ms:a.mail_addr_street, mc:a.mail_city, mst:a.mail_state, mz:a.mail_zip, s:String(a.par_addr_all || '').split(',')[0], z:a.parcel_zip, d:a.last_transfer_date, pr:a.last_sales_amount, hs:/^(Y|1|T)/i.test(String(a.homestead_flag || ''))}), src:'Cuyahoga County Fiscal Officer'}
 ];
 const CXS = {at:null, key:'', list:[], busy:false, msg:''};
@@ -6769,21 +6769,53 @@ async function cxLoad(cfg, t, rad) {
       how:cfg.src + ' (free public records): owners, tax mailing addresses' + (/^(harris|duval|cuy|franklin)$/.test(cfg.k) ? ', purchase dates' : '') + (cfg.k === 'franklin' ? ', rental registrations' : ''), names:[g.o], src:[cfg.k], hist:[], own:[]}); }
   CXS.list = out.map(withOv); CXS.at = Date.now(); CXS.busy = false; CXS.msg = ''; return CXS.list;
 }
+/* 8.6ab: typing a county city shows its busiest investors citywide (no circle), like Detroit */
+const cxIsPer = n => { const u = Q86nmU(n).replace(/\bET\s?AL\b|\bET\s?UX\b|\bLIFE ESTATE\b|\bL\/E\b/g, '').trim(); return !Q86ENT.test(u) && !/\b(TRUST|TRUSTEE|ESTATE|PARTNERSHIP|ASSOC|CHURCH|MINISTR|SFR|PROPCO|BORROWER|REIT|L P|D L P|VILLAGE|CONDO\w*|COUNTRY CLUB|TOWNHOME\w*|HOA|WITHHELD)\w*/.test(u) && !/\d/.test(u) && u.split(/\s+/).length >= 2; };
+async function cxCity(cfg) {
+  CXS.busy = true; CXS.key = 'city|' + cfg.k; CXS.list = [];
+  const own = cfg.own, g1 = [own].concat(cfg.mf || []).concat(cfg.o2f ? [cfg.o2f] : []), base = '(' + cfg.where + ')' + (cfg.nh ? ' AND ' + cfg.nh : '');
+  const M = new Map(); await Promise.all((cfg.parts || ['']).map(async part => {
+    try { const j = await cxJ(cfg.url, {where:base + (part ? ' AND ' + part : ''), outStatistics:JSON.stringify([{statisticType:'count', onStatisticField:own, outStatisticFieldName:'n'}]), groupByFieldsForStatistics:g1.join(','), orderByFields:'n DESC', resultRecordCount:'2000', returnGeometry:'false'}, 60000);
+      for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre), m = cfg.map(a), o = a[own.split('.').pop()], n = a.n ?? a.N ?? 0; if (!o || n < 2) continue; const u = Q86nmU(o); if (Q86NOTBUYER.test(u) || /WITHHELD/.test(u)) continue;
+        const k = u + '|' + cxStreet(m.ms), x = M.get(k) || {o, o2:cfg.o2f ? a[cfg.o2f.split('.').pop()] : '', ms:m.ms, mc:m.mc, mst:m.mst, mz:m.mz, n:0}; x.n += n; M.set(k, x); } } catch (e) {} }));
+  const cand = [...M.values()].map(x => { let owner = ''; const ent = !cxIsPer(x.o); if (ent) { const o2 = String(x.o2 || '').replace(/^(C\/O|ATTN:?)\s*/i, ''); if (o2 && cxIsPer(o2) && !Q86NOTBUYER.test(Q86nmU(o2))) owner = titleC(o2); } return {...x, ent, owner}; })
+    .filter(x => !x.ent || x.owner).sort((a, b) => b.n - a.n).slice(0, 300);
+  if (!cand.length) { CXS.busy = false; throw new Error('no data'); }
+  // their homes in the city, for the map
+  const byK = new Map(cand.map(x => [Q86nmU(x.o) + '|' + cxStreet(x.ms), {...x, props:[]}])), names = [...new Set(cand.map(x => x.o))], sq = s => "'" + String(s).replace(/'/g, "''") + "'", ch = []; for (let i = 0; i < names.length; i += 15) ch.push(names.slice(i, i + 15)); let q = 0;
+  await Promise.all(Array.from({length:6}, async () => { while (q < ch.length) { const part = ch[q++];
+    try { const j = await cxJ(cfg.url, {where:base + ` AND ${own} IN (${part.map(sq).join(',')})`, outFields:cfg.of, returnGeometry:cfg.ll ? 'false' : 'true', outSR:'4326', maxAllowableOffset:'0.0008', geometryPrecision:'5'}, 60000);
+      for (const f of j.features || []) { const a = cxStrip(f.attributes, cfg.pre), m = cfg.map(a); if (!m.lat) { const c = cxCen(f.geometry); if (c) { m.lat = c.lat; m.lng = c.lng; } } if (m.lat == null) continue; const x = byK.get(Q86nmU(m.o) + '|' + cxStreet(m.ms)); if (x && x.props.length < 60) x.props.push(m); } } catch (e) {} } }));
+  const bd = cityBorder(cfg.city), polys = bd ? (bd.type === 'MultiPolygon' ? bd.coordinates : [bd.coordinates]) : null, inC = p => !polys || polys.some(pg => inPoly(p.lat, p.lng, pg[0].map(([x, y]) => [y, x])));
+  const now = Date.now(), y2 = now - 2 * 365.25 * 864e5, out = [];
+  for (const x of byK.values()) { const props = x.props.filter(inC); if (!props.length) continue; const dates = props.map(p => p.d).filter(d => d && d <= now), last = dates.length ? Math.max(...dates) : null, reg = props.filter(p => p.reg).length, n2y = dates.filter(d => d >= y2).length;
+    const score = Math.round(Math.min(99, 22 + Math.min(40, x.n * 3) + Math.min(14, n2y * 5) + (last ? (now - last < 365 * 864e5 ? 10 : now - last < 3 * 365 * 864e5 ? 5 : 0) : 0) + (x.ent ? 3 : 0)));
+    out.push({id:'cx:' + cfg.k + ':' + Q86nameK(x.o) + ':' + cxStreet(x.ms).replace(/\s+/g, ''), cx:cfg.k, det:false, live:true, city:cfg.city, state:cfg.st, name:x.ent ? x.owner : Q86persName(x.o), llc:x.ent ? titleC(x.o) : '', owner:x.ent ? x.owner : '', ownHow:x.ent ? 'second owner on the county record' : '', phones:[], email:'',
+      mail:[titleC(String(x.ms || '').replace(/\s+/g, ' ').trim()), titleC(String(x.mc || '').replace(/\s+/g, ' ').trim()), String(x.mst || '').trim().toUpperCase(), String(x.mz || '').trim().slice(0, 5)].filter(Boolean).join(', '),
+      n:x.n, n12:dates.filter(d => d >= now - 365 * 864e5).length, rentals:x.n, registered:reg, inspected:0, flips5:0, flips:0, vol:0, lastBuy:last ? new Date(last).toISOString().slice(0, 10) : '', cats:['rent'], strat:'Rental', score, tier:score >= 60 ? 1 : 2,
+      zips:[...new Set(props.map(p => String(p.z || '').slice(0, 5)).filter(Boolean))], props:props.map(p => ({a:titleC(String(p.s || '')) + ', ' + cfg.city, zip:String(p.z || '').slice(0, 5), d:p.d && p.d <= now ? new Date(p.d).toISOString().slice(0, 10) : '', pr:p.pr || 0, lat:p.lat, lng:p.lng})),
+      how:cfg.src + ' (free public records): the busiest owners citywide, tax mailing addresses', names:[x.o], src:[cfg.k], hist:[], own:[]}); }
+  CXS.list = out.map(withOv); CXS.busy = false; return CXS.list;
+}
 { const _pl = pubList; pubList = function (city) { const L = _pl(city); return CXS.list.length && (!city || city === DET || CXS.list[0].city === city) ? L.concat(CXS.list) : L; }; }
 { const _stx = setTarget; setTarget = function (lat, lng, label, keepZoom) {
   const cfg = cxOf(lat, lng); if (!cfg) { CXS.list = []; CXS.key = ''; return _stx(lat, lng, label, keepZoom); }
-  if ((PUB.radius || 1) > 1) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: 1 mi around the address
-  const r = _stx(lat, lng, label, keepZoom), rad = 1;
+  if ((PUB.radius || 1) > 2) { PUB.radius = 1; S.ui.pubR = 1; try { pb86Sync(); } catch (e) {} } // county records are dense: up to 2 mi around the address
+  const r = _stx(lat, lng, label, keepZoom), rad = PUB.radius || 1;
   cxLoad(cfg, {lat, lng}, rad).then(() => { if (PUB.target && PUB.target.lat === lat) renderPubList(false); }).catch(e => { CXS.busy = false; CXS.key = ''; CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not reach <b>${esc(cfg.src)}</b>. Some county sites block visitors outside the US: turn on your US VPN, then search again.`; const l = $('#pub-list'); if (l) l.innerHTML = '<div class="empty"><b>County records did not load</b>Turn on your US VPN and search again.</div>'; });
   return r; }; }
 /* typing one of these cities searches around its center */
 { const _pgx = pubGo; pubGo = async function () {
   const inp = $('#pub-addr'), q = inp ? inp.value.trim().toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim() : '';
   const cfg = q && !/\d/.test(q) && CX.find(c => c.names.some(n => q === n || q === n + ' ' + c.st.toLowerCase()));
-  if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; if ((PUB.radius || 1) > 1) { PUB.radius = 1; S.ui.pubR = 1; }
-    const nm = q.replace(/\b\w/g, c => c.toUpperCase()); return setTarget(cfg.c[0], cfg.c[1], nm + ', ' + cfg.st); }
+  if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; 
+    PUB.target = null; PUB.focus = null; S.ui.pubT = null; PUB.label = cfg.city; save(); const m = ensureMap(); try { cityBorder(cfg.city); drawBorders(false); const bd = cityBorder(cfg.city); if (m) bd ? m.fitBounds(L.geoJSON(bd).getBounds(), {padding:[16, 16]}) : m.setView(cfg.c, 11); } catch (e) {}
+    const nm = cfg.city.split(',')[0]; pb86Ov('load', `Finding ${nm} investors`); PB86.show = false; renderPubList(false); const f0 = $('#pub-found'); if (f0) f0.innerHTML = `Reading <b>${esc(cfg.src)}</b> for all of ${esc(nm)}…`;
+    try { await cxCity(cfg); PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · type an address to search one area`; }
+    catch (e) { PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
+    return; }
   return _pgx(); }; }
-{ const _rx = renderPubList; renderPubList = function (fit) { _rx(fit); try { const t = PUB.target, cfg = t && cxOf(t.lat, t.lng), f = $('#pub-found'); if (cfg && CXS.busy && f) { f.innerHTML = `Reading <b>${esc(cfg.src)}</b> within 1 mi of your address…`; const l = $('#pub-list'); if (l && !l.querySelector('.pubcard')) l.innerHTML = `<div class="empty"><b>Loading ${esc(cfg.city.split(',')[0])} buyers…</b>Free county records, about 10-20 seconds.</div>`; } } catch (e) {} }; }
+{ const _rx = renderPubList; renderPubList = function (fit) { _rx(fit); try { const t = PUB.target, cfg = t && cxOf(t.lat, t.lng), f = $('#pub-found'); if (cfg && CXS.busy && f) { f.innerHTML = `Reading <b>${esc(cfg.src)}</b> within ${PUB.radius} mi of your address…`; const l = $('#pub-list'); if (l && !l.querySelector('.pubcard')) l.innerHTML = `<div class="empty"><b>Loading ${esc(cfg.city.split(',')[0])} buyers…</b>Free county records, about 10-20 seconds.</div>`; } } catch (e) {} }; }
 window.PUBCX = {CX, CXS, cxLoad};
 })();
 window.pubCityNames = () => { const s = new Set(); if ((window.PUB_B || []).length) s.add('Detroit, MI'); BUYERS.forEach(b => { if (b.src === 'pub' && b.city) s.add(b.city); }); return [...s].sort(); };
