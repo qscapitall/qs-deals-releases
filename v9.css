@@ -804,3 +804,11 @@ html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(
  html.nd body #s-leads.calling .lwrap{overflow:visible}
  html.nd body #lead-pane .dial.dB{column-gap:12px!important;gap:0 12px!important}
 }
+/* 8.6k buyer discovery */
+.v9sel{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--ln2,rgba(255,255,255,.25));display:grid;place-items:center;cursor:pointer;margin-right:-4px}
+.v9sel svg{width:14px;height:14px}.pubcard.v9sel-on{box-shadow:0 0 0 2px var(--bl,#4C8DFF) inset}.pubcard.v9sel-on .v9sel{background:var(--bl,#4C8DFF);border-color:transparent;color:#fff}
+.v9why2{display:flex;flex-direction:column;gap:4px;background:var(--fill);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.v9prof .btn.on{border-color:#ffb547;color:#ffb547}
+.pill.p{background:rgba(180,155,255,.16);color:#b49bff}
+@media (min-width:1100px){.v9pbar .v9psel{flex:1 1 140px}}
+@media (max-width:700px){.v9pbar{flex-wrap:wrap!important}.v9pbar .v9psel{flex:1 1 calc(50% - 4px)!important}}
