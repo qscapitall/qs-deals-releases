@@ -4216,7 +4216,7 @@ const e164 = d => (d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' 
 /* ---------- 7.21 call recording (PC): your microphone + the computer's sound (the other person), a copy in Documents/QS Deals Recordings,
    and on a team an upload owners and admins can play (callers hear their own). Uploads are kept 30 days. ---------- */
 const CREC = {on:false}, REC_DAYS = 30, REC_PART = 900000;
-const recCan = () => !!(window.QSDesk && window.QSDesk.recSave && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
+const recCan = () => !!(QSR() && QSR().recSave && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
 const recTeamAll = () => !!(Team.on && Team.team && Team.team.recAll);
 const recWant = () => recCan() && (recTeamAll() || lsGet('.recOn', false) === true);
 const recTm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -4229,7 +4229,7 @@ async function recStart(l, d, o = {}) {
   CREC.starting = true; let mic = null, sys = null;
   try {
     mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true}, video:false});
-    try { await window.QSDesk.recArm(); sys = await navigator.mediaDevices.getDisplayMedia({audio:true, video:true}); sys.getVideoTracks().forEach(t => t.stop()); if (!sys.getAudioTracks().length) sys = null; } catch (e) { sys = null; }
+    try { await QSR().recArm(); sys = await navigator.mediaDevices.getDisplayMedia({audio:true, video:true}); sys.getVideoTracks().forEach(t => t.stop()); if (!sys.getAudioTracks().length) sys = null; } catch (e) { sys = null; }
     const ac = new AudioContext(), dst = ac.createMediaStreamDestination(); dst.channelCount = 1; dst.channelCountMode = 'explicit';
     ac.createMediaStreamSource(mic).connect(dst); if (sys) ac.createMediaStreamSource(new MediaStream(sys.getAudioTracks())).connect(dst);
     const mr = new MediaRecorder(dst.stream, {mimeType:'audio/webm;codecs=opus', audioBitsPerSecond:16000}), chunks = [];
@@ -4237,7 +4237,7 @@ async function recStart(l, d, o = {}) {
     Object.assign(CREC, {on:true, keep:o.keep !== false, id:recId(), mr, chunks, ac, streams:[mic, sys].filter(Boolean), lead:l ? l.id : '', p:String(d).replace(/\D/g, '').slice(-10), t0:Date.now(), both:!!sys});
     if (coachWant()) coachStart(l, mic, sys, ac);
     clearInterval(CREC.tick); CREC.tick = setInterval(recBar, 1000); clearTimeout(CREC.max); CREC.max = setTimeout(() => recStop(''), 2 * 36e5); recBar();
-    if (!sys && CREC.keep) toast('Recording your voice only: Windows did not share the PC sound');
+    if (!sys && CREC.keep) toast(window.QSDesk ? 'Recording your voice only: Windows did not share the PC sound' : 'Recording with your microphone. Put the phone on speaker so both sides are saved');
   } catch (e) { if (mic) mic.getTracks().forEach(t => t.stop()); toast('Allow the microphone to record calls (Windows Settings, Privacy, Microphone)'); }
   CREC.starting = false;
 }
@@ -4260,7 +4260,7 @@ function recStop(o) {
       R.streams.forEach(x => x.getTracks().forEach(t => t.stop())); try { R.ac.close(); } catch (e) {}
       const blob = new Blob(R.chunks, {type:'audio/webm'}), d = Math.round((Date.now() - R.t0) / 1000);
       if (!R.keep || d < 2 || !blob.size) return res(null);
-      const buf = new Uint8Array(await blob.arrayBuffer()); try { await window.QSDesk.recSave(R.id, buf); } catch (e) {}
+      const buf = new Uint8Array(await blob.arrayBuffer()); try { await QSR().recSave(R.id, buf); } catch (e) {}
       const l = R.lead && LL.byId && LL.byId.get(R.lead);
       const meta = {id:R.id, t:R.t0, d, p:R.p, o:o || '', lead:R.lead || '', addr:l ? leadAddr(l) : '', owner:l ? (l.owner || '') : '', both:R.both, size:buf.length};
       lsSet('.recl', [meta, ...lsGet('.recl', []).filter(x => x.id !== meta.id)].slice(0, 500));
@@ -4286,8 +4286,8 @@ async function recPush(meta, buf) {
   await ref.update({done:true});
 }
 async function recRetry() {
-  if (CREC.busy || !(Team.on && Team.teamId && Team.user && window.QSDesk && window.QSDesk.recRead)) return; CREC.busy = true;
-  try { for (const m of lsGet('.recq', []).filter(x => x.tid === Team.teamId)) { const b = await window.QSDesk.recRead(m.id); if (!b) { lsSet('.recq', lsGet('.recq', []).filter(x => x.id !== m.id)); continue; }
+  if (CREC.busy || !(Team.on && Team.teamId && Team.user && QSR() && QSR().recRead)) return; CREC.busy = true;
+  try { for (const m of lsGet('.recq', []).filter(x => x.tid === Team.teamId)) { const b = await QSR().recRead(m.id); if (!b) { lsSet('.recq', lsGet('.recq', []).filter(x => x.id !== m.id)); continue; }
       try { await recPush(m, new Uint8Array(b)); lsSet('.recq', lsGet('.recq', []).filter(x => x.id !== m.id)); } catch (e) { recErr(m.id, e); break; } } } catch (e) {}
   CREC.busy = false;
 }
@@ -4298,11 +4298,11 @@ async function recSweep() { if (!(Team.on && isAdminRole())) return;
 async function recDelete(id, n) { const ref = tcol('recs').doc(id); for (let i = 0; i < (n || 12); i++) { try { await ref.collection('parts').doc(String(i)).delete(); } catch (e) {} } await ref.delete(); }
 async function recRemove(id, n, cloud) {
   if (cloud || (Team.on && Team.teamId)) { try { await recDelete(id, n || 12); } catch (e) { if (cloud) throw e; } }
-  try { window.QSDesk && window.QSDesk.recDel && await window.QSDesk.recDel(id); } catch (e) {}
+  try { QSR() && QSR().recDel && await QSR().recDel(id); } catch (e) {}
   lsSet('.recl', lsGet('.recl', []).filter(x => x.id !== id)); lsSet('.recq', lsGet('.recq', []).filter(x => x.id !== id));
 }
 async function recBlob(id) {
-  try { const b = window.QSDesk && window.QSDesk.recRead ? await window.QSDesk.recRead(id) : null; if (b) return new Blob([b], {type:'audio/webm'}); } catch (e) {}
+  try { const b = QSR() && QSR().recRead ? await QSR().recRead(id) : null; if (b) return new Blob([b], {type:'audio/webm'}); } catch (e) {}
   if (!(Team.on && Team.teamId)) throw new Error('This call was recorded on another PC');
   let r; try { const d = await tcol('recs').doc(id).get(); if (!d.exists) throw 0; r = d.data(); } catch (e) { throw new Error(e === 0 ? 'Recording not found (uploads are kept 30 days)' : 'Only owners and admins can hear other people’s calls'); }
   if (!r.done) throw new Error('Still uploading from the caller’s PC. Try again in a minute');
@@ -4324,14 +4324,14 @@ async function recSilence(blob) {
 async function recPlay(id, el, name) {
   const box = document.createElement('div'); box.className = 'recplay'; box.innerHTML = `<small>Loading the recording…</small>`; el.replaceWith(box);
   try { const blob = await recBlob(id), url = URL.createObjectURL(blob);
-    box.innerHTML = `<audio controls preload="metadata" src="${url}"></audio><span class="rspd">${[1, 1.5, 2].map(x => `<button data-spd="${x}" class="${x === lsGet('.rspd', 1) ? 'on' : ''}">${x}×</button>`).join('')}<button data-skip class="${lsGet('.rskip', true) ? 'on' : ''}" title="Jump over long silences">Skip silence</button></span>${window.QSDesk && window.QSDesk.recExport ? `<button class="recb" data-rsave>${lu('download')}Save</button>` : `<a class="recb" href="${url}" download="${esc(name || 'call')}.webm">${lu('download')}Save</a>`}`;
+    box.innerHTML = `<audio controls preload="metadata" src="${url}"></audio><span class="rspd">${[1, 1.5, 2].map(x => `<button data-spd="${x}" class="${x === lsGet('.rspd', 1) ? 'on' : ''}">${x}×</button>`).join('')}<button data-skip class="${lsGet('.rskip', true) ? 'on' : ''}" title="Jump over long silences">Skip silence</button></span>${window.QSDesk && QSR().recExport ? `<button class="recb" data-rsave>${lu('download')}Save</button>` : `<a class="recb" href="${url}" download="${esc(name || 'call')}.webm">${lu('download')}Save</a>`}`;
     const a = box.querySelector('audio'); a.addEventListener('loadedmetadata', () => { if (a.duration === Infinity || isNaN(a.duration)) { a.currentTime = 1e101; a.addEventListener('timeupdate', function f() { a.removeEventListener('timeupdate', f); a.currentTime = 0; a.play().catch(() => {}); }); } else a.play().catch(() => {}); });
     a.playbackRate = lsGet('.rspd', 1); a.preservesPitch = true; a.addEventListener('play', () => { a.playbackRate = lsGet('.rspd', 1); });
     box.querySelectorAll('[data-spd]').forEach(x => x.onclick = () => { lsSet('.rspd', +x.dataset.spd); a.playbackRate = +x.dataset.spd; box.querySelectorAll('[data-spd]').forEach(y => y.classList.toggle('on', y === x)); });
     const sk = box.querySelector('[data-skip]'); sk.onclick = () => { lsSet('.rskip', !lsGet('.rskip', true)); sk.classList.toggle('on', lsGet('.rskip', true)); };
     recSilence(blob).then(gaps => { if (!gaps.length) return; sk.title = `${gaps.length} long ${gaps.length === 1 ? 'silence' : 'silences'} · ${Math.round(gaps.reduce((t, g) => t + g[1] - g[0], 0))} s`;
       a.addEventListener('timeupdate', () => { if (!lsGet('.rskip', true) || a.paused) return; const g = gaps.find(x => a.currentTime >= x[0] && a.currentTime < x[1] - .05); if (g) a.currentTime = g[1]; }); });
-    const sv = box.querySelector('[data-rsave]'); if (sv) sv.onclick = async () => window.QSDesk.recExport(id, name || 'QS Deals call', new Uint8Array(await blob.arrayBuffer()));
+    const sv = box.querySelector('[data-rsave]'); if (sv) sv.onclick = async () => QSR().recExport(id, name || 'QS Deals call', new Uint8Array(await blob.arrayBuffer()));
   } catch (e) { box.innerHTML = `<small class="rerr">${esc(e.message || 'Could not load the recording')}</small>`; }
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rec]'); if (!b) return; e.preventDefault(); e.stopPropagation(); recPlay(b.dataset.rec, b, b.dataset.rname); }, true);
@@ -4553,7 +4553,7 @@ async function openRecs(f) {
     const have = new Set(rows.map(r => r.id)), qd = new Map(lsGet('.recq', []).map(x => [x.id, x]));
     const wait = lsGet('.recl', []).filter(x => !have.has(x.id)).map(x => ({...x, ...(qd.get(x.id) || {}), err:(qd.get(x.id) || {}).err || (!Team.on ? 'you are not on a team, so it stays on this PC' : qd.has(x.id) ? '' : 'not uploaded')}));
     for (const q of qd.values()) if (q.tid === Team.teamId && !have.has(q.id) && !wait.some(x => x.id === q.id)) wait.push(q);
-    try { if (window.QSDesk && window.QSDesk.recList) for (const fl of await window.QSDesk.recList()) if (!have.has(fl.id) && !wait.some(x => x.id === fl.id)) wait.push({id:fl.id, t:fl.t, d:Math.round(fl.size / 2000), owner:'Call recording', p:'', size:fl.size, err:!Team.on ? 'you are not on a team, so it stays on this PC' : 'not uploaded'}); } catch (e) {}
+    try { if (QSR() && QSR().recList) for (const fl of await QSR().recList()) if (!have.has(fl.id) && !wait.some(x => x.id === fl.id)) wait.push({id:fl.id, t:fl.t, d:Math.round(fl.size / 2000), owner:'Call recording', p:'', size:fl.size, err:!Team.on ? 'you are not on a team, so it stays on this PC' : 'not uploaded'}); } catch (e) {}
     wait.sort((a, b) => b.t - a.t);
     const top = (cloudErr ? `<div class="li recrow recwait"><span class="mt"><b>Could not load the team’s recordings</b><small>${esc(cloudErr)}</small></span></div>` : '') + (CREC.on ? `<div class="li recrow recnow"><span class="mt"><b>${lu('mic')} Recording now · ${recTm((Date.now() - CREC.t0) / 1000)}</b><small>It uploads when you log the outcome or press Stop on the red bar.</small></span></div>` : '') +
       wait.map(m => `<div class="li recrow recwait"><span class="mt"><b>${esc(m.owner || m.addr || fmtPh(m.p))} · on this PC only</b><small>${recTm(m.d || 0)} · ${new Date(m.t).toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'})}${m.err ? ' · ' + esc(m.err) : ' · uploading…'}</small>
@@ -4567,7 +4567,7 @@ async function openRecs(f) {
         <span class="rbtns">${adm ? `<button class="recb" data-rscore="${esc(r.id)}">${lu('star')}${r.score ? 'Edit score' : 'Score'}</button>` : ''}${recBtn({r:r.id}).replace('data-rec=', `data-rname="${esc((r.owner || 'call') + ' ' + new Date(r.t).toISOString().slice(0, 10))}" data-rec=`)}${adm || r.u === (Team.user && Team.user.uid) ? `<button class="recb del" data-rdel="${esc(r.id)}" data-rn="${r.n || 12}" data-rc="1" title="Delete">${lu('trash-2')}</button>` : ''}</span></span></div>`).join('')}</div>`
       : top ? '' : `<div class="empty"><b>No recorded calls yet</b>${adm ? 'Turn on “Record every caller’s calls” in Settings, Call recording.' : 'Turn on recording in Settings, Call recording.'}</div>`);
     $$('#rc-list [data-rup]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Uploading…';
-      const m = wait.find(x => x.id === b.dataset.rup); try { const d = await window.QSDesk.recRead(m.id); if (!d) throw new Error('The file is no longer on this PC'); await recPush(m, new Uint8Array(d)); lsSet('.recq', lsGet('.recq', []).filter(x => x.id !== m.id)); toast('Recording uploaded'); }
+      const m = wait.find(x => x.id === b.dataset.rup); try { const d = await QSR().recRead(m.id); if (!d) throw new Error('The file is no longer on this PC'); await recPush(m, new Uint8Array(d)); lsSet('.recq', lsGet('.recq', []).filter(x => x.id !== m.id)); toast('Recording uploaded'); }
       catch (e) { recErr(m.id, e); toast('Upload failed: ' + recWhy(e)); } openRecs(f); });
     $$('#rc-list [data-rscore]').forEach(b => b.onclick = () => openScore(rows.find(x => x.id === b.dataset.rscore)));
     if (f.open) { const b = document.querySelector(`#rc-list [data-rec="${f.open}"]`); if (b) { b.scrollIntoView({block:'center'}); b.click(); } }
@@ -6369,6 +6369,63 @@ window.pubOnGo = () => { initPub(); setBMode(PUB.next || 'hub'); PUB.next = null
 window.pubSearch = q => { if (!canPub() || q.length < 2) return []; q = q.toLowerCase(); return pubList().filter(b => [b.name, b.llc, b.mail].join(' ').toLowerCase().includes(q)).slice(0, 5); };
 window.pubNext = m => { PUB.next = m; };
 window.pubRefresh = () => { if (PUB.mode === 'hub') renderHub(); if (PUB.mode === 'pub') renderPubList(); };
+/* 8.6 Buyers: nothing until you search, 3 s finder, dropdowns (approved mockup) */
+window.PUBX = {cities: () => cities()};
+const PB86 = {show: false, load: 0, tm: []};
+try { S.ui.pubT = null; } catch (e) {}
+function pb86Bar() {
+  const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
+  const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
+  const bar = document.createElement('div'); bar.className = 'v9pbar';
+  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All buyers'], ['rent', 'Rental'], ['flip', 'Fix & flip'], ['recent', 'Bought in last 90 days'], ['phone', 'Has phone'], ['new', 'Not contacted']]) +
+    sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['big', 'Biggest'], ['near', 'Nearest'], ['new', 'Newest buy']]) +
+    sel('v9p-rad', 'Within', [[1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]);
+  side.querySelector('.pubsrch').after(bar);
+  const go = side.querySelector('#pub-go'); if (go) go.textContent = 'Find buyers';
+  const inp = $('#pub-addr'); if (inp) inp.placeholder = innerWidth < 700 ? 'Deal address or city' : "Type your deal's address, or a city like Detroit";
+  $('#v9p-fil').onchange = e => { PUB.fil = e.target.value; renderPubList(); };
+  $('#v9p-sort').onchange = e => { PUB.sort = e.target.value; renderPubList(); };
+  $('#v9p-rad').onchange = e => { PUB.radius = +e.target.value; S.ui.pubR = PUB.radius; save(); if (PUB.target && PUB.map) try { PUB.map.fitBounds(L.latLng(PUB.target.lat, PUB.target.lng).toBounds(PUB.radius * 3218.7), {padding:[10, 10]}); } catch (x) {} renderPubList(); };
+  const mw = $('#pub-mapw'); if (mw && !mw.querySelector('.v9pov')) mw.insertAdjacentHTML('beforeend', `<div class="v9pov" id="v9p-ov"></div>`);
+}
+function pb86Sync() { const f = $('#v9p-fil'), s = $('#v9p-sort'), r = $('#v9p-rad'); if (f) f.value = PUB.fil || ''; if (s) s.value = PUB.sort || 'match'; if (r) r.value = String(PUB.radius); }
+function pb86Ov(kind, text) {
+  const ov = $('#v9p-ov'); if (!ov) return;
+  if (!kind) { ov.className = 'v9pov'; ov.innerHTML = ''; return; }
+  ov.className = 'v9pov on ' + kind;
+  ov.innerHTML = kind === 'empty' ? `<div class="v9pcard"><i>${lu('map-pin')}</i><b>Type your deal's address</b><span>We show the buyers who bought near that house. Type a city like Detroit to see every buyer there.</span></div>`
+    : `<span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="dot"></span><div class="v9pcard ld"><div class="t"><span class="spin"></span><b id="v9p-step">${esc(text)}</b></div><div class="bar"><i></i></div></div>`;
+}
+function pb86Start(steps, done) {
+  PB86.tm.forEach(clearTimeout); PB86.show = false; PB86.load = Date.now();
+  pb86Ov('load', steps[0]); renderPubList(false);
+  PB86.tm = [setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[1]; }, 1000), setTimeout(() => { const s = $('#v9p-step'); if (s) s.textContent = steps[2]; }, 2000),
+    setTimeout(() => { PB86.load = 0; PB86.show = true; pb86Ov(null); if (done) done(); renderPubList(true); const l = $('#pub-list'); if (l) { l.classList.remove('v9in'); void l.offsetWidth; l.classList.add('v9in'); } }, 3000)];
+}
+{ const _st86 = setTarget; setTarget = function (lat, lng, label, keepZoom) {
+  const r = _st86(lat, lng, label, keepZoom);
+  if (!PB86.load) pb86Start(['Finding the address', `Searching buyers within ${PUB.radius} mi`, 'Ranking the best matches']);
+  return r; }; }
+function pb86City(q) {
+  const ql = q.toLowerCase().replace(/[^a-z ]/g, '').trim(); if (!ql || /\d/.test(q)) return null;
+  return cities().find(c => c.k.toLowerCase().startsWith(ql) || c.k.toLowerCase().split(',')[0].trim() === ql) || null;
+}
+{ const _pg86 = pubGo; pubGo = async function () {
+  const inp = $('#pub-addr'), q = inp ? inp.value.trim() : ''; const c = q && pb86City(q);
+  if (c) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = c.k; PUB.target = null; PUB.focus = null; PUB.area = null; S.ui.pubT = null; save();
+    const nm = c.k.split(',')[0]; return pb86Start([`Finding ${nm}`, `Collecting every buyer in ${nm}`, 'Ranking by activity'], () => { PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; pb86Sync(); }); }
+  if (q) { PUB.city = null; pb86Ov('load', 'Finding the address'); PB86.show = false; renderPubList(false); }
+  return _pg86(); }; }
+{ const _rl86 = renderPubList; renderPubList = function (fit) {
+  if (PB86.show || PUB.area || PUB.focus) { const r = _rl86(fit); try { if (!PB86.load) pb86Ov(null); pb86Sync(); if (PUB.city && !PUB.target && !PUB.area) { const f = $('#pub-found'); if (f) f.innerHTML = `<b>${PUB.rows.length.toLocaleString('en-US')}</b> buyers in <b>${esc(PUB.city.split(',')[0])}</b> · most active first`; } } catch (e) {} return r; }
+  const el = $('#pub-list'), f = $('#pub-found'); PUB.rows = [];
+  if (el) el.innerHTML = PB86.load ? '<div class="v9psk"></div><div class="v9psk"></div><div class="v9psk"></div>' : '';
+  if (f) f.innerHTML = PB86.load ? '' : '';
+  if (!PB86.load) pb86Ov('empty');
+  try { const m = ensureMap(); if (m && PUB.layer) PUB.layer.clearLayers(); if (PUB.mk) PUB.mk.clearLayers && PUB.mk.clearLayers(); } catch (e) {}
+  const t = $('#pub-tools'); if (t) t.hidden = true;
+}; }
+{ const _rp86 = renderPub; renderPub = function (...a) { const r = _rp86(...a); try { pb86Bar(); pb86Sync(); if (!PB86.show && !PB86.load && !PUB.area && !PUB.focus) pb86Ov('empty'); const t = $('#pub-tools'); if (t) t.hidden = !PB86.show; if (PUB.city && !PB86.show && !PUB.target) PUB.city = null; } catch (e) { console.error('v9 pub', e); } return r; }; }
 })();
 window.pubCityNames = () => { const s = new Set(); if ((window.PUB_B || []).length) s.add('Detroit, MI'); BUYERS.forEach(b => { if (b.src === 'pub' && b.city) s.add(b.city); }); return [...s].sort(); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#m-theme [data-th]'); if (!b) return; e.stopPropagation(); setTheme(b.dataset.th); renderMore(); }, true);
@@ -8996,6 +9053,117 @@ document.addEventListener('dblclick', e => {
 
 
 
+
+/* ================= 8.6 Buyers (approved mockup): two tabs, dropdowns, big map, nothing until you search, 3 s finder ================= */
+{ const _nb86 = ndBSeg; ndBSeg = function (m) {
+  if (S.ui.bseg === 'contacts') { S.ui.bseg = 'buyers'; try { setBSeg('buyers', true); } catch (e) {} }
+  _nb86(m); try {
+    const sc = $('#s-buyers'), sg = sc && sc.querySelector('.ndbseg'); if (!sg) return;
+    sg.querySelectorAll('[data-bm2=contacts]').forEach(b => b.remove());
+    const ac = sc.querySelector('header.top .v9bacts');
+    if (ac && m === 'pub') ac.innerHTML = can('pubup') ? `<button class="v9b" data-pubup>${lu('upload')}Upload</button><button class="v9b p" data-pubone>${lu('plus')}Add one</button>` : '';
+    const sub = $('#buyers-count'); if (sub && m === 'pub') { const cs = window.PUBX ? PUBX.cities() : []; sub.textContent = `${cs.reduce((a, c) => a + c.n, 0).toLocaleString('en-US')} buyers from public records · ${cs.length} ${cs.length === 1 ? 'area' : 'areas'}`; }
+  } catch (e) { console.error('v9 bseg', e); } }; }
+
+/* ================= 8.6 Why selling: a lead tab built from the list's own columns (see the import guide) ================= */
+function why86(l) {
+  const x = l.x || {}, K = Object.keys(x), val = re => { const k = K.find(h => re.test(h) && String(x[h]).trim()); return k ? String(x[k]).trim() : ''; };
+  const yes = v => /^(y|yes|true|1|x)$/i.test(String(v).trim());
+  const out = [], said = [];
+  K.filter(h => /motivat|reason|why|distress|situation|seller notes?/i.test(h) && !/score|rank|level/i.test(h) && String(x[h]).trim()).forEach(h => said.push([h, String(x[h]).trim()]));
+  const sc = val(/motivat.*(score|rank|level)|^score$/i); if (sc) { const m = String(sc).match(/(\d+(\.\d+)?)/), top = (val(/motivat.*\((\d+)\s*-\s*(\d+)\)/i) && null) || ((K.find(h => /motivat.*score/i.test(h)) || '').match(/-\s*(\d+)\)/) || [])[1];
+    out.push(['flame', 'Motivation score ' + sc + (top ? ' of ' + top : ''), top && m && +m[1] >= +top * .8 ? 'Near the top of the scale in your list. Call this one early.' : 'The score your list gave this owner.', top && m && +m[1] >= +top * .8 ? 'rd' : 'am']); }
+  const oos = val(/out.?of.?state/i), mst = val(/^mail(ing)?\s*state$/i);
+  if (yes(oos) || (mst && l.st && mst.toUpperCase() !== String(l.st).toUpperCase())) out.push(['map-pin', 'Lives out of state' + (mst ? ' (' + mst.toUpperCase() + ')' : ''), 'Far from the house. Out-of-state owners are often tired landlords who want it handled.', 'bl']);
+  else { const ma = val(/^mail(ing)?\s*(address|street)$/i); if (ma && leadAddr(l) && !leadAddr(l).toLowerCase().includes(ma.toLowerCase().split(' ').slice(0, 2).join(' '))) out.push(['mail', 'Doesn\'t live at the property', 'The mailing address is somewhere else, so it is likely a rental or empty.', 'bl']); }
+  const yrs = parseFloat(val(/years?\s*owned|ownership\s*years|length of ownership/i)), since = val(/owned\s*since|purchase\s*date|last\s*sale\s*date/i);
+  let y = yrs; if (!y && since) { const d = new Date(since); if (!isNaN(d)) y = (Date.now() - d) / 3.156e10; }
+  if (y >= 10) out.push(['calendar', 'Owned ' + (Math.round(y * 10) / 10) + ' years' + (since ? ' (since ' + since + ')' : ''), 'Long ownership usually means the loan is paid off or close, so there is room to make a cash offer.', 'gr']);
+  const age = parseFloat(val(/^age$|owner\s*age/i)); if (age >= 65) out.push(['user', 'Owner is ' + age, 'Older owners may be downsizing, moving in with family or settling the estate.', 'vi']);
+  const co = val(/co.?owner/i); if (co) out.push(['users', 'Co-owner: ' + co, 'More than one owner is on title. Both may need to agree and sign.', 'mu']);
+  const hn = parseFloat(val(/houses?\s*owned|properties\s*owned|portfolio/i)); if (hn >= 2) out.push(['house', 'Owns ' + hn + ' houses', 'An investor or landlord. Talk numbers, not feelings.', 'mu']);
+  [[/tax\s*(delinq|default|lien)|back\s*tax/i, 'Behind on property taxes', 'Taxes owed can turn into a forced sale. A quick close helps.'], [/vacan/i, 'House is vacant', 'Empty houses cost money every month and get broken into.'],
+   [/probate|inherit|estate|deceased/i, 'Inherited or in probate', 'Heirs often live far away and want it sold.'], [/foreclos|pre.?fc|nod|lis\s*pendens/i, 'Facing foreclosure', 'Time matters. Ask about the sale date.'],
+   [/divorc/i, 'Divorce', 'Two owners who need to split the money.'], [/evict/i, 'Eviction on record', 'A landlord with tenant trouble.'], [/code|violation/i, 'Code violations', 'Fines add up until the house is fixed or sold.'], [/bankrupt/i, 'Bankruptcy', 'May need court approval to sell.']]
+    .forEach(([re, t, d]) => { const k = K.find(h => re.test(h) && String(x[h]).trim() && !/^(n|no|false|0)$/i.test(String(x[h]).trim())); if (k) out.push(['flame', t + (yes(x[k]) ? '' : ': ' + String(x[k]).trim()), d, 'rd']); });
+  const eq = val(/equity/i), mv = val(/market\s*value|est.*value|^value$|avm/i); const m$ = v => /^\$?[\d,]+(\.\d+)?$/.test(v) ? '$' + Math.round(+String(v).replace(/[$,]/g, '')).toLocaleString('en-US') : v; if (eq || mv) out.push(['circle-dollar-sign', eq ? 'Equity ' + m$(eq) : 'Value ' + m$(mv), 'How much room there is between what is owed and what it is worth.', 'gr']);
+  const nt = (l.notes || {}).mot; if (nt) said.unshift(['What the seller told you', nt]);
+  return {said, out};
+}
+{ const _ol86 = openLead; openLead = function (id, tab) {
+  const want = tab || (LL.sel === id ? LTAB : null);
+  if (want !== 'why') { const r = _ol86(id, tab); try { why86Tab(id, false); } catch (e) {} return r; }
+  const r = _ol86(id, 'prop'); LTAB = 'why'; try { ND.ltab = 'why'; } catch (e) {} try { why86Tab(id, true); } catch (e) { console.error('why tab', e); } return r; }; }
+function why86Tab(id, on) {
+  const l = LL.byId.get(id); if (!l) return; const tabs = document.querySelector('.v9lead .tabs, .lview .tabs') || [...document.querySelectorAll('.tabs')].find(t => t.querySelector('[data-lt=prop]'));
+  if (!tabs || tabs.querySelector('[data-lt=why]')) { if (!tabs) return; }
+  else { const pb = tabs.querySelector('[data-lt=prop]'); const b = document.createElement('button'); b.dataset.lt = 'why'; b.textContent = 'Why selling'; pb.after(b); b.onclick = () => openLead(id, 'why'); }
+  if (!on) return;
+  tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lt === 'why'));
+  const body = document.querySelector(`.v9lb[data-leadk="${id}"]`) || document.querySelector('.v9lb'); if (!body) return;
+  const {said, out} = why86(l);
+  body.innerHTML = `<div class="v9why">${said.length ? `<div class="sec"><span class="lbl">In your words</span>${said.map(([h, v]) => `<div class="wsaid"><small>${esc(h)}</small><p>${esc(v)}</p></div>`).join('')}</div>` : ''}
+    ${out.length ? `<div class="sec"><span class="lbl">Signs from your list</span><div class="wgrid">${out.map(([ic, t, d, c]) => `<div class="wsig ${c}"><i>${I9(ic)}</i><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('')}</div></div>` : ''}
+    ${!said.length && !out.length ? `<div class="empty" style="padding:40px 16px"><b style="color:var(--fg)">No reason in this list yet</b><div style="margin-top:6px">Add a <b>Motivation</b> column to your Excel or CSV (for example: tired landlord, behind on taxes, inherited). Columns like Years Owned, Out-of-State Owner, Age and Motivation Score are read too.</div><button class="btn" style="margin-top:14px" id="w86-guide">How to set up the file</button></div>` : `<div class="kp-hint" style="text-align:left">Built from the columns in your list. Add a <b>Motivation</b> column to your file to write the reason yourself.</div>`}</div>`;
+  const g = body.querySelector('#w86-guide'); if (g) g.onclick = () => importGuide();
+}
+importGuide = function () { if (deny('imp')) return;
+  const H = ['Owner Name', 'Property Address', 'Property City', 'Property State', 'Property Zip', 'Phone 1', 'Phone 2', 'Motivation'];
+  const E = ['JOHN SMITH', '14944 Forrer St', 'Detroit', 'MI', '48227', '(313) 555-0142', '(313) 555-0187', 'Tired landlord, behind on taxes'];
+  openSheet(`<div class="grab"></div><div class="sh"><button class="x" data-close>Cancel</button><b>Import leads</b><span style="width:52px"></span></div><div class="dsc">
+    <div class="glabel">How your file should look</div>
+    <div class="igtbl"><table><tr>${H.map(h => `<th>${h}</th>`).join('')}</tr><tr>${E.map(v => `<td>${v || '<i>empty</i>'}</td>`).join('')}</tr></table></div>
+    <div class="group igrules">
+      <div class="li"><span><b>1.</b> Row 1 holds the column names. Every row after it is one property.</span></div>
+      <div class="li"><span><b>2.</b> Owner name in one column, or two columns: <b>First Name</b> and <b>Last Name</b>.</span></div>
+      <div class="li"><span><b>3.</b> The <b>property</b> address in 4 columns: street, city, state, ZIP. The street has the house number, name and type: <b>14944 Forrer St</b>, not 14944 Forrer.</span></div>
+      <div class="li"><span><b>4.</b> Columns that start with <b>Mailing</b> are the owner's mailing address and are never used as the property.</span></div>
+      <div class="li"><span><b>5.</b> One phone number per column: Phone 1, Phone 2, Phone 3… as many as you have. Columns like Phone Type, DNC or Carrier are not read as numbers.</span></div>
+      <div class="li"><span><b>6.</b> <b>Motivation</b> (optional): why this owner may want to sell, in your words: tired landlord, behind on taxes, inherited, vacant, divorce… It shows on the lead's <b>Why selling</b> tab. These columns are read there too: <b>Motivation Score</b>, <b>Years Owned</b> or <b>Owned Since</b>, <b>Out-of-State Owner</b>, <b>Age</b>, <b>Co-Owner</b>, <b>Tax Delinquent</b>, <b>Vacant</b>, <b>Probate</b>, <b>Foreclosure</b>, <b>Equity</b>.</span></div>
+      <div class="li"><span><b>7.</b> Optional: <b>Zillow Link</b> and <b>Email</b>. Any other column (value, beds, year built…) is kept as a property detail.</span></div>
+      <div class="li"><span><b>8.</b> Save it as <b>CSV</b> or <b>Excel (.xlsx)</b>. No merged cells, no title rows above the column names.</span></div>
+    </div>
+    <div class="kp-hint" style="text-align:left;margin:8px 4px 0">After you pick the file you see which column went where, and you can change any of them before importing.</div>
+    <div class="row2" style="margin-top:14px"><button class="btn" id="ig-sample">${lu('download')}Sample file</button><button class="btn pri" id="ig-pick">${lu('upload')}Choose file</button></div></div>`, true);
+  $('#ig-sample').onclick = () => { const q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    const H2 = [...H, 'Years Owned', 'Out-of-State Owner', 'Motivation Score (1-6)'];
+    saveFile(new Blob(['﻿' + [H2, [...E, '22', 'Yes', '5'], ['MARY JOHNSON', '8293 Mack Ave', 'Detroit', 'MI', '48213', '(313) 555-0110', '', 'Inherited, lives in Ohio', '3', 'Yes', '6']].map(r => r.map(q).join(',')).join('\r\n')], {type:'text/csv'}), 'QS Deals lead list sample.csv', 'text/csv', 'Sample saved to Downloads'); };
+  $('#ig-pick').onclick = () => pickFile(SHEET_ACCEPT, f => { closeSheet(); importLeadsFile(f); });
+};
+
+/* ================= 8.6 Call mode: say why nobody is up, and let you call anyway ================= */
+{ const _ok86 = okToCall; okToCall = function (l) { if (DIAL.on && DIAL.anyHour) return true; return _ok86(l); }; }
+{ const _dd86 = dialDone; dialDone = function () {
+  const skipped = DIAL.tzs || 0, n = DIAL.done, single = DIAL.single, ids = (DIAL.ids || []).slice();
+  if (!single && !n && skipped) { DIAL.tzs = 0; dialStop(); let ex = '';
+    try { const l = ids.map(id => LL.byId.get(id)).find(x => x && leadTz(x)); const t = l && tzNow(leadTz(l)); if (t) ex = ` It is ${new Date(2000, 0, 1, t.h, t.m).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})} for ${esc(l.st ? String(l.st).toUpperCase() : 'them')} now.`; } catch (e) {}
+    const [f, to] = callHours(), fm = x => new Date('2000-01-01T' + x).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'});
+    openSheet(`<div class="cdlg"><div class="cdi">${lu('clock')}</div><b>Outside calling hours</b><p>${skipped.toLocaleString('en-US')} ${skipped === 1 ? 'lead is' : 'leads are'} ready, but it is outside ${fm(f)}–${fm(to)} in their time zone.${ex} Calling now can break calling-hour laws.</p>
+      <button class="btn pri" data-close style="width:100%;margin-bottom:8px">OK, call later</button><button class="btn" id="cm86-any" style="width:100%">Call anyway</button></div>`);
+    $('#sheet').classList.add('dlg');
+    $('#cm86-any').onclick = () => { closeSheet(); setTimeout(() => { DIAL.anyHour = true; startDial(ids); }, 250); };
+    return; }
+  if (!single && !n && !ids.length) { dialStop(); return toast('No leads with a callable number in this view'); }
+  return _dd86(); }; }
+{ const _ds86 = dialStop; dialStop = function (...a) { const r = _ds86(...a); DIAL.anyHour = false; return r; }; }
+
+/* ================= 8.6 QBlast: the sample-data note in yellow, above everything ================= */
+{ const _qr86 = qbRender; qbRender = function (...a) { const r = _qr86(...a); try {
+  const s = $('#s-qblast'), d = s && s.querySelector('#qb-body .qbdemo'), hd = s && s.querySelector(':scope>header.top');
+  const old = s && s.querySelector('header.top .qbnote86'); if (old && (d || !qbDemo())) old.remove();
+  if (d && hd) { d.classList.add('qbnote86'); hd.append(d); }
+} catch (e) {} return r; }; }
+
+/* ================= 8.6 Website: a website, not the Windows app ================= */
+if (window.QS_WEB) {
+  document.documentElement.classList.add('qs-site');
+  const clean = () => { try {
+    const u = document.getElementById('s-upd'); if (u) { const g = u.closest('.group'), lab = g && g.previousElementSibling; u.remove(); if (g && !g.children.length) { g.remove(); if (lab && lab.classList.contains('glabel')) lab.remove(); } }
+    ['#tb-web', '#updbar'].forEach(s => { const e = document.querySelector(s); if (e) e.remove(); });
+  } catch (e) {} };
+  { const _os86 = openSheet; openSheet = function (...a) { const r = _os86(...a); setTimeout(clean, 0); return r; }; }
+  setTimeout(clean, 500); setInterval(clean, 4000);
+}
 
 /* deals board on every screen size, + Add under New (mockup) */
 dealsBoard = function () {
