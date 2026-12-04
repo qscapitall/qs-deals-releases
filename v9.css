@@ -796,3 +796,11 @@ html.nd #lead-pane .dial .dbo{border-radius:20px!important;border:1px solid var(
 .v9pov.load .v9pcard.ld{position:static!important;transform:none!important;width:360px;max-width:calc(100% - 32px);padding:20px 22px}
 .v9pov.load .ring,.v9pov.load .dot{display:none!important}
 .v9pcard .bar i{animation-duration:2s!important}
+/* 8.6i call mode: list, call panel and outcomes line up, same 12px gaps, nothing cut at the edges */
+@media (min-width:1100px){
+ html.nd body #s-leads.calling{padding-top:0!important}
+ html.nd body #s-leads.calling #lead-pane.calling{padding:12px 12px 32px 12px!important}
+ html.nd body #s-leads.calling .lmain{margin:12px 0 12px 12px!important}
+ html.nd body #s-leads.calling .lwrap{overflow:visible}
+ html.nd body #lead-pane .dial.dB{column-gap:12px!important;gap:0 12px!important}
+}
