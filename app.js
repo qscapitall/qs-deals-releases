@@ -6814,6 +6814,7 @@ async function cxCity(cfg) {
     try { await cxCity(cfg); PB86.show = true; pb86Ov(null); PUB.sort = PUB.sort === 'near' ? 'act' : PUB.sort; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `<b>${CXS.list.length}</b> investors in ${esc(nm)} · busiest first · type an address to search one area`; }
     catch (e) { PB86.show = true; pb86Ov(null); CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not read <b>${esc(cfg.src)}</b> for the whole city. Type an address instead, or turn on your US VPN and try again.`; }
     return; }
+  if (CXS.key.startsWith('city|')) { CXS.key = ''; CXS.list = []; }
   return _pgx(); }; }
 { const _rx = renderPubList; renderPubList = function (fit) { _rx(fit); try { const t = PUB.target, cfg = t && cxOf(t.lat, t.lng), f = $('#pub-found'); if (cfg && CXS.busy && f) { f.innerHTML = `Reading <b>${esc(cfg.src)}</b> within ${PUB.radius} mi of your address…`; const l = $('#pub-list'); if (l && !l.querySelector('.pubcard')) l.innerHTML = `<div class="empty"><b>Loading ${esc(cfg.city.split(',')[0])} buyers…</b>Free county records, about 10-20 seconds.</div>`; } } catch (e) {} }; }
 window.PUBCX = {CX, CXS, cxLoad};
