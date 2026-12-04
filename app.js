@@ -6650,7 +6650,7 @@ function pb86Prof(b) {
   const src = sh.querySelector('.kp-hint:last-child'); if (src && b.live) src.innerHTML = `Source: ${esc(b.how)}. Names come from deeds and tax records; phones only from skip trace. Refreshed ${DETLIVE.at ? esc(fd(new Date(DETLIVE.at).toISOString())) : 'daily'}.`;
 }
 function pb86SkHtml(sk) { const v = (sk.phones || []).filter(p => p.v), m = (sk.phones || []).filter(p => !p.v);
-  const row = (p, ok) => `<div class="li"><span class="mt"><b>${esc(fmtPh(p.d))}</b><small>${ok ? '<span style="color:var(--green,#3ddc97)">Verified · matched by address</span>' : '<span style="color:var(--orange,#ffb547)">Possible match · check before calling</span>'}${p.lt ? ' · ' + esc(p.lt) : ''}</small></span><span class="acts"><a class="ab g" href="tel:${dig(p.d)}">${ICON.phone}</a><button class="ab b" data-cp="${esc(fmtPh(p.d))}">${lu('copy')}</button></span></div>`;
+  const row = (p, ok) => `<div class="li"><span class="mt"><b>${esc(fmtPh(p.d))}</b><small>${p.n ? esc(p.n) + ' · ' : ''}${ok ? '<span style="color:var(--green,#3ddc97)">Verified · matched by address</span>' : '<span style="color:var(--orange,#ffb547)">Possible match · check before calling</span>'}${p.lt ? ' · ' + esc(p.lt) : ''}</small></span><span class="acts"><a class="ab g" href="tel:${dig(p.d)}">${ICON.phone}</a><button class="ab b" data-cp="${esc(fmtPh(p.d))}">${lu('copy')}</button></span></div>`;
   return `<div class="glabel">Skip trace · ${esc(sk.name || '')}${sk.age ? ', ' + esc(String(sk.age)) : ''}</div><div class="group">${v.map(p => row(p, 1)).join('')}${m.map(p => row(p, 0)).join('')}${!(sk.phones || []).length ? '<div class="li"><span class="mt"><b>No phone found</b></span></div>' : ''}
     ${sk.addr ? `<div class="li"><span class="mt"><b>${esc(sk.addr)}</b><small>Current address on file</small></span></div>` : ''}</div>
     <div class="kp-hint" style="text-align:left">${esc(sk.conf || '')} · Source: CyberBackgroundChecks (people search) · ${esc(fd(sk.at))}</div>`; }
@@ -6661,12 +6661,12 @@ async function pb86Skip(b) {
   const m = String(b.mail || '').split(',').map(x => x.trim()), lp = b.props[0] || {};
   if (btn) { btn.disabled = true; btn.innerHTML = lu('loader') + 'Searching…'; }
   try {
-    const r = await skipCore({owner:who, street:(b.ref && b.ref.street) || m[0] || '', city:m[1] || '', st:(b.state || stOf(b.mail) || 'MI'), pa:String(lp.a || '').split(',')[0], pc:'Detroit', ps:'MI'});
+    const r = await skipCore({any:true, owner:who, street:(b.ref && b.ref.street) || m[0] || '', city:m[1] || '', st:(b.state || stOf(b.mail) || 'MI'), pa:String(lp.a || '').split(',')[0], pc:'Detroit', ps:'MI'});
     if (r.s === 'vpn' || r.s === 'pcvpn') { if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left;color:var(--orange,#ffb547)">${SKVPN}</div>`; toast(SKVPN); return; }
     if (r.s === 'down' || r.s === 'notab') { const t = 'Could not reach CyberBackgroundChecks. Press Skip trace again.'; if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left;color:var(--orange,#ffb547)">${t}</div>`; toast(t); return; }
     if (r.s === 'check' || r.s === 'blocked') { toast('Stopped: the site check was not completed'); return; }
     if (r.s !== 'ok') { if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left">${r.s === 'company' ? 'Skip trace finds people, not companies.' : 'No confident match for ' + esc(who) + '.'}</div>`; return; }
-    const ok = /^High/.test(r.conf || ''), sk = {at:new Date().toISOString().slice(0, 10), conf:r.conf, name:r.name, age:r.age, addr:r.addr, phones:(r.phones || []).map(p => ({d:p.d, lt:p.lt || '', v:ok}))};
+    const ok = /^High/.test(r.conf || ''), sk = {at:new Date().toISOString().slice(0, 10), conf:r.conf, name:r.name, age:r.age, addr:r.addr, phones:(r.phones || []).map(p => ({d:p.d, lt:p.lt || '', v:ok, n:p.n || ''}))};
     const x = csRec(b, true); x.skip = sk; x.phones = [...new Set([...(x.phones || []), ...sk.phones.map(p => p.d)])]; x.phone = x.phone || x.phones[0] || ''; OVC = null; saveBuyers();
     toast(`Found ${sk.phones.length} number${sk.phones.length === 1 ? '' : 's'} · ${ok ? 'verified' : 'possible match'}`); openPub(b.id);
   } catch (e) { toast('Skip trace failed: ' + e.message); } finally { if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = lu('user-search') + 'Skip trace'; } }
@@ -7660,11 +7660,19 @@ async function skipCoreLocal(p) {
   for (const n of names) { const a = cbPeople(n.first, n.last, mail.st, mail.city), b = cbPeople(n.first, n.last, prop.st, prop.city);
     if (a && !plan.some(x => x[0] === a)) plan.push([a, 'nm', n]); if (b && !plan.some(x => x[0] === b)) plan.push([b, 'nm', n]); }
   if (!plan.length) return {s: 'nodata'};
-  let res = null;
+  let res = null; const seen = [];
   for (const [path, kind, n] of plan) { const c = await cbFetch(path); if (stop(c)) return stop(c);
-    let m = kind === 'at' ? cbAtAddr(c, nm.first, nm.last) : cbMatch(c, n.first, n.last, mk, pk); if (kind === 'at' && !m.best && nm.alt) m = cbAtAddr(c, nm.alt.first, nm.alt.last);
+    seen.push(...c); let m = kind === 'at' ? cbAtAddr(c, nm.first, nm.last) : cbMatch(c, n.first, n.last, mk, pk); if (kind === 'at' && !m.best && nm.alt) m = cbAtAddr(c, nm.alt.first, nm.alt.last);
     if (!res || m.score > res.score) res = m; if (res.score >= 2) break; }
-  const b = res && res.best; if (!b) return {s: 'none'};
+  const b = res && res.best;
+  if (!b && p.any) { // buyer profile: no confident match, so show the closest people anyway (marked possible)
+    const L = nm.last, F = nm.first, uniq = seen.filter((x, i, a) => a.findIndex(y => y.name === x.name && y.cur === x.cur) === i && x.phones.length);
+    let pool = uniq.filter(x => x.name.toUpperCase().includes(L) && (!F || x.name.toUpperCase().includes(F)));
+    if (!pool.length) pool = uniq.filter(x => x.name.toUpperCase().includes(L)); if (!pool.length) pool = uniq;
+    pool = pool.slice(0, 4); if (!pool.length) return {s: 'none'};
+    return {s: 'ok', phones: pool.flatMap(x => cbPh(x).map(q => ({...q, n: x.name}))).filter((x, i, a) => a.findIndex(y => y.d === x.d) === i), name: pool.length === 1 ? pool[0].name : '', age: pool.length === 1 ? pool[0].age : '', addr: pool.length === 1 ? pool[0].cur : '', conf: 'Possible · closest people found, not confirmed', people: pool};
+  }
+  if (!b) return {s: 'none'};
   return {s: 'ok', phones: cbPh(b), name: b.name, age: b.age, addr: b.cur, conf: res.label, people: [b]};
 }
 async function skipLead(l, after, quiet) {
