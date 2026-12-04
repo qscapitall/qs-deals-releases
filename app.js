@@ -6374,6 +6374,7 @@ window.PUBX = {cities: () => cities(), zone: () => PB86.zone};
 const PB86 = {show: false, load: 0, tm: []};
 try { S.ui.pubT = null; } catch (e) {}
 function pb86Wheel() { const m = PUB.map; if (!m || m._qs86) return; m._qs86 = 1; m.scrollWheelZoom.disable();
+  m.off('click'); m.on('click', e => { if (PUB.draw) return drawAdd(e.latlng); if (PUB.target || PB86.show || PB86.load) return; setTarget(e.latlng.lat, e.latlng.lng, 'Dropped pin', true); });
   m.getContainer().addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); e.deltaY < 0 ? m.zoomIn() : m.zoomOut(); }, {passive:false}); }
 /* 8.6f map look: Dark, Light or Satellite */
 const SAT86 = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', LBL86 = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
