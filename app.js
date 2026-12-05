@@ -5742,6 +5742,11 @@ function ranked() {
   out.sort((a, c) => S2 === 'near' && a.d != null ? a.d - c.d : S2 === 'big' ? (c.b.n || 0) - (a.b.n || 0) || (c.b.avg || 0) * (c.b.n || 0) - (a.b.avg || 0) * (a.b.n || 0) : S2 === 'act' ? act(c) - act(a) || (c.b.n || 0) - (a.b.n || 0) : S2 === 'new' ? last(c).localeCompare(last(a)) : c.match - a.match);
   return out;
 }
+const V9VF = '<span class="v9vf" title="Verified phone · matched by address"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#1d9bf0" d="M12 1.6l2.5 1.8 3.1-.2 1 2.9 2.6 1.8-.9 3 .9 3-2.6 1.8-1 2.9-3.1-.2L12 22.4l-2.5-1.8-3.1.2-1-2.9-2.6-1.8.9-3-.9-3 2.6-1.8 1-2.9 3.1.2z"/><path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+function agoTxt(t) { const ms = typeof t === 'number' ? t : Date.parse(String(t).length === 10 ? t + 'T12:00:00' : t); if (!ms) return ''; const m = Math.round((Date.now() - ms) / 60000);
+  if (String(t).length === 10) { const d = Math.round((Date.now() - ms) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 7 ? d + ' days ago' : 'on ' + fd(t); }
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h === 1 ? '1 hour ago' : h + ' hours ago'; const d = Math.floor(h / 24); if (d === 1) return 'yesterday'; if (d < 7) return d + ' days ago';
+  return 'on ' + fd(new Date(ms).toISOString().slice(0, 10)); }
 function pubCard(r) {
   const b = r.b, lp = b.props[0], l = linked(b.id);
   return `<button class="ncard pubcard" data-pb="${esc(b.id)}"><div class="nrow"><span class="pubsc ${b.up ? 'up' : b.tier === 2 ? 't2' : ''}">${r.match}</span><span class="mt"><b>${esc(b.name || b.llc || 'Buyer')}</b><small>${esc(b.llc && b.name ? b.llc : b.city)}</small></span>${r.d != null ? `<span class="pubd">${r.d.toFixed(1)} mi</span>` : ''}</div>
@@ -6628,8 +6633,9 @@ const CATN = {rent:['Rental', 'g'], flip:['Fix & flip', 'a'], sec8:['Section 8',
   const ini = (w => (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase())(String(b.name || b.llc || '?').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(x => !/^(LLC|INC|THE|AND|OF)$/i.test(x)));
   h = h.replace(/(<span class="pubsc[^"]*">)[^<]*(<\/span>)/, `$1${esc(ini)}$2`);
   const rec = csRec(b, false); if (rec && rec.bb) h = h.replace(/<div class="chips">/, `<div class="chips"><span class="pill g" title="${esc(rec.bb.slice(0, 200))}">${lu('check')} Buy box</span>`);
-  const seen = rec && rec.skip && rec.skip.at ? 'Skip traced ' + fd(rec.skip.at) : rec && rec.seen ? 'Opened ' + fd(rec.seen) : '';
-  if (seen) { const k = h.lastIndexOf('</button>'); h = h.slice(0, k) + `<div class="v9seen">${lu(rec.skip && rec.skip.at ? 'user-search' : 'eye')}${esc(seen)}</div>` + h.slice(k); }
+  if (rec && rec.skip && (rec.skip.phones || []).some(p => p.v)) h = h.replace(/(<span class="mt"><b>)([^<]*)(<\/b>)/, `$1$2${V9VF}$3`); // 8.6ak: verified phone badge
+  const ck = rec && (rec.seenAt || rec.seen), seen = [ck ? 'Checked ' + agoTxt(ck) : '', rec && rec.skip && rec.skip.at ? 'Skip traced ' + fd(rec.skip.at).replace(/, \d{4}$/, '') : ''].filter(Boolean).join(' · ');
+  if (seen) { const k = h.lastIndexOf('</button>'); h = h.slice(0, k) + `<div class="v9seen">${lu(ck ? 'eye' : 'user-search')}${esc(seen)}</div>` + h.slice(k); }
   h = h.replace('<button class="ncard pubcard"', `<button class="ncard pubcard${on ? ' v9sel-on' : ''}"`).replace('<div class="nrow">', `<div class="nrow"><span class="v9sel" data-sel="${esc(b.id)}" role="checkbox" aria-checked="${on}" title="Select for export">${on ? lu('check') : ''}</span>`);
 } catch (e) {} return h; }; }
 window.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-sel]'); if (!t) return; e.preventDefault(); e.stopPropagation();
@@ -6654,7 +6660,8 @@ function pb86Csv() { if (deny('exp')) return;
 /* profile: categories, sources, favorite, notes, purchase history, skip trace */
 const SKVPN = 'Please connect to a VPN before using skip tracing.';
 function pb86Prof(b) {
-  const sh = $('#sheet .pubprof'); if (!sh) return; { const today = new Date().toISOString().slice(0, 10), x0 = csRec(b, false); if (!x0 || x0.seen !== today) setTimeout(() => { const x = csRec(b, true); if (x) { x.seen = today; saveBuyers(); } }, 400); }
+  const sh = $('#sheet .pubprof'); if (!sh) return; { const x0 = csRec(b, false), prev = x0 && (x0.seenAt || x0.seen); if (prev) { const hd = sh.querySelector('.v9ck'); if (!hd) sh.insertAdjacentHTML('afterbegin', `<div class="v9ck">${lu('eye')}Last checked ${esc(agoTxt(prev))}</div>`); }
+    setTimeout(() => { const x = csRec(b, true); if (x) { x.seenAt = Date.now(); x.seen = new Date().toISOString().slice(0, 10); saveBuyers(); } }, 400); }
   const r = csRec(b, false) || {}, c = catsOf(b), sk = r.skip;
   const hd = sh.querySelector('.pubhd'); if (!hd) return;
   const chips = (c.includes('rent') && c.includes('flip') ? ['mixed'] : c).map(k => `<span class="pill ${CATN[k][1]}">${CATN[k][0]}</span>`).join('') || '<span class="pill mu">Unclassified</span>';
