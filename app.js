@@ -6718,6 +6718,35 @@ async function pb86Skip(b) {
 }
 { const _op86 = openPub; openPub = function (id) { const r = _op86(id); try { const b = pubList().find(x => x.id === id); if (b) pb86Prof(b); } catch (e) { console.error('profile 8.6', e); } return r; }; window.openPub = openPub; }
 
+/* 8.6ap: Show and Sort take more than one choice (tick boxes) */
+PUB.cats = PUB.cats || new Set(); PUB.sorts = PUB.sorts || [];
+const MS_SHOW = [['rent', 'Rental investors'], ['flip', 'Fix & flip investors'], ['mixed', 'Mixed (rental + flip)'], ['uncl', 'Unclassified'], ['fav', 'Favorites'], ['bb', 'Has buy box']];
+const MS_SORT = [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['rent', 'Most rentals'], ['flip', 'Most flips'], ['vol', 'Highest volume'], ['near', 'Nearest'], ['vf', 'Verified phone only']];
+function msSum(opts, on, none) { const L = opts.filter(([v]) => on.includes(v)).map(([, t]) => t); return !L.length ? none : L.length === 1 ? L[0] : L[0] + ' +' + (L.length - 1); }
+function msMount(id, lab, opts, get, set, none) {
+  const old = $('#' + id); if (!old) return; const host = old.closest('.v9psel'); if (!host || host.classList.contains('v9ms')) return;
+  host.classList.add('v9ms'); host.innerHTML = `<span>${lab}</span><button type="button" class="v9msb"><b></b></button>${lu('chevron-down')}<div class="v9msp" hidden></div>`;
+  const b = host.querySelector('.v9msb'), p = host.querySelector('.v9msp');
+  const paint = () => { const on = get(); b.querySelector('b').textContent = msSum(opts, on, none);
+    p.innerHTML = opts.map(([v, t]) => `<label class="v9msr"><input type="checkbox" value="${v}" ${on.includes(v) ? 'checked' : ''}><i>${on.includes(v) ? lu('check') : ''}</i><span>${t}</span>${on.length > 1 && on.includes(v) && id === 'v9p-sort' ? `<small>${on.indexOf(v) + 1}</small>` : ''}</label>`).join('') + `<button type="button" class="v9msc">Clear</button>`; };
+  b.onclick = e => { e.stopPropagation(); document.querySelectorAll('.v9msp').forEach(x => { if (x !== p) x.hidden = true; }); p.hidden = !p.hidden; paint(); };
+  p.onclick = e => { e.stopPropagation(); if (e.target.closest('.v9msc')) { set([]); paint(); renderPubList(); return; } const r = e.target.closest('.v9msr'); if (!r) return; e.preventDefault();
+    const v = r.querySelector('input').value, on = get().slice(), i = on.indexOf(v); if (i >= 0) on.splice(i, 1); else on.push(v); set(on); paint(); renderPubList(); };
+  paint(); }
+document.addEventListener('click', () => document.querySelectorAll('.v9msp').forEach(x => x.hidden = true));
+{ const _pb = pb86Bar; pb86Bar = function () { _pb(); try {
+  msMount('v9p-fil', 'Show', MS_SHOW, () => [...PUB.cats], v => { PUB.cats = new Set(v); PUB.cat = ''; PUB.fil = ''; }, 'All investors');
+  msMount('v9p-sort', 'Sort', MS_SORT, () => PUB.sorts.slice(), v => { PUB.sorts = v; PUB.sort2 = ''; PUB.sort = 'match'; }, 'Best match'); } catch (e) {} }; }
+{ const _ps = pb86Sync; pb86Sync = function () { try { _ps(); } catch (e) {} document.querySelectorAll('.v9ms .v9msb b').forEach((x, i) => { const sh = x.closest('.v9ms').querySelector('span').textContent === 'Show'; x.textContent = sh ? msSum(MS_SHOW, [...PUB.cats], 'All investors') : msSum(MS_SORT, PUB.sorts, 'Best match'); }); }; }
+{ const _rkm = ranked; ranked = function () { const out0 = _rkm(); const C = PUB.cats, S2 = PUB.sorts; if (!C.size && !S2.length) return out0;
+  const types = ['rent', 'flip', 'mixed', 'uncl'].filter(t => C.has(t));
+  let out = out0.filter(r => { const b = r.b, c = catsOf(b), rec = csRec(b, false);
+    if (types.length && !types.some(t => t === 'rent' ? c.includes('rent') : t === 'flip' ? c.includes('flip') : t === 'mixed' ? c.includes('rent') && c.includes('flip') : !c.some(x => x === 'rent' || x === 'flip' || x === 'sec8'))) return false;
+    if (C.has('fav') && !favOf(b)) return false; if (C.has('bb') && !(rec && rec.bb)) return false;
+    if (S2.includes('vf') && !(rec && rec.skip && (rec.skip.phones || []).some(p => p.v))) return false; return true; });
+  const key = {match:r => r.match, act:r => (r.b.n12 || 0) * 1000 + (r.b.n || 0), new:r => { const l = lastOf(r.b); return l ? Date.parse(l) || 0 : 0; }, rent:r => r.b.rentals || 0, flip:r => Math.max(r.b.flips || 0, r.b.flips5 || 0), vol:r => r.b.vol || 0, near:r => r.d == null ? -1e9 : -r.d};
+  const ks = S2.filter(k => key[k]); if (ks.length) out.sort((a, c) => { for (const k of ks) { const d = key[k](c) - key[k](a); if (d) return d; } return c.match - a.match; });
+  return out; }; }
 /* 8.6t: buyers from free county records outside Detroit (loaded live in the browser around your search) */
 const CX = [
   {k:'harris', city:'Houston, TX', st:'TX', names:['houston', 'pasadena', 'baytown', 'katy', 'humble', 'spring', 'cypress', 'tomball', 'bellaire', 'harris county'], c:[29.76, -95.37], bb:[29.49, -95.97, 30.17, -94.9], url:'https://www.gis.hctx.net/arcgis/rest/services/HCAD/Parcels/MapServer/0', max:1000, oid:'OBJECTID',
