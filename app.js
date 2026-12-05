@@ -6154,7 +6154,7 @@ function initPub() {
   const tools = sc.querySelector('.top'); const back = document.createElement('button'); back.id = 'bm-back'; back.className = 'bmback'; back.hidden = true; back.innerHTML = lu('chevron-left') + '<span>Buyers</span>'; tools.insertBefore(back, tools.firstChild);
   const hub = document.createElement('div'); hub.id = 'bhub'; hub.className = 'bhub'; sc.insertBefore(hub, sc.querySelector('.seg2'));
   const pub = document.createElement('div'); pub.id = 'bpub'; pub.className = 'bpub';
-  pub.innerHTML = `<div class="pubside"><div class="pubsrch"><div class="search">${lu('search')}<input id="pub-addr" placeholder="Your deal's address" autocomplete="off" enterkeyhint="search"><button id="pub-go" class="pubgo">Go</button></div><div class="pubsug" id="pub-sug" hidden></div></div>
+  pub.innerHTML = `<div class="pubside"><div class="pubsrch"><div class="search">${lu('search')}<input id="pub-addr" name="qs-deal-search" placeholder="Your deal's address" autocomplete="qs-no-fill" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" enterkeyhint="search"><button id="pub-go" class="pubgo">Go</button></div><div class="pubsug" id="pub-sug" hidden></div></div>
     <div class="pubrow"><div class="tchips pubchips" id="pub-city"></div><button class="ib" id="pub-cities" title="Cities">${lu('settings-2')}</button></div>
     <div class="tchips pubchips" id="pub-rad"></div>
     <div class="pubmapw" id="pub-mapw"><div id="pub-map"></div><button class="pubfiles" id="pub-files">${lu('layers')}<span>Files</span></button><button class="pubachip" id="pub-achip" hidden>Area on · Clear ✕</button><div class="pubdraw" id="pub-drawbar" hidden><span id="pub-dhint">Tap the map to add corners</span><button id="pub-dundo">Undo</button><button id="pub-dx">Cancel</button><button id="pub-dok" class="on">Done</button></div><div class="pubz"><button id="pub-dr" title="Draw an area" aria-label="Draw an area">${lu('pencil')}</button><button id="pub-me" title="Center" aria-label="Center on deal">${lu('locate-fixed')}</button><button id="pub-big" title="Bigger map" aria-label="Bigger map">${lu('maximize-2')}</button></div></div>
@@ -6256,7 +6256,7 @@ function localSug(q) {
 function showSug(r) {
   const box = $('#pub-sug'); box.innerHTML = r.map((x, i) => `<button data-sg="${i}">${lu(x.own === 'home' ? 'home' : x.own === 'lead' ? 'contact-round' : x.own === 'city' ? 'globe' : 'map-pin')}<span>${esc(x.label)}</span>${x.own ? `<small>${x.own === 'home' ? 'Buyer home' : x.own === 'city' ? 'City · buyers' : 'Lead'}</small>` : ''}</button>`).join('');
   box.hidden = !r.length;
-  box.querySelectorAll('[data-sg]').forEach(b => b.onpointerdown = b.onclick = async e => { e.preventDefault(); const x = r[+b.dataset.sg]; $('#pub-addr').value = x.own === 'city' ? x.cityQ : x.label; box.hidden = true; if (x.own === 'city') return pubGo();
+  box.querySelectorAll('[data-sg]').forEach(b => b.onpointerdown = b.onclick = async e => { e.preventDefault(); const x = r[+b.dataset.sg]; $('#pub-addr').value = x.own === 'city' ? x.cityQ : x.label; box.hidden = true; try { if (x.own !== 'city') rsAdd(x.label); } catch (e) {} if (x.own === 'city') return pubGo();
     if (x.lat != null) return setTarget(x.lat, x.lng, x.label); $('#pub-found').textContent = 'Finding the address…'; const g = await geocodeOne(x.label); if (g) setTarget(g.lat, g.lng, x.label); else $('#pub-found').textContent = 'Address not found on the map. Tap the map to drop a pin.'; });
 }
 function pubSuggest() {
@@ -6901,7 +6901,18 @@ async function cxState(st) {
   cxLoad(cfg, {lat, lng}, rad).then(() => { if (PUB.target && PUB.target.lat === lat) renderPubList(false); }).catch(e => { CXS.busy = false; CXS.key = ''; CXS.list = []; renderPubList(false); const f = $('#pub-found'); if (f) f.innerHTML = `Could not reach <b>${esc(cfg.src)}</b>. Some county sites block visitors outside the US: turn on your US VPN, then search again.`; const l = $('#pub-list'); if (l) l.innerHTML = '<div class="empty"><b>County records did not load</b>Turn on your US VPN and search again.</div>'; });
   return r; }; }
 /* typing one of these cities searches around its center */
-{ const _pgx = pubGo; pubGo = async function () {
+/* 8.6as: your most searched places, shown when the box is empty */
+const RS_KEY = () => KEY + '.rsearch';
+function rsAll() { try { return JSON.parse(localStorage.getItem(RS_KEY()) || '{}'); } catch (e) { return {}; } }
+function rsAdd(q) { q = String(q || '').trim(); if (q.length < 2) return; const m = rsAll(), k = q.toLowerCase(), o = m[k] || {q, n:0, at:0}; o.q = q; o.n++; o.at = Date.now(); m[k] = o;
+  const top = Object.entries(m).sort((a, b) => b[1].n - a[1].n || b[1].at - a[1].at).slice(0, 30); try { localStorage.setItem(RS_KEY(), JSON.stringify(Object.fromEntries(top))); } catch (e) {} }
+function rsTop() { return Object.values(rsAll()).sort((a, b) => b.n - a.n || b.at - a.at).slice(0, 6); }
+function rsShow() { const inp = $('#pub-addr'), box = $('#pub-sug'); if (!inp || !box || inp.value.trim()) return; const L = rsTop(); if (!L.length) { box.hidden = true; return; }
+  box.innerHTML = `<div class="v9rsh">Your most searched</div>` + L.map((x, i) => `<button data-rs="${i}">${lu('history')}<span>${esc(x.q)}</span><small>${x.n > 1 ? x.n + ' searches' : 'Recent'}</small></button>`).join(''); box.hidden = false;
+  box.querySelectorAll('[data-rs]').forEach(b => b.onpointerdown = b.onclick = e => { e.preventDefault(); inp.value = L[+b.dataset.rs].q; box.hidden = true; pubGo(); }); }
+document.addEventListener('focusin', e => { if (e.target && e.target.id === 'pub-addr') setTimeout(rsShow, 0); });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'pub-addr' && !e.target.value.trim()) setTimeout(rsShow, 0); });
+{ const _pgx = pubGo; pubGo = async function () { try { const iv = $('#pub-addr'); if (iv) rsAdd(iv.value); } catch (e) {}
   const inp = $('#pub-addr'), q = inp ? inp.value.trim().toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim() : '';
   const cfg = q && !/\d/.test(q) && CX.find(c => c.names.some(n => q === n || q === n + ' ' + c.st.toLowerCase()));
   if (cfg) { if (inp) inp.blur(); const sg = $('#pub-sug'); if (sg) sg.hidden = true; PUB.city = null; PUB.area = null; 
