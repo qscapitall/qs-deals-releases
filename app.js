@@ -6511,7 +6511,7 @@ function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
   const bar = document.createElement('div'); bar.className = 'v9pbar';
-  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites']]) +
+  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['c:bb', 'Has buy box']]) +
     sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
     sel('v9p-rad', 'Within', [[0.5, '0.5 mi'], [1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
@@ -6599,7 +6599,7 @@ const favOf = b => { const r = csRec(b, false); return !!(r && r.fav); };
 { const _rk86k = ranked; ranked = function () {
   let out = _rk86k(); const cat = PUB.cat, act = PUB.act, g = PUB.geoF;
   out = out.filter(r => { const b = r.b, c = catsOf(b);
-    if (b.review) return false; if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
+    if (b.review) return false; if (cat === 'bb') { const x = csRec(b, false); if (!x || !x.bb) return false; } if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
     if (cat === 'rent' && !c.includes('rent')) return false; if (cat === 'flip' && !c.includes('flip')) return false; if (cat === 'sec8' && !c.includes('sec8')) return false;
     if (cat === 'mixed' && !(c.includes('rent') && c.includes('flip'))) return false; if (cat === 'uncl' && c.some(x => x === 'rent' || x === 'flip' || x === 'sec8')) return false; if (cat === 'fav' && !favOf(b)) return false;
     if (act) { const l = lastOf(b); if (!l || (Date.now() - new Date(l)) / 864e5 > act) return false; }
@@ -6627,7 +6627,8 @@ const CATN = {rent:['Rental', 'g'], flip:['Fix & flip', 'a'], sec8:['Section 8',
   h = h.replace(/<div class="chips"><span class="pill [ag]">[^<]*<\/span>/, `<div class="chips">${tags}${extra}`);
   const ini = (w => (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase())(String(b.name || b.llc || '?').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(x => !/^(LLC|INC|THE|AND|OF)$/i.test(x)));
   h = h.replace(/(<span class="pubsc[^"]*">)[^<]*(<\/span>)/, `$1${esc(ini)}$2`);
-  const rec = csRec(b, false), seen = rec && rec.skip && rec.skip.at ? 'Skip traced ' + fd(rec.skip.at) : rec && rec.seen ? 'Opened ' + fd(rec.seen) : '';
+  const rec = csRec(b, false); if (rec && rec.bb) h = h.replace(/<div class="chips">/, `<div class="chips"><span class="pill g" title="${esc(rec.bb.slice(0, 200))}">${lu('check')} Buy box</span>`);
+  const seen = rec && rec.skip && rec.skip.at ? 'Skip traced ' + fd(rec.skip.at) : rec && rec.seen ? 'Opened ' + fd(rec.seen) : '';
   if (seen) { const k = h.lastIndexOf('</button>'); h = h.slice(0, k) + `<div class="v9seen">${lu(rec.skip && rec.skip.at ? 'user-search' : 'eye')}${esc(seen)}</div>` + h.slice(k); }
   h = h.replace('<button class="ncard pubcard"', `<button class="ncard pubcard${on ? ' v9sel-on' : ''}"`).replace('<div class="nrow">', `<div class="nrow"><span class="v9sel" data-sel="${esc(b.id)}" role="checkbox" aria-checked="${on}" title="Select for export">${on ? lu('check') : ''}</span>`);
 } catch (e) {} return h; }; }
@@ -6665,9 +6666,11 @@ function pb86Prof(b) {
     ${why.length ? `<div class="v9why2">${why.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
     <div class="row2" style="margin:10px 0 4px"><button class="btn pri" id="v9-sk">${lu('user-search')}Skip trace</button><button class="btn ${r.fav ? 'on' : ''}" id="v9-fav">${r.fav ? '★ Favorite' : '☆ Add to favorites'}</button></div>
     <div id="v9-skres">${sk ? pb86SkHtml(sk) : ''}</div>
+    <div class="glabel">Buy box${r.bbAt ? ` <small style="font-weight:500;opacity:.7">· updated ${esc(fd(r.bbAt))}</small>` : ''}</div><textarea class="inp v9bb" id="v9-bb" rows="4" style="width:100%;box-sizing:border-box;text-align:left;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--ln,rgba(255,255,255,.1));color:var(--fg);resize:vertical;margin-bottom:12px" placeholder="After the call: areas / ZIPs, max price, beds-baths, rehab level, rental or flip, how fast they close, proof of funds…">${esc(r.bb || '')}</textarea>
     <div class="glabel">My notes</div><textarea class="inp" id="v9-notes" rows="3" style="width:100%;box-sizing:border-box;text-align:left;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--ln,rgba(255,255,255,.1));color:var(--fg);resize:vertical;margin-bottom:12px" placeholder="Anything about this buyer: what they buy, how they want deals, owner name…">${esc(r.notes2 || '')}</textarea>
   </div>`);
   $('#v9-fav').onclick = () => { const x = csRec(b, true); x.fav = !x.fav; saveBuyers(); toast(x.fav ? 'Added to favorites' : 'Removed from favorites'); openPub(b.id); };
+  let bt; $('#v9-bb').oninput = e => { clearTimeout(bt); bt = setTimeout(() => { const x = csRec(b, true); x.bb = e.target.value.trim(); x.bbAt = new Date().toISOString().slice(0, 10); saveBuyers(); }, 500); };
   let nt; $('#v9-notes').oninput = e => { clearTimeout(nt); nt = setTimeout(() => { const x = csRec(b, true); x.notes2 = e.target.value; saveBuyers(); }, 500); };
   $('#v9-sk').onclick = () => pb86Skip(b);
   if (b.hist && b.hist.length) { const lab = [...sh.querySelectorAll('.glabel')].find(x => /^Purchases/.test(x.textContent)); const grp = lab && lab.nextElementSibling;
