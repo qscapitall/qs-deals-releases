@@ -5742,6 +5742,13 @@ function ranked() {
   out.sort((a, c) => S2 === 'near' && a.d != null ? a.d - c.d : S2 === 'big' ? (c.b.n || 0) - (a.b.n || 0) || (c.b.avg || 0) * (c.b.n || 0) - (a.b.avg || 0) * (a.b.n || 0) : S2 === 'act' ? act(c) - act(a) || (c.b.n || 0) - (a.b.n || 0) : S2 === 'new' ? last(c).localeCompare(last(a)) : c.match - a.match);
   return out;
 }
+/* 8.6aq: short text to send a buyer, filled from the list */
+function v9DealType(b) { const C = PUB.cats || new Set(), r = C.has('rent'), f = C.has('flip'), m = C.has('mixed');
+  if (m || (r && f)) return 'flips or rentals'; if (r) return 'rentals'; if (f) return 'fix and flips';
+  const c = catsOf(b); return c.includes('rent') && c.includes('flip') ? 'flips or rentals' : c.includes('rent') ? 'rentals' : c.includes('flip') ? 'fix and flips' : 'properties'; }
+function v9First(b) { const n = String(b.name || b.owner || '').replace(/[^A-Za-z' -]/g, ' ').trim().split(/\s+/)[0] || ''; return n ? n[0].toUpperCase() + n.slice(1).toLowerCase() : 'there'; }
+function v9TxtHtml(b, sk) { const msg = `Hey ${v9First(b)}, are you still buying ${v9DealType(b)}?`, ph = sk && ((sk.phones || []).find(p => p.v && !['x', 'd'].includes((sk.ps || {})[dig(p.d)])) || (sk.phones || [])[0]);
+  return `<div class="glabel">Text message</div><div class="v9txt"><div class="v9txtm" id="v9-txtm">${esc(msg)}</div><div class="v9txtb"><button class="btn sm" data-cp="${esc(msg)}">${lu('copy')}Copy text</button>${ph ? `<a class="btn sm pri" href="sms:+1${dig(ph.d).slice(-10)}?body=${encodeURIComponent(msg)}">${lu('send')}Text ${esc(fmtPh(ph.d))}</a>` : ''}</div></div>`; }
 const V9VF = '<span class="v9vf" title="Verified phone · matched by address"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1d9bf0" d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 function agoTxt(t) { // 8.6am: under 48 hours = the time; older = the date (Dec 5)
   const dateOnly = String(t).length === 10, ms = typeof t === 'number' ? t : Date.parse(dateOnly ? t + 'T12:00:00' : t); if (!ms) return '';
@@ -6676,6 +6683,7 @@ function pb86Prof(b) {
     ${why.length ? `<div class="v9why2">${why.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
     <div class="row2" style="margin:10px 0 4px"><button class="btn pri" id="v9-sk">${lu('user-search')}Skip trace</button><button class="btn ${r.fav ? 'on' : ''}" id="v9-fav">${r.fav ? '★ Favorite' : '☆ Add to favorites'}</button></div>
     <div id="v9-skres">${sk ? pb86SkHtml(sk) : ''}</div>
+    ${v9TxtHtml(b, sk)}
     <div class="glabel">Buy box${r.bbAt ? ` <small style="font-weight:500;opacity:.7">· updated ${esc(fd(r.bbAt))}</small>` : ''}</div><textarea class="inp v9bb" id="v9-bb" rows="4" style="width:100%;box-sizing:border-box;text-align:left;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--ln,rgba(255,255,255,.1));color:var(--fg);resize:vertical;margin-bottom:12px" placeholder="After the call: areas / ZIPs, max price, beds-baths, rehab level, rental or flip, how fast they close, proof of funds…">${esc(r.bb || '')}</textarea>
     <div class="glabel">My notes</div><textarea class="inp" id="v9-notes" rows="3" style="width:100%;box-sizing:border-box;text-align:left;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--fill);border:1px solid var(--ln,rgba(255,255,255,.1));color:var(--fg);resize:vertical;margin-bottom:12px" placeholder="Anything about this buyer: what they buy, how they want deals, owner name…">${esc(r.notes2 || '')}</textarea>
   </div>`);
