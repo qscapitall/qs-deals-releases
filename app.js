@@ -1566,6 +1566,16 @@ function stopTeam() {
    licenses/{uid} {status:'trial'|'active'|'blocked', created, trialEnd?, until?}. config/app {admins:[uid], staff:[teamId]}:
    admins run the app, members of staff teams use it free. The database rules refuse team data to unlicensed accounts too. */
 const LIC = {st:null, admin:false, cfg:null, cfgMissing:false};
+/* 8.6au: free lifetime code. The code itself is never stored, only its fingerprint (config/app freeHash); the app owner can change or delete it in Payments, which ends free access for everyone who used the old one. */
+const FREE_DEF = 'QS-FREE&!!', freeNorm = x => String(x || '').trim().toUpperCase();
+async function sha256(x) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x)); return [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join(''); }
+async function freeHashActive() { const c = LIC.cfg || {}; return 'freeHash' in c ? (c.freeHash || '') : sha256(freeNorm(FREE_DEF)); }
+const freeBox = () => `<div class="gfree"><input id="fc-in" class="gfin" placeholder="Have a code? Enter it here" autocomplete="off" spellcheck="false"><button class="gbtn" id="fc-go">Use code</button><div id="fc-msg" class="gsub pwmsg"></div></div>`;
+function freeBind(u) { const b = $('#fc-go'), i = $('#fc-in'), m = $('#fc-msg'); if (!b || !i) return; const go = async () => { if (!i.value.trim()) { i.focus(); return; } b.disabled = true; m.textContent = '';
+    try { const h = await sha256(freeNorm(i.value)), act = await freeHashActive(); if (!act || h !== act) { m.textContent = 'That code is not valid.'; b.disabled = false; return; }
+      await fbDb.collection('users').doc(u.uid).set({freeCode:h, freeAt:TS(), email:u.email || ''}, {merge:true}); m.textContent = 'Code accepted. Opening QS Deals…'; setTimeout(() => Gate.user(u), 700); }
+    catch (e) { m.textContent = 'Could not use the code: ' + (e.message || e); b.disabled = false; } };
+  b.onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); }; }
 function licState(d) {
   const now = Date.now(), c = tsMs(d.created) || now, te = tsMs(d.trialEnd) || c + 7 * 864e5, un = tsMs(d.until);
   if (d.status === 'blocked') return {ok:false, why:'blocked'};
@@ -1581,6 +1591,7 @@ async function licGate(u) {
     if (LIC.admin) return okNow({ok:true, kind:'admin'});
     if (LIC.cfgMissing && !SAAS) return okNow({ok:true, kind:'setup'});
     const us = await fbDb.collection('users').doc(u.uid).get(), tid = us.exists && us.data().teamId;
+    { const fh = await freeHashActive(); if (fh && us.exists && us.data().freeCode === fh) return okNow({ok:true, kind:'free'}); } // free lifetime code
     if (tid && (LIC.cfg.staff || []).includes(tid)) { const m = await fbDb.collection('teams').doc(tid).collection('members').doc(u.uid).get(); if (m.exists && m.data().status === 'active') return okNow({ok:true, kind:'staff'}); }
     const ref = fbDb.collection('licenses').doc(u.uid); let l = await ref.get();
     if (payCfg()) { const st = l.exists ? licState(l.data()) : {ok:false, why:'none'}; if (st.ok) return okNow(st); payWall(u, st); return false; }
@@ -1613,8 +1624,8 @@ function payWall(u, st, msg) {
     <div class="glic"><small>Your account</small><b>${esc(u.email || '')}</b></div>
     <div id="pw-msg" class="gsub pwmsg">${esc(msg || '')}</div>
     <button class="gbtn pri" id="pw-go">${ended ? `Subscribe for ${esc(price)}/month` : 'Start free trial'}</button>
-    <button class="gbtn" id="pw-chk">I finished, check again</button><button class="gbtn" id="pw-out">Sign out</button>`);
-  $('#pw-go').onclick = () => payStart(u); $('#pw-chk').onclick = () => Gate.user(u); $('#pw-out').onclick = () => { if (Gate.payOff) { Gate.payOff(); Gate.payOff = null; } saasSignOut(); };
+    <button class="gbtn" id="pw-chk">I finished, check again</button>${freeBox()}<button class="gbtn" id="pw-out">Sign out</button>`);
+  freeBind(u); $('#pw-go').onclick = () => payStart(u); $('#pw-chk').onclick = () => Gate.user(u); $('#pw-out').onclick = () => { if (Gate.payOff) { Gate.payOff(); Gate.payOff = null; } saasSignOut(); };
   payWatch(u);
 }
 function payWatch(u) { if (Gate.payOff) Gate.payOff(); try { Gate.payOff = fbDb.collection('licenses').doc(u.uid).onSnapshot(d => { if (d.exists && licState(d.data()).ok) { if (Gate.payOff) { Gate.payOff(); Gate.payOff = null; } Gate.user(u); } }, () => {}); } catch (e) {} }
@@ -1641,8 +1652,12 @@ function openPaySet() {
     <div class="glabel">Payment server address</div><input class="in" id="ps-url" placeholder="https://qs-pay.yourname.workers.dev" value="${esc(p.url || '')}" style="width:100%">
     <div class="glabel">Price shown to customers</div><input class="in" id="ps-price" value="${esc(p.price || '$29')}" style="width:100%">
     <div id="ps-err" class="kp-hint" style="color:#dc2626;text-align:left"></div>
+    <div class="glabel" style="margin-top:14px">Free lifetime code</div><div class="kp-hint" style="text-align:left;margin:0 4px 8px">${!('freeHash' in (LIC.cfg || {})) ? 'On: QS-FREE&amp;!! (the starting code).' : (LIC.cfg.freeHash ? 'On: your own code is set.' : 'Off: no code works now.')} Anyone who enters the code on the sign-up screen uses QS Deals free. Delete or change it and their free access ends.</div>
+    <input class="in" id="ps-fc" placeholder="New code" style="width:100%" autocomplete="off"><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ps-fcs" style="flex:1">Save code</button><button class="btn danger" id="ps-fcd" style="flex:1">Delete code</button></div>
     <button class="btn pri" id="ps-on" style="width:100%;margin-top:10px">${p.on ? 'Save' : 'Test and turn on'}</button>${p.on ? `<button class="btn danger" id="ps-off" style="width:100%;margin-top:8px">Turn off</button>` : ''}</div>`, true);
   $('#ps-back').onclick = () => openLicenses();
+  $('#ps-fcs').onclick = async () => { const v = $('#ps-fc').value; if (!v.trim()) { toast('Type the new code first'); return; } try { const h = await sha256(freeNorm(v)); await fbDb.collection('config').doc('app').set({freeHash:h}, {merge:true}); LIC.cfg = {...LIC.cfg, freeHash:h}; toast('Free code saved'); openPaySet(); } catch (e) { toast('Could not save: ' + (e.message || e)); } };
+  $('#ps-fcd').onclick = async () => { if (!confirm('Delete the free code? Everyone who used it loses free access.')) return; try { await fbDb.collection('config').doc('app').set({freeHash:''}, {merge:true}); LIC.cfg = {...LIC.cfg, freeHash:''}; toast('Free code deleted'); openPaySet(); } catch (e) { toast('Could not save: ' + (e.message || e)); } };
   $('#ps-on').onclick = async () => { const url = $('#ps-url').value.trim().replace(/\/$/, ''), price = $('#ps-price').value.trim() || '$29', er = $('#ps-err'); er.textContent = '';
     if (!/^https:\/\/[^/]+$/.test(url)) { er.textContent = 'Paste the address of your payment server (starts with https://).'; return; }
     try { const j = await (await fetch(url + '/')).json(); if (!j.ready) throw new Error('The payment server is missing its keys. Add them in Cloudflare first.'); }
@@ -1656,8 +1671,8 @@ function licLocked(u, st) {
     : st.why === 'expired' ? ['Your access has ended', `Your access ended on ${when(st.until)}. Ask us to renew it.`] : ['This account is paused', 'Contact us to turn it back on.'];
   gateShow(`<h1>${t[0]}</h1><p class="gsub">${t[1]}</p><div class="glic"><small>Your account</small><b>${esc(u.email || '')}</b></div>
     <p class="gsub">Contact: <b>${esc(ct)}</b>. Your leads and deals stay saved and come back when the account is active.</p>
-    <button class="gbtn pri" id="lic-retry">I've been activated, check again</button><button class="gbtn" id="lic-out">Sign out</button>`);
-  $('#lic-retry').onclick = () => Gate.user(u); $('#lic-out').onclick = () => saasSignOut();
+    <button class="gbtn pri" id="lic-retry">I've been activated, check again</button>${freeBox()}<button class="gbtn" id="lic-out">Sign out</button>`);
+  freeBind(u); $('#lic-retry').onclick = () => Gate.user(u); $('#lic-out').onclick = () => saasSignOut();
 }
 setInterval(async () => { const u = fbAuth && fbAuth.currentUser; if (u && LIC.st && !Gate.open && navigator.onLine) { const ok = await licGate(u); if (ok && noticeGate()) gateHide(); } }, 6 * 36e5);
 /* 7.21: the app owner can post a message to every user and require a minimum version (config/app notice, minVersion) */
