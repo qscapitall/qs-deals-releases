@@ -5743,12 +5743,13 @@ function ranked() {
   return out;
 }
 const V9VF = '<span class="v9vf" title="Verified phone · matched by address"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1d9bf0" d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-function agoTxt(t) { // 8.6al: always a date and time; recent ones also say how long ago
+function agoTxt(t) { // 8.6am: under 48 hours = the time; older = the date (Dec 5)
   const dateOnly = String(t).length === 10, ms = typeof t === 'number' ? t : Date.parse(dateOnly ? t + 'T12:00:00' : t); if (!ms) return '';
-  const d = new Date(ms), ds = d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); if (dateOnly) return ds;
-  const ts = d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}), m = Math.round((Date.now() - ms) / 60000);
-  const rel = m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? (Math.floor(m / 60) === 1 ? '1 hour ago' : Math.floor(m / 60) + ' hours ago') : '';
-  return (rel ? rel + ' · ' : '') + ds + ' at ' + ts; }
+  const d = new Date(ms), day = d.toLocaleDateString('en-US', {month:'short', day:'numeric'}); if (dateOnly) return day;
+  const m = Math.round((Date.now() - ms) / 60000); if (m >= 48 * 60) return day;
+  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+  const ts = d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}), today = new Date().toDateString() === d.toDateString();
+  return (today ? 'today ' : new Date(Date.now() - 864e5).toDateString() === d.toDateString() ? 'yesterday ' : day + ' ') + ts; }
 function pubCard(r) {
   const b = r.b, lp = b.props[0], l = linked(b.id);
   return `<button class="ncard pubcard" data-pb="${esc(b.id)}"><div class="nrow"><span class="pubsc ${b.up ? 'up' : b.tier === 2 ? 't2' : ''}">${r.match}</span><span class="mt"><b>${esc(b.name || b.llc || 'Buyer')}</b><small>${esc(b.llc && b.name ? b.llc : b.city)}</small></span>${r.d != null ? `<span class="pubd">${r.d.toFixed(1)} mi</span>` : ''}</div>
