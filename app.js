@@ -6519,8 +6519,8 @@ function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
   const bar = document.createElement('div'); bar.className = 'v9pbar';
-  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['c:vf', 'Verified phone only'], ['c:bb', 'Has buy box']]) +
-    sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
+  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['c:bb', 'Has buy box']]) +
+    sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest'], ['s:vf', 'Verified phone only']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
     sel('v9p-rad', 'Within', [[0.5, '0.5 mi'], [1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
     sel('v9p-mr', 'Rentals', [['', 'Any'], [1, '1 or more'], [2, '2 or more'], [5, '5 or more'], [10, '10 or more'], [25, '25 or more'], [50, '50 or more']]) +
@@ -6607,7 +6607,7 @@ const favOf = b => { const r = csRec(b, false); return !!(r && r.fav); };
 { const _rk86k = ranked; ranked = function () {
   let out = _rk86k(); const cat = PUB.cat, act = PUB.act, g = PUB.geoF;
   out = out.filter(r => { const b = r.b, c = catsOf(b);
-    if (b.review) return false; if (cat === 'bb') { const x = csRec(b, false); if (!x || !x.bb) return false; } if (cat === 'vf') { const x = csRec(b, false); if (!x || !x.skip || !(x.skip.phones || []).some(p => p.v)) return false; } if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
+    if (b.review) return false; if (cat === 'bb') { const x = csRec(b, false); if (!x || !x.bb) return false; } if (cat === 'vf' || PUB.sort2 === 'vf') { const x = csRec(b, false); if (!x || !x.skip || !(x.skip.phones || []).some(p => p.v)) return false; } if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
     if (cat === 'rent' && !c.includes('rent')) return false; if (cat === 'flip' && !c.includes('flip')) return false; if (cat === 'sec8' && !c.includes('sec8')) return false;
     if (cat === 'mixed' && !(c.includes('rent') && c.includes('flip'))) return false; if (cat === 'uncl' && c.some(x => x === 'rent' || x === 'flip' || x === 'sec8')) return false; if (cat === 'fav' && !favOf(b)) return false;
     if (act) { const l = lastOf(b); if (!l || (Date.now() - new Date(l)) / 864e5 > act) return false; }
