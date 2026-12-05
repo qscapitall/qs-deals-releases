@@ -5742,11 +5742,13 @@ function ranked() {
   out.sort((a, c) => S2 === 'near' && a.d != null ? a.d - c.d : S2 === 'big' ? (c.b.n || 0) - (a.b.n || 0) || (c.b.avg || 0) * (c.b.n || 0) - (a.b.avg || 0) * (a.b.n || 0) : S2 === 'act' ? act(c) - act(a) || (c.b.n || 0) - (a.b.n || 0) : S2 === 'new' ? last(c).localeCompare(last(a)) : c.match - a.match);
   return out;
 }
-const V9VF = '<span class="v9vf" title="Verified phone · matched by address"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="#1d9bf0" d="M12 1.6l2.5 1.8 3.1-.2 1 2.9 2.6 1.8-.9 3 .9 3-2.6 1.8-1 2.9-3.1-.2L12 22.4l-2.5-1.8-3.1.2-1-2.9-2.6-1.8.9-3-.9-3 2.6-1.8 1-2.9 3.1.2z"/><path d="M7.8 12.3l2.8 2.8 5.6-5.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-function agoTxt(t) { const ms = typeof t === 'number' ? t : Date.parse(String(t).length === 10 ? t + 'T12:00:00' : t); if (!ms) return ''; const m = Math.round((Date.now() - ms) / 60000);
-  if (String(t).length === 10) { const d = Math.round((Date.now() - ms) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 7 ? d + ' days ago' : 'on ' + fd(t); }
-  if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h === 1 ? '1 hour ago' : h + ' hours ago'; const d = Math.floor(h / 24); if (d === 1) return 'yesterday'; if (d < 7) return d + ' days ago';
-  return 'on ' + fd(new Date(ms).toISOString().slice(0, 10)); }
+const V9VF = '<span class="v9vf" title="Verified phone · matched by address"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1d9bf0" d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m8.6 12.2 2.3 2.3 4.6-4.7" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+function agoTxt(t) { // 8.6al: always a date and time; recent ones also say how long ago
+  const dateOnly = String(t).length === 10, ms = typeof t === 'number' ? t : Date.parse(dateOnly ? t + 'T12:00:00' : t); if (!ms) return '';
+  const d = new Date(ms), ds = d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); if (dateOnly) return ds;
+  const ts = d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'}), m = Math.round((Date.now() - ms) / 60000);
+  const rel = m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? (Math.floor(m / 60) === 1 ? '1 hour ago' : Math.floor(m / 60) + ' hours ago') : '';
+  return (rel ? rel + ' · ' : '') + ds + ' at ' + ts; }
 function pubCard(r) {
   const b = r.b, lp = b.props[0], l = linked(b.id);
   return `<button class="ncard pubcard" data-pb="${esc(b.id)}"><div class="nrow"><span class="pubsc ${b.up ? 'up' : b.tier === 2 ? 't2' : ''}">${r.match}</span><span class="mt"><b>${esc(b.name || b.llc || 'Buyer')}</b><small>${esc(b.llc && b.name ? b.llc : b.city)}</small></span>${r.d != null ? `<span class="pubd">${r.d.toFixed(1)} mi</span>` : ''}</div>
