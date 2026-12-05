@@ -6519,7 +6519,7 @@ function pb86Bar() {
   const side = $('#bpub .pubside'); if (!side || side.querySelector('.v9pbar')) return;
   const sel = (id, lab, opts) => `<label class="v9psel"><span>${lab}</span><select id="${id}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>${lu('chevron-down')}</label>`;
   const bar = document.createElement('div'); bar.className = 'v9pbar';
-  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['c:bb', 'Has buy box']]) +
+  bar.innerHTML = sel('v9p-fil', 'Show', [['', 'All investors'], ['c:rent', 'Rental investors'], ['c:flip', 'Fix & flip investors'], ['c:mixed', 'Mixed (rental + flip)'], ['c:uncl', 'Unclassified'], ['c:fav', 'Favorites'], ['c:vf', 'Verified phone only'], ['c:bb', 'Has buy box']]) +
     sel('v9p-sort', 'Sort', [['match', 'Best match'], ['act', 'Most active'], ['new', 'Most recent purchase'], ['s:rent', 'Most rentals'], ['s:flip', 'Most flips'], ['s:vol', 'Highest volume'], ['near', 'Nearest']]) +
     sel('v9p-act', 'Active', [['', 'Any time'], [30, 'Last 30 days'], [90, 'Last 90 days'], [180, 'Last 180 days'], [365, 'Last 365 days']]) +
     sel('v9p-rad', 'Within', [[0.5, '0.5 mi'], [1, '1 mi'], [3, '3 mi'], [5, '5 mi'], [10, '10 mi'], [25, '25 mi']]) +
@@ -6607,7 +6607,7 @@ const favOf = b => { const r = csRec(b, false); return !!(r && r.fav); };
 { const _rk86k = ranked; ranked = function () {
   let out = _rk86k(); const cat = PUB.cat, act = PUB.act, g = PUB.geoF;
   out = out.filter(r => { const b = r.b, c = catsOf(b);
-    if (b.review) return false; if (cat === 'bb') { const x = csRec(b, false); if (!x || !x.bb) return false; } if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
+    if (b.review) return false; if (cat === 'bb') { const x = csRec(b, false); if (!x || !x.bb) return false; } if (cat === 'vf') { const x = csRec(b, false); if (!x || !x.skip || !(x.skip.phones || []).some(p => p.v)) return false; } if (PUB.minR && (b.rentals || 0) < PUB.minR) return false; if (PUB.minF && Math.max(b.flips || 0, b.flips5 || 0) < PUB.minF) return false; const sz = Math.max(b.n || 0, b.rentals || 0); if (cat === 'big' && sz < 5) return false; if (cat === 'mid' && (sz < 2 || sz > 4)) return false; if (cat === 'one' && sz > 1) return false;
     if (cat === 'rent' && !c.includes('rent')) return false; if (cat === 'flip' && !c.includes('flip')) return false; if (cat === 'sec8' && !c.includes('sec8')) return false;
     if (cat === 'mixed' && !(c.includes('rent') && c.includes('flip'))) return false; if (cat === 'uncl' && c.some(x => x === 'rent' || x === 'flip' || x === 'sec8')) return false; if (cat === 'fav' && !favOf(b)) return false;
     if (act) { const l = lastOf(b); if (!l || (Date.now() - new Date(l)) / 864e5 > act) return false; }
@@ -6683,6 +6683,8 @@ function pb86Prof(b) {
   let bt; $('#v9-bb').oninput = e => { clearTimeout(bt); bt = setTimeout(() => { const x = csRec(b, true); x.bb = e.target.value.trim(); x.bbAt = new Date().toISOString().slice(0, 10); saveBuyers(); }, 500); };
   let nt; $('#v9-notes').oninput = e => { clearTimeout(nt); nt = setTimeout(() => { const x = csRec(b, true); x.notes2 = e.target.value; saveBuyers(); }, 500); };
   $('#v9-sk').onclick = () => pb86Skip(b);
+  { const box = $('#v9-skres'); if (box) box.onclick = e => { const t = e.target.closest('[data-pmark]'); if (!t) return; e.preventDefault(); e.stopPropagation(); const x = csRec(b, true); if (!x || !x.skip) return;
+      const ps = x.skip.ps = x.skip.ps || {}, k = t.dataset.pnum, m = t.dataset.pmark; ps[k] = ps[k] === m ? undefined : m; if (!ps[k]) delete ps[k]; saveBuyers(); box.innerHTML = pb86SkHtml(x.skip); }; }
   if (b.hist && b.hist.length) { const lab = [...sh.querySelectorAll('.glabel')].find(x => /^Purchases/.test(x.textContent)); const grp = lab && lab.nextElementSibling;
     if (grp) grp.innerHTML = b.hist.slice(0, 60).map(p => `<div class="li"><span class="mt"><b>${esc(p.a)}</b><small>Bought ${esc(fd(p.d))}${p.pr ? ' · ' + usd(p.pr) : ''}${p.type ? ' · ' + esc(p.type) : ''}${p.from ? ' · from ' + esc(p.from) : ''}</small>
       <small>${p.sold ? `<b style="color:var(--orange,#ffb547)">Resold ${esc(fd(p.sold))}${p.soldPr ? ' for ' + usd(p.soldPr) : ''}</b> · held ${p.hold < 60 ? p.hold + ' days' : Math.round(p.hold / 30.4) + ' months'}` : `Still owned${p.d ? ' · held ' + Math.max(1, Math.round((Date.now() - new Date(p.d)) / 2.63e9)) + ' months so far' : ''}`}</small></span></div>`).join('')
@@ -6690,7 +6692,10 @@ function pb86Prof(b) {
   const src = sh.querySelector('.kp-hint:last-child'); if (src && b.live) src.innerHTML = `Source: ${esc(b.how)}. Names come from deeds and tax records; phones only from skip trace. Refreshed ${DETLIVE.at ? esc(fd(new Date(DETLIVE.at).toISOString())) : 'daily'}.`;
 }
 function pb86SkHtml(sk) { const v = (sk.phones || []).filter(p => p.v), m = (sk.phones || []).filter(p => !p.v);
-  const row = (p, ok) => `<div class="li"><span class="mt"><b>${esc(fmtPh(p.d))}</b><small>${p.n ? esc(p.n) + ' · ' : ''}${ok ? '<span style="color:var(--green,#3ddc97)">Verified · matched by address</span>' : '<span style="color:var(--orange,#ffb547)">Possible match · check before calling</span>'}${p.lt ? ' · ' + esc(p.lt) : ''}</small></span><span class="acts"><a class="ab g" href="tel:+1${dig(p.d).slice(-10)}">${ICON.phone}</a><button class="ab b" data-cp="${esc(fmtPh(p.d))}">${lu('copy')}</button></span></div>`;
+  const PSD = {v:['ok', 'circle-check', 'Good number'], n:['na', 'phone-off', 'No answer'], x:['wr', 'circle-x', 'Wrong number'], d:['dd', 'skull', 'Dead or disconnected']}, ps = sk.ps || {};
+  const pdo = p => { const k = dig(p.d), c = ps[k]; return `<span class="v9pd">${Object.entries(PSD).map(([m, [cl, ic, t]]) => `<button class="dni ${cl} ${c === m ? 'on' : ''}" data-pmark="${m}" data-pnum="${k}" title="${t}">${lu(ic)}</button>`).join('')}</span>`; };
+  const pst = p => { const c = ps[dig(p.d)]; return c ? ` · <span class="v9pst ${PSD[c][0]}">${PSD[c][2]}</span>` : ''; };
+  const row = (p, ok) => `<div class="li ${['x', 'd'].includes(ps[dig(p.d)]) ? 'v9dead' : ''}"><span class="mt"><b>${esc(fmtPh(p.d))}${pdo(p)}</b><small>${p.n ? esc(p.n) + ' · ' : ''}${ok ? '<span style="color:var(--green,#3ddc97)">Verified · matched by address</span>' : '<span style="color:var(--orange,#ffb547)">Possible match · check before calling</span>'}${p.lt ? ' · ' + esc(p.lt) : ''}${pst(p)}</small></span><span class="acts"><a class="ab g" href="tel:+1${dig(p.d).slice(-10)}">${ICON.phone}</a><button class="ab b" data-cp="${esc(fmtPh(p.d))}">${lu('copy')}</button></span></div>`;
   return `<div class="glabel">Skip trace · ${esc(sk.name || '')}${sk.age ? ', ' + esc(String(sk.age)) : ''}</div><div class="group">${v.map(p => row(p, 1)).join('')}${m.map(p => row(p, 0)).join('')}${!(sk.phones || []).length ? '<div class="li"><span class="mt"><b>No phone found</b></span></div>' : ''}
     ${sk.addr ? `<div class="li"><span class="mt"><b>${esc(sk.addr)}</b><small>Current address on file</small></span></div>` : ''}</div>
     <div class="kp-hint" style="text-align:left">${esc(sk.conf || '')} · Source: CyberBackgroundChecks (people search) · ${esc(fd(sk.at))}</div>`; }
@@ -6707,7 +6712,7 @@ async function pb86Skip(b) {
     if (r.s === 'check' || r.s === 'blocked') { toast('Stopped: the site check was not completed'); return; }
     if (r.s !== 'ok') { if (box) box.innerHTML = `<div class="kp-hint" style="text-align:left">${r.s === 'company' ? 'Skip trace finds people, not companies.' : 'No confident match for ' + esc(who) + '.'}</div>`; return; }
     const ok = /^High/.test(r.conf || ''), sk = {at:new Date().toISOString().slice(0, 10), conf:r.conf, name:r.name, age:r.age, addr:r.addr, phones:(r.phones || []).map(p => ({d:p.d, lt:p.lt || '', v:ok, n:p.n || ''}))};
-    const x = csRec(b, true); x.skip = sk; x.phones = [...new Set([...(x.phones || []), ...sk.phones.map(p => p.d)])]; x.phone = x.phone || x.phones[0] || ''; OVC = null; saveBuyers();
+    const x = csRec(b, true); if (x.skip && x.skip.ps) sk.ps = x.skip.ps; x.skip = sk; x.phones = [...new Set([...(x.phones || []), ...sk.phones.map(p => p.d)])]; x.phone = x.phone || x.phones[0] || ''; OVC = null; saveBuyers();
     toast(`Found ${sk.phones.length} number${sk.phones.length === 1 ? '' : 's'} · ${ok ? 'verified' : 'possible match'}`); openPub(b.id);
   } catch (e) { toast('Skip trace failed: ' + e.message); } finally { if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = lu('user-search') + 'Skip trace'; } }
 }
