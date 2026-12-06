@@ -1478,9 +1478,9 @@ const canEditRole = () => !Team.on || (Team.me && ['owner', 'admin', 'acq', 'dis
 const APP_VERSION = '8.5.0', UPD_FEED = 'https://raw.githubusercontent.com/qscapitall/qs-deals-releases/main/latest.json';
 const tcol = c => fbDb.collection('teams').doc(Team.teamId).collection(c);
 /* ----- 7.19 access: each person's lists, buyers, actions, hours and end date (member doc field p) ----- */
-const PERMS = [['imp', 'Import lead lists', 'upload'], ['exp', 'Export or download lists and backups', 'download'], ['del', 'Delete leads, lists, deals and buyers', 'trash-2'], ['buyEdit', 'Add and edit buyers', 'user-plus'], ['docs', 'Make offers, LOIs and contracts', 'file-text'], ['assign', 'Assign leads to callers', 'users'], ['money', 'See money: fees, pipeline, earnings', 'banknote'], ['bcontact', 'See buyer phone and email', 'phone'], ['bman', 'Open Manual buyers', 'users'], ['bpub', 'Open Public Records buyers', 'landmark'], ['pubup', 'Upload city records', 'upload'], ['dupe', 'Merge or delete repeated buyers', 'copy']];
+const PERMS = [['imp', 'Import lead lists', 'upload'], ['exp', 'Export or download lists and backups', 'download'], ['del', 'Delete leads, lists, deals and buyers', 'trash-2'], ['buyEdit', 'Add and edit buyers', 'user-plus'], ['docs', 'Make offers, LOIs and contracts', 'file-text'], ['assign', 'Assign leads to callers', 'users'], ['money', 'See money: fees, pipeline, earnings', 'banknote'], ['bcontact', 'See buyer phone and email', 'phone'], ['bman', 'Open Manual buyers', 'users'], ['bpub', 'Open Public Records buyers', 'landmark'], ['pubup', 'Upload city records', 'upload'], ['dupe', 'Merge or delete repeated buyers', 'copy'], ['fresh', 'See Fresh leads (from Muse)', 'flame']];
 const PERM_NAME = Object.fromEntries(PERMS.map(x => [x[0], x[1]]));
-const ROLE_DEF = {owner:'*', admin:'*', dispo:{imp:1, exp:1, del:1, buyEdit:1, docs:1, money:1, bcontact:1, bman:1, bpub:1, pubup:1, dupe:1}, acq:{imp:1, docs:1, bcontact:1, bman:1, bpub:1}, caller:{}, viewer:{bcontact:1, bman:1, bpub:1}};
+const ROLE_DEF = {owner:'*', admin:'*', dispo:{imp:1, exp:1, del:1, buyEdit:1, docs:1, money:1, bcontact:1, bman:1, bpub:1, pubup:1, dupe:1, fresh:1}, acq:{imp:1, docs:1, bcontact:1, bman:1, bpub:1, fresh:1}, caller:{}, viewer:{bcontact:1, bman:1, bpub:1}};
 const mP = m => (m && m.p) || {};
 const isBoss = m => !m || ['owner', 'admin'].includes(m.role);
 const roleCan = (m, k) => { const d = ROLE_DEF[m.role] || {}; return d === '*' || !!d[k]; };
@@ -3866,7 +3866,7 @@ const catCounts = pool => Object.fromEntries(LCATS.map(([k]) => [k, pool.filter(
 
 /* ----- Leads screen ----- */
 function renderLeads() {
-  const el = $('#leads-body'); if (!el) return;
+  const el = $('#leads-body'); if (!el) return; lmodeBar(); if (frOn()) return renderFresh();
   if (!LL.ready) { el.innerHTML = '<div class="empty"><b>Loading leads</b></div>'; return; }
   const pool = LL.all.filter(inList), cc = catCounts(pool), cat = curCat(), shown = leadPriority(leadFilter(LL.all)), nf = nFilters(), dk = desk();
   $('#leads-count').textContent = LL.lists.length ? `${curList() === 'all' ? 'All lists' : listName(curList())} · ${pool.length.toLocaleString('en-US')} leads` : 'Import a list to start calling';
@@ -3879,7 +3879,7 @@ function renderLeads() {
   }
   const ready = shown.filter(l => eligible(l)).length;
   const side = dk && wideL();
-  el.innerHTML = `${side ? '' : `<button class="lpick" data-lists>${lu('folder')}<span class="mt"><small>List</small><b>${esc(curList() === 'all' ? 'All lists' : listName(curList()))}</b></span>${lu('chevron-down')}</button>
+  el.innerHTML = `${curList() === 'all' ? frUpList() : ''}${side ? '' : `<button class="lpick" data-lists>${lu('folder')}<span class="mt"><small>List</small><b>${esc(curList() === 'all' ? 'All lists' : listName(curList()))}</b></span>${lu('chevron-down')}</button>
     <button class="lkpis" data-ldash><div><small>Leads</small><b>${pool.length.toLocaleString('en-US')}</b></div><div><small>Calls today</small><b class="b-t">${leadStats(pool).callsToday}</b></div><div><small>Interested</small><b class="g-t">${cc.int}</b></div><div><small>Callbacks</small><b class="${cc.cb ? 'a-t' : ''}">${cc.cb}</b></div></button>
     <div class="stagebar lcats">${LCATS.map(([k, t]) => `<button data-lcat="${k}" class="${cat === k ? 'on' : ''}">${t}<i>${cc[k].toLocaleString('en-US')}</i></button>`).join('')}</div>`}
     <div class="lsrow"><div class="search">${lu('search')}<input id="lead-q" placeholder="Search name, address or phone" autocomplete="off" value="${esc(LL.q)}"></div>
@@ -3888,6 +3888,8 @@ function renderLeads() {
     <div class="lcount">${shown.length.toLocaleString('en-US')} ${shown.length === 1 ? 'lead' : 'leads'} · ${LCATS.find(x => x[0] === cat)[1]}${nf ? ' · filtered' : ''}</div>
     ${cat === 'cb' ? cbGroups(shown) : `<div id="lead-list">${shown.slice(0, LL.page).map(leadRow).join('')}</div>${shown.length > LL.page ? `<button class="btn" id="lmore" style="width:100%;margin-top:10px">Show more (${(shown.length - LL.page).toLocaleString('en-US')} left)</button>` : ''}`}
     ${!shown.length ? `<div class="empty"><b>No leads here</b>${nf || LL.q ? 'Change the filters or search.' : 'Leads land here as you log calls.'}</div>` : ''}`;
+  $$('#leads-body [data-frlopen]').forEach(b => b.onclick = () => { S.leadList = b.dataset.frlopen; LL.page = 100; LL.sel = null; save(); renderLeads(); });
+  const fl = $('#leads-body .frlists'); if (fl) fl.ontoggle = () => { S.ui.frlOpen = fl.open; save(); };
   const q = $('#lead-q'); q.oninput = () => { LL.q = q.value; LL.page = 100; clearTimeout(q._t); q._t = setTimeout(() => { const pos = q.selectionStart; renderLeads(); const n = $('#lead-q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }, 200); };
   if ($('#lmore')) $('#lmore').onclick = () => { LL.page += 200; renderLeads(); };
   const ss = S.dialSess, resum = ss && ss.ids && ss.i < ss.ids.length && ss.list === curList(), sb = $('#lead-start');
@@ -9744,6 +9746,193 @@ dealsBoard = function () {
     if (s === 'dead') return openDead(n, k);
     setStage(n, s); saveNotes(); renderNotes(); if (s === 'offer') bump('offers'); if (s === 'closed') major(); toast(`${n.address} → ${STAGE_NAME[s]}`); };
 };
+
+/* ===== 9.0 Leads: Uploaded leads / Fresh leads (Fresh leads are written daily by Muse) =====
+   Fresh leads live in team leadChunks docs with listId "__fresh" and the leads in field "fl"
+   (field "leads" stays empty, so older apps never mix them into calling lists).
+   "__freshst" holds who moved or dismissed each fresh lead, "__freshmeta" holds Muse's last upload. */
+var FR = {items: [], st: {}, meta: null, at: 0, busy: false, err: '', page: 100, sel: null};
+var FR_TYPES = [['probate', 'Probate'], ['preforeclosure', 'Pre-foreclosure'], ['tax', 'Tax delinquent'], ['code', 'Code violation'], ['eviction', 'Eviction'], ['divorce', 'Divorce'], ['other', 'Other']];
+var FR_TNAME = Object.fromEntries(FR_TYPES);
+var FR_SRC = [['county', 'County website'], ['newspaper', 'Newspaper'], ['court', 'Court records'], ['other', 'Other']];
+var FR_SNAME = Object.fromEntries(FR_SRC);
+var FR_DAYS = [['1', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['0', 'Any time']];
+function frOn() { return S.lmode === 'fresh'; }
+function frCan() { return !Team.on || !Team.me || can('fresh'); }
+function frF() { if (!S.frf || typeof S.frf !== 'object') S.frf = {state: '', county: '', type: '', src: '', days: '7', status: 'new', dup: '', q: ''}; return S.frf; }
+function frNormA(a, z, c) { return String(a || '').toLowerCase().replace(/\b(street|st|avenue|ave|road|rd|drive|dr|lane|ln|court|ct|boulevard|blvd|place|pl)\b\.?/g, '').replace(/[^a-z0-9]/g, '') + '|' + (String(z || '').slice(0, 5) || String(c || '').toLowerCase().replace(/[^a-z]/g, '')); }
+function frStatus(x) { const s = FR.st[x.id]; return s ? (s.s === 'm' ? 'moved' : s.s === 'd' ? 'dismissed' : 'new') : 'new'; }
+function frWhen(ms) { if (!ms) return ''; const d = new Date(ms), now = Date.now(), t = d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+  if (now - ms < 36e5) return Math.max(1, Math.round((now - ms) / 6e4)) + ' min ago';
+  if (sod(ms) === sod(now)) return 'today ' + t; if (sod(ms) === sod(now) - 864e5 || now - ms < 1728e5) return (sod(ms) === sod(now) - 864e5 ? 'yesterday ' : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' ') + t;
+  return d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); }
+function frDate(s) { if (!s) return ''; const d = new Date(String(s).length === 10 ? s + 'T12:00:00' : s); return isNaN(d) ? String(s) : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); }
+function frMine() { const m = new Set(); (LL.all || []).forEach(l => { if (!l.del) m.add(frNormA(l.addr, l.zip, l.city)); }); return m; }
+async function frLoad(server) {
+  if (FR.busy) return; if (!Team.on || !Team.teamId) { FR.err = 'team'; if (frOn()) renderLeads(); return; }
+  FR.busy = true; FR.err = ''; if (frOn()) renderLeads();
+  try {
+    const opt = server ? {source: 'server'} : undefined;
+    const [q, st, mt] = await Promise.all([tcol('leadChunks').where('listId', '==', '__fresh').get(opt), tcol('leadChunks').doc('__freshst').get(opt).catch(() => null), tcol('leadChunks').doc('__freshmeta').get(opt).catch(() => null)]);
+    const by = new Map(); q.docs.forEach(d => (d.data().fl || []).forEach(x => { if (x && x.id && !by.has(x.id)) by.set(x.id, x); }));
+    FR.items = [...by.values()].sort((a, b) => (b.ad || 0) - (a.ad || 0)); FR.st = (st && st.exists && st.data().st) || {}; FR.meta = (mt && mt.exists && mt.data().last) || null; FR.at = Date.now();
+  } catch (e) { FR.err = e && e.code === 'permission-denied' ? 'perm' : 'net'; }
+  FR.busy = false; if (S.ui.tab === 'leads') renderLeads();
+}
+function frShown() {
+  const f = frF(), now = Date.now(), d = +f.days || 0, mine = frMine(), ql = String(f.q || '').toLowerCase().trim();
+  return FR.items.filter(x => {
+    if (f.state && x.s !== f.state) return false; if (f.county && (x.co || '') !== f.county) return false;
+    if (f.type && (x.t || 'other') !== f.type) return false; if (f.src && (x.src || 'other') !== f.src) return false;
+    if (d === 1 ? (x.ad || 0) < sod(now) : d && (x.ad || 0) < now - d * 864e5) return false;
+    const st = frStatus(x); if (f.status && f.status !== 'all' && st !== f.status) return false;
+    x._dup = mine.has(frNormA(x.a, x.z, x.c)); if (f.dup === 'hide' && x._dup) return false; if (f.dup === 'only' && !x._dup) return false;
+    if (ql && ![x.n, x.a, x.c, x.co, x.cs, x.sn].some(v => String(v || '').toLowerCase().includes(ql))) return false;
+    return true; });
+}
+function frNewCount() { const t = sod(Date.now()); return FR.items.filter(x => (x.ad || 0) >= t && frStatus(x) === 'new').length; }
+function lmodeBar() {
+  const s = $('#s-leads'); if (!s) return; let b = $('#lmodes');
+  if (!b) { b = document.createElement('div'); b.id = 'lmodes'; b.className = 'lmodes'; const w = s.querySelector('.lwrap'); s.insertBefore(b, w); }
+  const n = FR.at ? frNewCount() : 0, fr = frOn();
+  b.innerHTML = `<button data-lmode="up" class="${fr ? '' : 'on'}">${lu('upload')}<span>Uploaded leads</span><i>${(LL.lists || []).length}</i></button><button data-lmode="fresh" class="${fr ? 'on' : ''}">${lu('flame')}<span>Fresh leads</span>${n ? `<em>${n.toLocaleString('en-US')} new</em>` : ''}</button>`;
+  s.classList.toggle('frmode', fr);
+  b.querySelectorAll('[data-lmode]').forEach(x => x.onclick = () => { S.lmode = x.dataset.lmode === 'fresh' ? 'fresh' : ''; save(); renderLeads(); if (frOn() && (!FR.at || Date.now() - FR.at > 6e5)) frLoad(); });
+}
+function frSel(id, label, opts, val) { return `<label class="frs"><small>${label}</small><select data-frf="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(val) === String(k) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; }
+function frUpList() {
+  if (!(LL.lists || []).length) return '';
+  const rows = LL.lists.filter(x => !x.fresh).concat(LL.lists.filter(x => x.fresh)).map(x => { const ls = LL.all.filter(l => l.l === x.id), n = ls.length, c = ls.filter(l => attempts(l) || l.disp).length, pc = n ? Math.round(c / n * 100) : 0;
+    return `<div class="frl"><div class="frli">${lu(x.fresh ? 'flame' : 'folder')}</div><div class="frlt"><b>${esc(x.name)}</b><small>${x.cr ? frDate(new Date(x.cr).toISOString().slice(0, 10)) + ' · ' : ''}${n.toLocaleString('en-US')} leads · ${c.toLocaleString('en-US')} called · ${pc}%</small><u><i style="width:${pc}%"></i></u></div><button class="btn sm" data-frlopen="${esc(x.id)}">Open</button></div>`; }).join('');
+  return `<details class="frlists" ${S.ui.frlOpen === false ? '' : 'open'}><summary>${lu('layers')}<span>Your uploaded lists</span><i>${LL.lists.length}</i>${lu('chevron-down')}</summary>${rows}</details>`;
+}
+function renderFresh() {
+  const el = $('#leads-body'); if (!el) return; lmodeBar();
+  const sb = $('#lead-start'); if (sb) sb.style.display = 'none'; const side = $('#lside'); if (side) side.innerHTML = ''; const pane = $('#lead-pane'); if (pane) pane.innerHTML = '';
+  const boss = !Team.on || !Team.me || isBoss(Team.me);
+  if (!frCan()) { $('#leads-count').textContent = 'Fresh leads'; el.innerHTML = `<div class="lempty">${lu('lock', 'big')}<h3>Fresh leads are off for you</h3><p>Ask the team owner to turn on "See Fresh leads" for you in Team › your name.</p></div>`; return; }
+  if (FR.err === 'team') { $('#leads-count').textContent = 'Fresh leads'; el.innerHTML = `<div class="lempty">${lu('users', 'big')}<h3>Sign in to your team</h3><p>Fresh leads come from Muse into your team. Open Settings › Team &amp; login.</p></div>`; return; }
+  if (!FR.at && !FR.busy && !FR.err) { frLoad(); }
+  const f = frF(), all = FR.items, shown = FR.at ? frShown() : [], states = [...new Set(all.map(x => x.s).filter(Boolean))].sort(), counties = [...new Set(all.filter(x => !f.state || x.s === f.state).map(x => x.co).filter(Boolean))].sort();
+  const m = FR.meta, mv = shown.filter(x => frStatus(x) === 'new' && !x._dup).length;
+  $('#leads-count').textContent = `Fresh leads · ${all.length.toLocaleString('en-US')} from Muse`;
+  el.innerHTML = `<div class="frtop"><div class="frmuse">${lu('sparkles')}<span>${m ? `Muse last upload: <b>${esc(frWhen(m.at))}</b> · ${(+m.n || 0).toLocaleString('en-US')} new lead${+m.n === 1 ? '' : 's'}${m.states && m.states.length ? ' · ' + esc(m.states.slice(0, 8).join(', ')) : ''}` : 'Muse has not uploaded yet'}${FR.at ? ` <small>· checked ${esc(frWhen(FR.at))}</small>` : ''}</span>
+      <button class="fbtn" data-frref title="Refresh">${lu('refresh-cw', FR.busy ? 'spin' : '')}</button>${boss ? `<button class="fbtn" data-frmuse title="Connect Muse">${lu('key-round')}</button>` : ''}</div>
+    <div class="search">${lu('search')}<input id="fr-q" placeholder="Search name, address, county or case" autocomplete="off" value="${esc(f.q || '')}"></div>
+    <div class="frgrid">${frSel('state', 'State', [['', 'All states'], ...states.map(s => [s, s])], f.state)}${frSel('county', 'County', [['', 'All counties'], ...counties.map(s => [s, s])], f.county)}
+      ${frSel('type', 'Lead type', [['', 'All types'], ...FR_TYPES], f.type)}${frSel('src', 'Source', [['', 'All sources'], ...FR_SRC], f.src)}
+      ${frSel('days', 'Added', FR_DAYS, f.days)}${frSel('status', 'Status', [['new', 'New'], ['moved', 'Moved to my leads'], ['dismissed', 'Dismissed'], ['all', 'All']], f.status)}
+      ${frSel('dup', 'Already in my leads', [['', 'Show with tag'], ['hide', 'Hide them'], ['only', 'Only them']], f.dup)}</div></div>
+    <div class="lcount frc"><span>${FR.busy && !FR.at ? 'Loading fresh leads…' : `${shown.length.toLocaleString('en-US')} ${shown.length === 1 ? 'lead' : 'leads'}`}</span>${mv ? `<button class="btn sm" data-frall>${lu('folder')}Move ${mv.toLocaleString('en-US')} to my leads</button>` : ''}</div>
+    ${FR.err && FR.err !== 'team' ? `<div class="empty"><b>Could not load fresh leads</b>${FR.err === 'perm' ? 'Your account is not allowed to read them.' : 'Check your connection and press Refresh.'}</div>` : ''}
+    <div id="fr-list">${shown.slice(0, FR.page).map(frCard).join('')}</div>
+    ${shown.length > FR.page ? `<button class="btn" id="fr-more" style="width:100%;margin-top:10px">Show more (${(shown.length - FR.page).toLocaleString('en-US')} left)</button>` : ''}
+    ${FR.at && !shown.length && !FR.err ? `<div class="empty"><b>No fresh leads here</b>${all.length ? 'Change the filters, or set Added to Any time.' : 'Muse uploads new leads every day. Press Refresh to check.'}</div>` : ''}`;
+  const q = $('#fr-q'); q.oninput = () => { f.q = q.value; FR.page = 100; save(); clearTimeout(q._t); q._t = setTimeout(() => { const p = q.selectionStart; renderLeads(); const n = $('#fr-q'); n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} }, 250); };
+  $$('#leads-body [data-frf]').forEach(s => s.onchange = () => { f[s.dataset.frf] = s.value; if (s.dataset.frf === 'state') f.county = ''; FR.page = 100; save(); renderLeads(); });
+  $('#leads-body [data-frref]').onclick = () => frLoad(true);
+  if ($('#leads-body [data-frmuse]')) $('#leads-body [data-frmuse]').onclick = openMuse;
+  if ($('#fr-more')) $('#fr-more').onclick = () => { FR.page += 200; renderLeads(); };
+  if ($('#leads-body [data-frall]')) $('#leads-body [data-frall]').onclick = () => { const ids = frShown().filter(x => frStatus(x) === 'new' && !x._dup).map(x => x.id);
+    confirmDlg(`Move ${ids.length.toLocaleString('en-US')} leads?`, 'They go into your "Fresh leads" calling list, ready to call. Leads already in your lists are skipped.', 'Move them', async () => { closeSheet(); await frMove(ids); }); };
+  $$('#leads-body [data-frmv]').forEach(b => b.onclick = () => frMove([b.dataset.frmv]));
+  $$('#leads-body [data-frdis]').forEach(b => b.onclick = () => frMark([b.dataset.frdis], 'd'));
+  $$('#leads-body [data-frrest]').forEach(b => b.onclick = () => frMark([b.dataset.frrest], ''));
+  $$('#leads-body [data-frsrc]').forEach(b => b.onclick = () => { const u = b.dataset.frsrc; try { openBrowser(u); } catch (e) { window.open(u, '_blank', 'noopener'); } });
+}
+function frCard(x) {
+  const st = frStatus(x), t = x.t || 'other', ph = (x.ph || []).filter(Boolean);
+  return `<div class="frc-card ${st !== 'new' ? 'done' : ''}"><div class="frh"><b>${esc(x.n || 'Unknown owner')}</b><span class="frt t-${esc(t)}">${esc(FR_TNAME[t] || 'Other')}</span></div>
+    <div class="fra">${lu('map-pin')}<span>${esc([x.a, x.c, [x.s, x.z].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${x.co ? ` · ${esc(x.co)} County` : ''}</span></div>
+    <div class="frm">${esc(x.sn || FR_SNAME[x.src] || 'Source')}${x.fd ? ` · filed ${esc(frDate(x.fd))}` : ''}${x.cs ? ` · case ${esc(x.cs)}` : ''}${x.amt ? ` · $${Number(x.amt).toLocaleString('en-US')}` : ''} · added ${esc(frWhen(x.ad))}</div>
+    ${x.x ? `<div class="frn">${esc(String(x.x).slice(0, 240))}</div>` : ''}${ph.length ? `<div class="frm">${lu('phone')} ${ph.slice(0, 3).map(p => esc(fmtPh(dig10(p)) || p)).join(' · ')}</div>` : ''}
+    <div class="frb">${x._dup ? `<span class="frtag">${lu('check')}Already in your leads</span>` : ''}${st === 'moved' ? `<span class="frtag g">${lu('check')}Moved to my leads</span>` : ''}${st === 'dismissed' ? `<span class="frtag">Dismissed</span>` : ''}
+      ${x.u ? `<button class="btn sm" data-frsrc="${esc(x.u)}">${lu('external-link')}Source</button>` : ''}
+      ${st === 'new' && !x._dup ? `<button class="btn sm pri" data-frmv="${esc(x.id)}">${lu('folder')}Move to my leads</button>` : ''}
+      ${st === 'new' ? `<button class="btn sm" data-frdis="${esc(x.id)}">${lu('x')}Dismiss</button>` : `<button class="btn sm" data-frrest="${esc(x.id)}">${lu('undo-2')}Back to new</button>`}</div></div>`;
+}
+async function frMark(ids, s) {
+  const st = {}; ids.forEach(id => { st[id] = s ? {s, by: myName(), at: Date.now()} : firebase.firestore.FieldValue.delete(); if (s) FR.st[id] = st[id]; else delete FR.st[id]; });
+  renderLeads();
+  try { if (s) await tcol('leadChunks').doc('__freshst').set({listId: '__freshst', lb: '', leads: [], st}, {merge: true});
+    else { const up = {}; ids.forEach(id => up['st.' + id] = firebase.firestore.FieldValue.delete()); await tcol('leadChunks').doc('__freshst').update(up); } }
+  catch (e) { toast('Saved on this device only. Check your connection'); }
+}
+async function frMove(ids) {
+  if (!LL.ready) await leadsLoad();
+  const mine = frMine(), pick = ids.map(id => FR.items.find(x => x.id === id)).filter(x => x && !mine.has(frNormA(x.a, x.z, x.c)));
+  if (!pick.length) { toast('Those leads are already in your lists'); return; }
+  let lst = LL.lists.find(x => x.fresh) || LL.lists.find(x => x.name === 'Fresh leads');
+  if (!lst) { lst = {id: 'L' + uid(), name: 'Fresh leads', cr: Date.now(), fresh: true}; await listSave(lst); LL.lists.push(lst); }
+  const lid = lst.id, base = LL.all.filter(l => l.l === lid).length, now = Date.now(); let n = 0; const recs = [];
+  for (const x of pick) { const idx = base + n++, xx = {'Lead type': FR_TNAME[x.t] || 'Other', 'Source': x.sn || FR_SNAME[x.src] || 'Muse'}; if (x.co) xx['County'] = x.co; if (x.fd) xx['Filed'] = x.fd; if (x.cs) xx['Case number'] = x.cs; if (x.amt) xx['Amount'] = String(x.amt); if (x.u) xx['Source link'] = x.u; if (x.x) xx['Notes'] = String(x.x).slice(0, 500);
+    if (x.ma) { xx['Mailing Address'] = x.ma; if (x.mc) xx['Mailing City'] = x.mc; if (x.ms) xx['Mailing State'] = x.ms; if (x.mz) xx['Mailing Zip'] = x.mz; }
+    recs.push({id: 'f' + uid() + idx.toString(36), l: lid, c: lid + '_' + Math.floor(idx / LCHUNK), n: idx, owner: x.n || '', addr: x.a || '', city: x.c || '', st: x.s || '', zip: x.z || '', url: x.u || '', em: '', ph: (x.ph || []).map(dig10).filter(d => d.length === 10).slice(0, 5).map(d => ({d, s: 'u', a: 0, o: ''})), x: xx, disp: '', cb: null, notes: {}, nlog: [], h: [], cr: now, u: now, fr: x.id}); }
+  for (let i = 0; i < recs.length; i += 500) await lPutMany('leads', recs.slice(i, i + 500)); new Set(recs.map(r => r.c)).forEach(cid => lsync.dirty(cid));
+  await leadsLoad(); await frMark(pick.map(x => x.id), 'm'); audit('import', `Moved ${recs.length} fresh leads to Leads`); major();
+  toast(`${recs.length.toLocaleString('en-US')} moved to your "${lst.name}" list${ids.length - recs.length ? ` · ${ids.length - recs.length} already there` : ''}`);
+}
+/* ----- Muse: its own team login, made by the owner with one tap ----- */
+function musePrompt(c) {
+  return `You are Muse, the lead finder for QuickSell Homes (QS Deals). Every day, find new motivated-seller leads in every US state you can reach, and upload them to the "Fresh leads" tab of our app at https://app.quicksellhomesllc.com. Full guide: https://app.quicksellhomesllc.com/muse/MUSE_GUIDE.md
+
+YOUR LOGIN (keep it private, never post it anywhere):
+  email:    ${c.email}
+  password: ${c.pass}
+  team id:  ${c.team}
+
+ONE-TIME SETUP
+1. Download the uploader: https://app.quicksellhomesllc.com/muse/muse_upload.py  (needs Python 3.8+, no extra packages).
+2. In the same folder, create muse_config.json containing exactly:
+   {"email": "${c.email}", "password": "${c.pass}", "team": "${c.team}"}
+
+EVERY DAY (and any time you have new leads)
+1. Collect leads from county websites (probate filings, lis pendens / pre-foreclosure, tax delinquent lists, code violations, evictions), local newspapers (public notices: foreclosure sales, probate / estate notices, divorce), and court records, for all states.
+2. Save them to one CSV file (or JSON list) with these columns. Only owner_name or address is required; fill everything you can:
+   owner_name, address, city, state, zip, county, lead_type, source_type, source_name, source_url, filed_date, case_number, amount, phones, mailing_address, mailing_city, mailing_state, mailing_zip, notes
+   - state: 2 letters (MI, TX, NJ...)
+   - lead_type: probate | preforeclosure | tax | code | eviction | divorce | other
+   - source_type: county | newspaper | court | other
+   - filed_date: YYYY-MM-DD   - phones: separate several with ;   - source_url: the exact page where you found the record
+3. Run:  python muse_upload.py leads_YYYY-MM-DD.csv
+   First run with --dry-run to check the file without uploading.
+4. Read the summary it prints. "uploaded" = new leads now in the app; "duplicates" = already there (safe to ignore). If it says ERROR, fix what it says and run again. Running the same file twice never makes duplicates.
+
+RULES
+- Only real, public records with a source_url. Never invent or guess names, addresses or phones.
+- Residential houses only: skip land, commercial, banks, government and church owners.
+- One row per property per event. Upload at least once a day, early morning US Eastern time is best.
+- Never change or delete anything else in the app. You only add Fresh leads.`;
+}
+async function museCreds() { try { const d = await fbDb.collection('users').doc(myUid()).get(); return (d.exists && d.data().muse) || null; } catch (e) { return null; } }
+async function openMuse() {
+  if (!Team.on || !Team.teamId) return toast('Sign in to your team first'); if (Team.me && !isBoss(Team.me)) return toast('Only the team owner can connect Muse');
+  openSheet(`<div class="grab"></div><h2 class="shh">Muse</h2><div class="dsc"><div class="empty"><b>Loading</b></div></div>`);
+  const c = await museCreds();
+  const body = c ? `<div class="group"><div class="li"><span>Muse login</span><span class="val"><span>${esc(c.email)}</span></span></div><div class="li"><span>Connected</span><span class="val"><span>${esc(c.at ? frWhen(c.at) : '')}</span></span></div></div>
+      <div class="kp-hint" style="text-align:left">Copy the prompt and paste it to Muse. It has Muse's own login and every step it needs to upload Fresh leads daily.</div>
+      <button class="btn pri" id="mu-copy" style="width:100%">${lu('copy')}Copy Muse prompt</button><button class="btn" id="mu-off" style="width:100%;margin-top:8px">${lu('x')}Disconnect Muse</button>`
+    : `<div class="kp-hint" style="text-align:left">Muse gets its own login in your team. It can only add Fresh leads. You can disconnect it any time.</div><button class="btn pri" id="mu-on" style="width:100%">${lu('key-round')}Connect Muse</button>`;
+  $('#sheet .dsc').innerHTML = body + '<button class="btn" data-close style="width:100%;margin-top:8px">Close</button>';
+  if ($('#mu-copy')) $('#mu-copy').onclick = () => { copyText(musePrompt(c)); toast('Muse prompt copied'); };
+  if ($('#mu-off')) $('#mu-off').onclick = () => confirmDlg('Disconnect Muse?', 'Muse stops uploading. Fresh leads already uploaded stay.', 'Disconnect', async () => {
+    try { await tcol('members').doc(c.uid).delete(); } catch (e) {} try { await fbDb.collection('users').doc(myUid()).set({muse: firebase.firestore.FieldValue.delete()}, {merge: true}); } catch (e) {}
+    audit('access', 'Disconnected Muse'); toast('Muse disconnected'); closeSheet(); }, openMuse);
+  if ($('#mu-on')) $('#mu-on').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Connecting…';
+    let app2 = null; try {
+      const rnd = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a].map(v => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v % 56]).join(''); };
+      const email = `muse.${Team.teamId.slice(0, 6).toLowerCase()}.${rnd(4).toLowerCase()}@quicksellhomesllc.com`, pass = rnd(20);
+      app2 = firebase.initializeApp(FB_CFG, 'muse' + Date.now()); const a2 = app2.auth(), d2 = app2.firestore();
+      const cr = await a2.createUserWithEmailAndPassword(email, pass), mu = cr.user.uid; await cr.user.updateProfile({displayName: 'Muse (AI)'}).catch(() => {});
+      await d2.collection('users').doc(mu).set({name: 'Muse (AI)', email, teamId: Team.teamId, bot: true}, {merge: true});
+      await d2.collection('teams').doc(Team.teamId).collection('members').doc(mu).set({name: 'Muse (AI)', email, role: 'viewer', status: 'pending', joinedAt: firebase.firestore.FieldValue.serverTimestamp()});
+      await tcol('members').doc(mu).update({role: 'acq', status: 'active', bot: true, p: {lists: [], fresh: true, imp: false, exp: false, del: false, docs: false, bcontact: false, bman: false, bpub: false}});
+      const cc = {email, pass, uid: mu, team: Team.teamId, at: Date.now()}; await fbDb.collection('users').doc(myUid()).set({muse: cc}, {merge: true});
+      try { await a2.signOut(); await app2.delete(); } catch (x) {} app2 = null;
+      audit('access', 'Connected Muse'); toast('Muse is connected'); openMuse();
+    } catch (er) { try { if (app2) app2.delete(); } catch (x) {} b.disabled = false; b.textContent = 'Connect Muse'; toast('Could not connect Muse: ' + (er.message || er)); } };
+}
+(() => { const s = $('#s-leads'); if (s) lmodeBar(); setTimeout(() => { if (Team.on && Team.teamId && frCan()) frLoad(); }, 9000); })();
 
 go('home');
 $('.app').classList.remove('in');

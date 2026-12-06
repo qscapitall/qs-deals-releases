@@ -1,0 +1,2 @@
+owner_name,address,city,state,zip,county,lead_type,source_type,source_name,source_url,filed_date,case_number,amount,phones,notes
+Mary Johnson,1842 Elm St,Detroit,MI,48204,Wayne,probate,newspaper,Detroit Legal News,https://example.com/notice/123,2026-12-05,2026-001234-DE,,,Estate of John Johnson
