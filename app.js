@@ -9363,7 +9363,7 @@ const tagOf9 = d => d ? (TAG9[LOUT_CLS[d]] != null ? TAG9[LOUT_CLS[d]] : d) : ''
 leadRow = function (l) {
   const a = attempts(l), d = l.disp, now = Date.now();
   return `<button class="lrow v9lr ${LL.sel === l.id ? 'sel' : ''} ${d ? 'd-' + d : ''}" data-lead="${l.id}"><span class="tx"><b>${esc(l.owner || 'Unknown owner')}</b><small>${esc([l.addr, l.city].filter(Boolean).join(', ') || leadAddr(l) || 'No address')}</small></span>
-    <span class="rt"><span class="rw">${HEAT[l.heat] ? `<span class="tag ${l.heat === 'hot' ? 'rd' : l.heat === 'warm' ? 'am' : 'bl'}">${HEAT[l.heat][0]}</span>` : ''}${d ? `<span class="tag ${tagOf9(d)}">${esc(LOUT_NAME[d] || d)}</span>` : '<span class="tag">Not contacted</span>'}</span>${l.cb ? `<span style="color:var(--am)">${fmtWhen(l.cb)}</span>` : `<span>${a} ${a === 1 ? 'call' : 'calls'}</span>`}</span></button>`;
+    <span class="rt"><span class="rw"><span class="lsk" role="button" tabindex="-1" data-lskip="${l.id}" title="Skip trace: find phones">${lu('search')}</span>${HEAT[l.heat] ? `<span class="tag ${l.heat === 'hot' ? 'rd' : l.heat === 'warm' ? 'am' : 'bl'}">${HEAT[l.heat][0]}</span>` : ''}${d ? `<span class="tag ${tagOf9(d)}">${esc(LOUT_NAME[d] || d)}</span>` : '<span class="tag">Not contacted</span>'}</span>${l.cb ? `<span style="color:var(--am)">${fmtWhen(l.cb)}</span>` : `<span>${a} ${a === 1 ? 'call' : 'calls'}</span>`}</span></button>`;
 };
 leadPaneEmpty = function (pool = LL.all.filter(inList)) {
   const p = $('#lead-pane'); if (!p) return;

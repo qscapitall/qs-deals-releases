@@ -920,3 +920,7 @@ html #s-leads.frmode .frgrid{grid-template-columns:repeat(auto-fill,minmax(170px
 .lnum .lsk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;margin-right:4px;cursor:pointer;opacity:.55;vertical-align:middle;flex:none}
 .lnum .lsk:hover{opacity:1;background:rgba(47,124,246,.15);color:#2f7cf6}.lnum .lsk .lu{width:14px;height:14px}
 .lnum .lsk.busy{opacity:1;color:#2f7cf6}.lnum .lsk.busy .lu{animation:frspin 1s linear infinite}
+
+.v9lr .rw .lsk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;cursor:pointer;opacity:.55;flex:none;margin-right:2px}
+.v9lr .rw .lsk:hover{opacity:1;background:rgba(47,124,246,.15);color:#2f7cf6}.v9lr .rw .lsk .lu{width:14px;height:14px}
+.v9lr .rw .lsk.busy{opacity:1;color:#2f7cf6}.v9lr .rw .lsk.busy .lu{animation:frspin 1s linear infinite}
