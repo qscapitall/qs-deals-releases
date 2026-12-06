@@ -7965,8 +7965,8 @@ async function skipCoreLocal(p) {
   return {s: 'ok', phones: cbPh(b), name: b.name, age: b.age, addr: b.cur, conf: res.label, people: [b]};
 }
 async function skipLead(l, after, quiet) {
-  if (!skipOk()) return toast(window.QCWEB ? 'Install QConnect from Skip Trace first' : 'Skip trace works in the Windows and Android apps');
-  if (SKIP.busy && !quiet) return toast('A skip trace is already running');
+  if (!skipOk()) { if (!quiet) toast(window.QCWEB ? 'Install QConnect from Skip Trace first' : 'Skip trace works in the Windows and Android apps'); return {n: 0, why: 'noqc'}; }
+  if (SKIP.busy) { if (!quiet) toast('A skip trace is already running'); return {n: 0, why: 'busy'}; }
   const own = cbClean(l.owner); if (!own) { if (!quiet) toast('This lead has no owner name'); return {n: 0, why: 'noname'}; }
   if (cbEntity(own)) { if (!quiet) toast('The owner is a company. Skip trace finds people, not LLCs'); return {n: 0, why: 'company'}; }
   const x = l.x || {}, mk = k => { const h = Object.keys(x).find(h2 => new RegExp('^mail(ing)?\\s*' + k, 'i').test(h2)); return h ? x[h] : ''; };
@@ -7981,7 +7981,7 @@ async function skipLead(l, after, quiet) {
     const add = r.phones.filter(p => !(l.ph || []).some(q => q.d === p.d));
     l.ph = [...(l.ph || []), ...add.map(p => ({d: p.d, s: 'u', a: 0, o: '', ...(p.lt ? {lt: p.lt} : {}), src: 'skip'}))]; leadSave(l, quiet);
     try { audit('leads', `Skip traced ${own}: ${add.length} phone${add.length === 1 ? '' : 's'} (${r.conf})`); } catch (e) {}
-    if (!quiet) toast(`Found ${add.length} number${add.length === 1 ? '' : 's'} · ${r.conf}`); if (after) after(); return {n: add.length};
+    if (!quiet) toast(`Found ${add.length} number${add.length === 1 ? '' : 's'} · ${r.conf}`); if (after) after(); return {n: add.length, add, r};
   } catch (e) { if (!quiet) toast('Skip trace failed: ' + e.message); return {n: 0, why: 'err'}; }
   finally { SKIP.busy = false; }
 }
@@ -9384,12 +9384,12 @@ openLead = function (id, tab) {
   if (t === 'info') body = `
     ${['int', 'ni', 'sold', 'inv'].includes(d) || /^c_/.test(d || '') ? `<button class="btn" id="l9-react" style="align-self:flex-start">${I9('undo-2')}Reactivate · put back in the calling queue</button>` : ''}
     <div class="sec"><div class="sech"><span class="lbl">Phone numbers</span><button class="btn g sm" id="l9-add">${I9('plus')}Add number</button></div>
-      <div class="phones">${l.ph.map((p, i) => `<div class="phc"><div class="tx"><b>${fmtPh(p.d)}</b><small>${p.a || 0} ${p.a === 1 ? 'call' : 'calls'} · <button class="tag ${({v:'gr', n:'am', x:'rd', d:'rd'})[p.s] || ''}" style="border:0" data-pst="${i}" title="Tap to change">${PST[p.s][0]}</button></small></div><button class="ib" data-copy="${p.d}" title="Copy">${I9('copy')}</button><button class="callb" data-dialn="${p.d}" title="Call">${I9('phone')}</button></div>`).join('') || '<div class="mu">No phone numbers yet.</div>'}</div></div>
+      <div class="phones">${l.ph.map((p, i) => `<div class="phc"><div class="tx"><b>${fmtPh(p.d)}</b><small>${p.a || 0} ${p.a === 1 ? 'call' : 'calls'} · <button class="tag ${({v:'gr', n:'am', x:'rd', d:'rd'})[p.s] || ''}" style="border:0" data-pst="${i}" title="Tap to change">${PST[p.s][0]}</button></small></div><button class="ib" data-copy="${p.d}" title="Copy">${I9('copy')}</button><button class="callb" data-dialn="${p.d}" title="Call">${I9('phone')}</button></div>`).join('') || '<div class="mu">No phone numbers yet.</div>'}</div>${lskBox(l)}</div>
     <div class="sec"><div class="sech"><span class="lbl">How did the call go?</span><span class="mu" style="font-size:12.5px">Keys 1–8 work too</span></div>
       <div class="outs">${outs.map(([k, n, c, ic], i) => `<button class="out ${({int:'int', ni:'ni', wrong:'wrong', vm:'vm', sold:'sold', inv:'inv', cb:'cb', dnc:'dnc'})[k] || ''} ${d === k ? 'sel' : ''}" data-ld="${k}">${i < 8 ? `<kbd>${i + 1}</kbd>` : ''}${I9(LU[ic] ? ic : 'tag')}${esc(n)}</button>`).join('')}</div></div>
     <div class="sec"><div class="sech"><span class="lbl">Callback</span>${l.cb ? `<span class="tag am">${I9('calendar-clock')}${fmtWhen(l.cb)}</span>` : ''}</div><div class="chips">${V9CB.map(([k, n]) => `<button class="chip" data-cbq="${k}">${n}</button>`).join('')}<label class="chip v9pick">${I9('calendar')}Pick a time<input type="datetime-local" id="l9-cb"></label>${l.cb ? '<button class="chip" data-cbq="clear">Clear</button>' : ''}</div></div>
     <div class="sec"><div class="sech"><span class="lbl">Quick note</span></div><div class="row"><input class="inp" id="l9-q" placeholder="What did the seller say?" value="${esc(draftGet(id, 'note'))}"><button class="btn p" id="l9-qs">Save</button></div></div>
-    <div class="row v9la" style="gap:10px;flex-wrap:wrap"><button class="btn" id="l9-an">${I9('calculator')}Analyze</button><button class="btn" id="l9-deal">${I9('kanban')}Make it a deal</button>${l.ph.length && typeof qbTextLead === 'function' ? `<button class="btn" id="l9-tx">${I9('message-square')}Text</button>` : ''}<button class="btn" id="l9-sk">${I9('search')}Skip trace again</button><button class="btn d" id="l9-del" style="margin-left:auto">${I9('trash-2')}Delete</button></div>`;
+    <div class="row v9la" style="gap:10px;flex-wrap:wrap"><button class="btn" id="l9-an">${I9('calculator')}Analyze</button><button class="btn" id="l9-deal">${I9('kanban')}Make it a deal</button>${l.ph.length && typeof qbTextLead === 'function' ? `<button class="btn" id="l9-tx">${I9('message-square')}Text</button>` : ''}<button class="btn" id="l9-sk">${I9('search')}${l.ph.length ? 'Skip trace again' : 'Skip trace'}</button><button class="btn d" id="l9-del" style="margin-left:auto">${I9('trash-2')}Delete</button></div>`;
   else if (t === 'prop') { const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v).trim()).slice(0, 40);
     body = `<div class="row" style="gap:10px;margin-bottom:22px;flex-wrap:wrap"><a class="btn" href="${esc(zillowUrl(l))}" target="_blank" rel="noopener">${I9('external-link')}${l.url ? 'Open on Zillow' : 'Find on Zillow'}</a>${leadAddr(l) ? `<button class="btn" data-sv>${I9('binoculars')}Street View</button><button class="btn" data-crime>${I9('siren')}Crime map</button>` : ''}<button class="btn p" id="l9-an">${I9('calculator')}Analyze this property</button></div>
       ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '<div class="mu">This list has no property details for this lead. Zillow and Street View have the rest.</div>'}`; }
@@ -9435,7 +9435,7 @@ openLead = function (id, tab) {
     q('#l9-add').onclick = () => askPhone(dd => { if (dd.length !== 10) return toast('Enter a 10-digit number'); if (l.ph.some(p => p.d === dd)) return toast('Already on this lead'); l.ph.push({d:dd, s:'u', a:0, o:''}); leadSave(l); closeSheet(); openLead(id); }, () => desk() ? closeSheet() : openLead(id));
     q('#l9-deal').onclick = () => leadToDeal(l);
     if (q('#l9-tx')) q('#l9-tx').onclick = () => qbTextLead(l, (callable(l)[0] || l.ph[0]).d);
-    q('#l9-sk').onclick = () => { go('skip'); SK.tab = 'search'; SK.mode = 'address'; SK.c = {a:leadAddr(l), n:l.owner || ''}; SK.one = null; skRender(); };
+    q('#l9-sk').onclick = () => leadSkipInline(l);
     q('#l9-del').onclick = () => confirmDlg('Delete this lead?', `${l.owner || leadAddr(l)} and its ${a} logged calls will be removed from every device. This can't be undone.`, 'Delete lead', () => {
       audit('delete', `Deleted lead ${l.owner || ''} · ${leadAddr(l)}`); l.del = true; LL.byId.delete(l.id); LL.all = LL.all.filter(x => x !== l); leadSave(l); LL.sel = null; closeSheet(); renderLeads(); toast('Lead deleted'); }, () => desk() ? closeSheet() : openLead(id));
   }
@@ -9940,14 +9940,39 @@ async function openMuse() {
 
 /* 9.1 small Skip trace button on every lead row (same CyberBackgroundChecks engine as Buyers) */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lskip]'); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const l = LL.byId.get(b.dataset.lskip); if (!l || b.classList.contains('busy')) return; b.classList.add('busy');
-  Promise.resolve(skipLead(l, () => { renderLeadsSoon(); if (LL.sel === l.id) { try { openLead(l.id); } catch (x) {} } })).finally(() => b.classList.remove('busy')); }, true);
+  const l = LL.byId.get(b.dataset.lskip); if (!l) return; leadSkipInline(l, true); }, true);
 async function frSkip(id) {
   let l = LL.all.find(x => x.fr === id);
   if (!l) { await frMove([id]); l = LL.all.find(x => x.fr === id); }
   if (!l) return toast('This lead is already in your lists. Skip trace it there');
   return skipLead(l, () => { toast('Phones saved to the lead in your "Fresh leads" list'); renderLeadsSoon(); });
 }
+
+/* 9.2 skip trace inside the lead: results show in the lead, new phones save to it automatically */
+var LSK = {};
+var LSK_WHY = {noqc: 'QConnect is not installed or not running. Open Skip Trace › QConnect once to set it up.', busy: 'Another skip trace is running. Try again in a moment.', noname: 'This lead has no owner name.', company: 'The owner is a company. Skip trace finds people, not LLCs.',
+  vpn: 'Not on a US connection. Turn on the VPN (US), then press Skip trace again.', down: 'QConnect is not ready. Open Skip Trace › QConnect to start it.', check: 'The site check was not completed. Press Skip trace again.', blocked: 'The site check was not completed. Press Skip trace again.',
+  nodata: 'Add the owner name and state first.', none: 'No confident match found for this owner.', err: 'Skip trace failed. Press Skip trace again.'};
+function lskBox(l) {
+  const x = LSK[l.id]; if (!x) return '';
+  if (x.st === 'run') return `<div class="lskb run">${lu('search', 'spin')}<span>Searching CyberBackgroundChecks for <b>${esc(l.owner || '')}</b>…</span></div>`;
+  const r = x.res || {};
+  if (!r.r) return `<div class="lskb bad">${lu('circle-alert')}<span>${esc(LSK_WHY[r.why] || SK_MSG[r.why] || LSK_WHY.none)}</span><button class="lskx" data-lskx="${l.id}" title="Close">${lu('x')}</button></div>`;
+  const nw = new Set((r.add || []).map(p => p.d)), ph = r.r.phones || [];
+  return `<div class="lskb ok"><div class="lskh">${lu('circle-check')}<span><b>${ph.length} phone${ph.length === 1 ? '' : 's'} found</b> · ${esc(r.r.conf || '')}${nw.size ? ` · ${nw.size} new saved to this lead` : ' · all were already on this lead'}</span><button class="lskx" data-lskx="${l.id}" title="Close">${lu('x')}</button></div>
+    <small>${esc([r.r.name, r.r.age ? 'age ' + r.r.age : '', r.r.addr].filter(Boolean).join(' · '))}</small>
+    <div class="lskl">${ph.map(p => `<span class="${nw.has(p.d) ? 'n' : ''}">${esc(fmtPh(p.d))}${p.lt ? ` <i>${esc(p.lt)}</i>` : ''}${nw.has(p.d) ? ' <em>new</em>' : ''}</span>`).join('') || '<span>No phones listed for this person</span>'}</div></div>`;
+}
+function lskRedraw(l) { if (LL.sel === l.id) { try { openLead(l.id); } catch (e) {} } renderLeadsSoon(); }
+async function leadSkipInline(l, open) {
+  if (LSK[l.id] && LSK[l.id].st === 'run') return;
+  if (open && LL.sel !== l.id) { LL.sel = l.id; try { openLead(l.id); } catch (e) {} }
+  LSK[l.id] = {st: 'run'}; lskRedraw(l);
+  let res; try { res = await skipLead(l, null, true); } catch (e) { res = {n: 0, why: 'err'}; }
+  LSK[l.id] = {st: 'done', res: res || {n: 0, why: 'err'}}; lskRedraw(l);
+  if (res && res.r) toast(res.n ? `${res.n} new phone${res.n === 1 ? '' : 's'} saved to ${qbCap(cbClean(l.owner))}` : 'No new phones; all were already on this lead');
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lskx]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const l = LL.byId.get(b.dataset.lskx); delete LSK[b.dataset.lskx]; if (l) lskRedraw(l); }, true);
 
 go('home');
 $('.app').classList.remove('in');
