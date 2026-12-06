@@ -184,6 +184,7 @@ def main():
     pw = os.environ.get("QS_MUSE_PASSWORD") or cfg.get("password")
     team = os.environ.get("QS_TEAM_ID") or cfg.get("team")
     token = None
+    me = cfg.get("uid", "")
     for a in sys.argv:
         if a.startswith("--token="): token = a.split("=", 1)[1]
 
@@ -208,6 +209,7 @@ def main():
         except RuntimeError as e:
             die("login failed (%s). Check email/password in muse_config.json, or ask the owner to reconnect Muse." % e)
         token = r["idToken"]
+        me = r.get("localId", me)
     parent = "%s/documents/teams/%s" % (FS, team)
 
     # existing fresh leads (to skip duplicates) and old docs to clean up
@@ -235,11 +237,11 @@ def main():
         part = new[i:i + CHUNK]
         name = "%s/documents/teams/%s/leadChunks/__fresh_%s_%d" % (DB, team, stamp, i // CHUNK)
         writes.append({"update": {"name": name, "fields": {k: enc(v) for k, v in {
-            "listId": "__fresh", "lb": "", "leads": [], "fl": part, "n": len(part), "ad": now_ms,
+            "listId": "__fresh", "lb": me, "leads": [], "fl": part, "n": len(part), "ad": now_ms,
             "_by": "Muse", "_at": now, "states": sorted({x.get("s", "") for x in part if x.get("s")})}.items()}}})
     states = sorted({x.get("s", "") for x in new if x.get("s")})
     writes.append({"update": {"name": "%s/documents/teams/%s/leadChunks/__freshmeta" % (DB, team), "fields": {k: enc(v) for k, v in {
-        "listId": "__freshmeta", "lb": "", "leads": [], "_by": "Muse", "_at": now,
+        "listId": "__freshmeta", "lb": me, "leads": [], "_by": "Muse", "_at": now,
         "last": {"at": now_ms, "n": len(new), "dup": dup, "bad": len(bad), "states": states, "file": os.path.basename(args[0])[:80]}}.items()}}})
     for nm in old[:50]: writes.append({"delete": nm})
     try:

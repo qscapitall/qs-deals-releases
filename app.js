@@ -9856,7 +9856,7 @@ function frCard(x) {
 async function frMark(ids, s) {
   const st = {}; ids.forEach(id => { st[id] = s ? {s, by: myName(), at: Date.now()} : firebase.firestore.FieldValue.delete(); if (s) FR.st[id] = st[id]; else delete FR.st[id]; });
   renderLeads();
-  try { if (s) await tcol('leadChunks').doc('__freshst').set({listId: '__freshst', lb: '', leads: [], st}, {merge: true});
+  try { if (s) await tcol('leadChunks').doc('__freshst').set({listId: '__freshst', lb: myUid(), leads: [], st}, {merge: true});
     else { const up = {}; ids.forEach(id => up['st.' + id] = firebase.firestore.FieldValue.delete()); await tcol('leadChunks').doc('__freshst').update(up); } }
   catch (e) { toast('Saved on this device only. Check your connection'); }
 }
@@ -9928,7 +9928,7 @@ async function openMuse() {
       const cr = await a2.createUserWithEmailAndPassword(email, pass), mu = cr.user.uid; await cr.user.updateProfile({displayName: 'Muse (AI)'}).catch(() => {});
       await d2.collection('users').doc(mu).set({name: 'Muse (AI)', email, teamId: Team.teamId, bot: true}, {merge: true});
       await d2.collection('teams').doc(Team.teamId).collection('members').doc(mu).set({name: 'Muse (AI)', email, role: 'viewer', status: 'pending', joinedAt: firebase.firestore.FieldValue.serverTimestamp()});
-      await tcol('members').doc(mu).update({role: 'acq', status: 'active', bot: true, p: {lists: [], fresh: true, imp: false, exp: false, del: false, docs: false, bcontact: false, bman: false, bpub: false}});
+      await tcol('members').doc(mu).update({role: 'acq', status: 'active', bot: true, p: {fresh: true, imp: false, exp: false, del: false, docs: false, bcontact: false, bman: false, bpub: false}});
       const cc = {email, pass, uid: mu, team: Team.teamId, at: Date.now()}; await fbDb.collection('users').doc(myUid()).set({muse: cc}, {merge: true});
       try { await a2.signOut(); await app2.delete(); } catch (x) {} app2 = null;
       audit('access', 'Connected Muse'); toast('Muse is connected'); openMuse();
