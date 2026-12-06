@@ -215,7 +215,7 @@ def main():
     # existing fresh leads (to skip duplicates) and old docs to clean up
     try:
         q = http("POST", parent + ":runQuery", {"structuredQuery": {"from": [{"collectionId": "leadChunks"}],
-                 "where": {"fieldFilter": {"field": {"fieldPath": "listId"}, "op": "EQUAL", "value": {"stringValue": "__fresh"}}}}}, token)
+                 "where": {"fieldFilter": {"field": {"fieldPath": "lb"}, "op": "EQUAL", "value": {"stringValue": me}}}}}, token)
     except RuntimeError as e:
         die("could not read the app (%s). Muse may be disconnected; ask the owner to press Connect Muse again." % e)
     have, old = set(), []
@@ -224,6 +224,7 @@ def main():
         d = item.get("document")
         if not d: continue
         f = {k: dec(v) for k, v in d.get("fields", {}).items()}
+        if f.get("listId") != "__fresh": continue
         fl = f.get("fl") or []
         for x in fl:
             if isinstance(x, dict) and x.get("id"): have.add(x["id"])
