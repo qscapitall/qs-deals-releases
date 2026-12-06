@@ -3865,8 +3865,9 @@ function leadStats(pool) {
 const catCounts = pool => Object.fromEntries(LCATS.map(([k]) => [k, pool.filter(l => lcat(l, k)).length]));
 
 /* ----- Leads screen ----- */
-function renderLeads() {
-  const el = $('#leads-body'); if (!el) return; lmodeBar(); if (frOn()) return renderFresh();
+function renderLeads() { renderLeads0(); lmodeBar(); }
+function renderLeads0() {
+  const el = $('#leads-body'); if (!el) return; if (frOn()) return renderFresh();
   if (!LL.ready) { el.innerHTML = '<div class="empty"><b>Loading leads</b></div>'; return; }
   const pool = LL.all.filter(inList), cc = catCounts(pool), cat = curCat(), shown = leadPriority(leadFilter(LL.all)), nf = nFilters(), dk = desk();
   $('#leads-count').textContent = LL.lists.length ? `${curList() === 'all' ? 'All lists' : listName(curList())} · ${pool.length.toLocaleString('en-US')} leads` : 'Import a list to start calling';
@@ -9763,7 +9764,7 @@ function frF() { if (!S.frf || typeof S.frf !== 'object') S.frf = {state: '', co
 function frNormA(a, z, c) { return String(a || '').toLowerCase().replace(/\b(street|st|avenue|ave|road|rd|drive|dr|lane|ln|court|ct|boulevard|blvd|place|pl)\b\.?/g, '').replace(/[^a-z0-9]/g, '') + '|' + (String(z || '').slice(0, 5) || String(c || '').toLowerCase().replace(/[^a-z]/g, '')); }
 function frStatus(x) { const s = FR.st[x.id]; return s ? (s.s === 'm' ? 'moved' : s.s === 'd' ? 'dismissed' : 'new') : 'new'; }
 function frWhen(ms) { if (!ms) return ''; const d = new Date(ms), now = Date.now(), t = d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
-  if (now - ms < 36e5) return Math.max(1, Math.round((now - ms) / 6e4)) + ' min ago';
+  if (now - ms < 6e4) return 'just now'; if (now - ms < 36e5) return Math.round((now - ms) / 6e4) + ' min ago';
   if (sod(ms) === sod(now)) return 'today ' + t; if (sod(ms) === sod(now) - 864e5 || now - ms < 1728e5) return (sod(ms) === sod(now) - 864e5 ? 'yesterday ' : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' ') + t;
   return d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); }
 function frDate(s) { if (!s) return ''; const d = new Date(String(s).length === 10 ? s + 'T12:00:00' : s); return isNaN(d) ? String(s) : d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}); }
@@ -9792,12 +9793,13 @@ function frShown() {
 }
 function frNewCount() { const t = sod(Date.now()); return FR.items.filter(x => (x.ad || 0) >= t && frStatus(x) === 'new').length; }
 function lmodeBar() {
-  const s = $('#s-leads'); if (!s) return; let b = $('#lmodes');
-  if (!b) { b = document.createElement('div'); b.id = 'lmodes'; b.className = 'lmodes'; const w = s.querySelector('.lwrap'); s.insertBefore(b, w); }
+  const s = $('#s-leads'), el = $('#leads-body'); if (!s || !el) return; let b = $('#lmodes');
+  if (!b) { b = document.createElement('div'); b.id = 'lmodes'; b.className = 'lmodes'; }
+  if (el.firstChild !== b) el.insertBefore(b, el.firstChild);
   const n = FR.at ? frNewCount() : 0, fr = frOn();
   b.innerHTML = `<button data-lmode="up" class="${fr ? '' : 'on'}">${lu('upload')}<span>Uploaded leads</span><i>${(LL.lists || []).length}</i></button><button data-lmode="fresh" class="${fr ? 'on' : ''}">${lu('flame')}<span>Fresh leads</span>${n ? `<em>${n.toLocaleString('en-US')} new</em>` : ''}</button>`;
   s.classList.toggle('frmode', fr);
-  b.querySelectorAll('[data-lmode]').forEach(x => x.onclick = () => { S.lmode = x.dataset.lmode === 'fresh' ? 'fresh' : ''; save(); renderLeads(); if (frOn() && (!FR.at || Date.now() - FR.at > 6e5)) frLoad(); });
+  b.querySelectorAll('[data-lmode]').forEach(x => x.onclick = () => { S.lmode = x.dataset.lmode === 'fresh' ? 'fresh' : ''; save(); LL.sel = null; renderLeads(); if (frOn() && (!FR.at || Date.now() - FR.at > 6e5)) frLoad(); });
 }
 function frSel(id, label, opts, val) { return `<label class="frs"><small>${label}</small><select data-frf="${id}">${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(val) === String(k) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`; }
 function frUpList() {
@@ -9807,7 +9809,7 @@ function frUpList() {
   return `<details class="frlists" ${S.ui.frlOpen === false ? '' : 'open'}><summary>${lu('layers')}<span>Your uploaded lists</span><i>${LL.lists.length}</i>${lu('chevron-down')}</summary>${rows}</details>`;
 }
 function renderFresh() {
-  const el = $('#leads-body'); if (!el) return; lmodeBar();
+  const el = $('#leads-body'); if (!el) return;
   const sb = $('#lead-start'); if (sb) sb.style.display = 'none'; const side = $('#lside'); if (side) side.innerHTML = ''; const pane = $('#lead-pane'); if (pane) pane.innerHTML = '';
   const boss = !Team.on || !Team.me || isBoss(Team.me);
   if (!frCan()) { $('#leads-count').textContent = 'Fresh leads'; el.innerHTML = `<div class="lempty">${lu('lock', 'big')}<h3>Fresh leads are off for you</h3><p>Ask the team owner to turn on "See Fresh leads" for you in Team › your name.</p></div>`; return; }
@@ -9932,7 +9934,7 @@ async function openMuse() {
       audit('access', 'Connected Muse'); toast('Muse is connected'); openMuse();
     } catch (er) { try { if (app2) app2.delete(); } catch (x) {} b.disabled = false; b.textContent = 'Connect Muse'; toast('Could not connect Muse: ' + (er.message || er)); } };
 }
-(() => { const s = $('#s-leads'); if (s) lmodeBar(); setTimeout(() => { if (Team.on && Team.teamId && frCan()) frLoad(); }, 9000); })();
+(() => { setTimeout(() => { if (Team.on && Team.teamId && frCan()) frLoad(); }, 9000); })();
 
 go('home');
 $('.app').classList.remove('in');
