@@ -915,3 +915,8 @@ html #s-leads.frmode .frgrid{grid-template-columns:repeat(auto-fill,minmax(170px
 .frlt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.frlt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frlt small{font-size:12px;opacity:.6}
 .frlt u{display:block;height:4px;border-radius:4px;background:rgba(127,127,127,.16);overflow:hidden;margin-top:3px}.frlt u i{display:block;height:100%;background:var(--acc,#2f7cf6)}
 .lu.spin{animation:frspin 1s linear infinite}@keyframes frspin{to{transform:rotate(360deg)}}
+
+/* 9.1 lead-row skip trace */
+.lnum .lsk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;margin-right:4px;cursor:pointer;opacity:.55;vertical-align:middle;flex:none}
+.lnum .lsk:hover{opacity:1;background:rgba(47,124,246,.15);color:#2f7cf6}.lnum .lsk .lu{width:14px;height:14px}
+.lnum .lsk.busy{opacity:1;color:#2f7cf6}.lnum .lsk.busy .lu{animation:frspin 1s linear infinite}

@@ -3940,7 +3940,7 @@ function leadRow(l) {
   const a = attempts(l), cp = callable(l).length, d = l.disp, now = Date.now(), lc = lastCall(l);
   const cb = l.cb ? `<span class="pill ${l.cb < now ? 'r' : 'bl'}">${lu('calendar-clock')}${fmtWhen(l.cb)}</span>` : '';
   return `<button class="lrow ${LL.sel === l.id ? 'sel' : ''} ${d ? 'd-' + d : ''}" data-lead="${l.id}"><span class="mt"><b>${esc(l.owner || 'Unknown owner')}</b><small>${esc(leadAddr(l) || 'No address')}</small></span>
-    <span class="lnum">${l.ph.map(p => `<i class="pd ${PST[p.s][1]}" title="${fmtPh(p.d)} · ${PST[p.s][0]}"></i>`).join('')}<small>${cp}/${l.ph.length}</small></span>
+    <span class="lnum"><span class="lsk" role="button" tabindex="-1" data-lskip="${l.id}" title="Skip trace: find phones">${lu('search')}</span>${l.ph.map(p => `<i class="pd ${PST[p.s][1]}" title="${fmtPh(p.d)} · ${PST[p.s][0]}"></i>`).join('')}<small>${cp}/${l.ph.length}</small></span>
     <span class="ldisp">${HEAT[l.heat] ? `<span class="pill ${HEAT[l.heat][1]}">${HEAT[l.heat][0]}</span>` : ''}${d ? `<span class="pill ${LOUT_CLS[d]}">${LOUT_NAME[d]}</span>` : '<span class="pill mu">New</span>'}${cb}</span>
     <span class="latt">${a}</span><span class="llast">${lc ? ago(lc) : '—'}</span></button>`;
 }
@@ -4161,7 +4161,7 @@ function openLead(id, tab) {
   const body = LTAB === 'info' ? `
     <div class="glabel">Disposition</div><div class="lout">${LOUT.map(([k, t, c, ic]) => `<button data-ld="${k}" class="${l.disp === k ? 'on ' + c : ''}">${lu(ic)}${t}</button>`).join('')}</div>
     ${['int', 'ni', 'sold', 'inv'].includes(l.disp) || /^c_/.test(l.disp || '') ? `<button class="btn react" id="l-react">${lu('undo-2')}Reactivate · put back in the calling queue</button>` : ''}
-    <div class="glabel">Phone numbers · ${callable(l).length} of ${l.ph.length} callable</div><div class="group">${phs || '<div class="li"><span>No phone numbers</span></div>'}<button class="li tap" id="lp-add"><span class="b-t">${lu('plus')} Add a number</span></button>${!callable(l).length && typeof skipOk === 'function' && skipOk() ? `<button class="li tap" id="lp-skip"><span class="b-t">${lu('search')} Find phones (skip trace)</span><span class="val">Free</span></button>` : ''}</div>
+    <div class="glabel">Phone numbers · ${callable(l).length} of ${l.ph.length} callable</div><div class="group">${phs || '<div class="li"><span>No phone numbers</span></div>'}<button class="li tap" id="lp-add"><span class="b-t">${lu('plus')} Add a number</span></button><button class="li tap" id="lp-skip"><span class="b-t">${lu('search')} ${(l.ph || []).length ? 'Skip trace again' : 'Find phones (skip trace)'}</span><span class="val">Free</span></button></div>
     <div class="kp-hint" style="text-align:left;margin:6px 4px 0">Each number keeps its own tag and history. Tap a tag: Not verified → Valid → No answer → Wrong → Dead.</div>
     <div class="glabel">Callback</div><div class="group"><div class="li"><span>When</span><input class="inp" type="datetime-local" id="lcb" value="${cbv}"></div></div>
     <div class="cbq">${[['1h', 'In 1 hour'], ['t18', 'Today 6 PM'], ['m10', 'Tomorrow 10 AM'], ['d3', 'In 3 days'], ['w1', 'Next week']].map(([k, t]) => `<button data-cbq="${k}">${t}</button>`).join('')}${l.cb ? '<button data-cbq="clear" class="r-t">Clear</button>' : ''}</div>
@@ -7965,7 +7965,7 @@ async function skipCoreLocal(p) {
   return {s: 'ok', phones: cbPh(b), name: b.name, age: b.age, addr: b.cur, conf: res.label, people: [b]};
 }
 async function skipLead(l, after, quiet) {
-  if (!skipOk()) return toast('Skip trace works in the Windows and Android apps');
+  if (!skipOk()) return toast(window.QCWEB ? 'Install QConnect from Skip Trace first' : 'Skip trace works in the Windows and Android apps');
   if (SKIP.busy && !quiet) return toast('A skip trace is already running');
   const own = cbClean(l.owner); if (!own) { if (!quiet) toast('This lead has no owner name'); return {n: 0, why: 'noname'}; }
   if (cbEntity(own)) { if (!quiet) toast('The owner is a company. Skip trace finds people, not LLCs'); return {n: 0, why: 'company'}; }
@@ -9838,6 +9838,7 @@ function renderFresh() {
   if ($('#leads-body [data-frall]')) $('#leads-body [data-frall]').onclick = () => { const ids = frShown().filter(x => frStatus(x) === 'new' && !x._dup).map(x => x.id);
     confirmDlg(`Move ${ids.length.toLocaleString('en-US')} leads?`, 'They go into your "Fresh leads" calling list, ready to call. Leads already in your lists are skipped.', 'Move them', async () => { closeSheet(); await frMove(ids); }); };
   $$('#leads-body [data-frmv]').forEach(b => b.onclick = () => frMove([b.dataset.frmv]));
+  $$('#leads-body [data-frsk]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; b.innerHTML = lu('search') + 'Searching…'; try { await frSkip(b.dataset.frsk); } finally { if (b.isConnected) { b.disabled = false; b.innerHTML = lu('search') + 'Skip trace'; } } });
   $$('#leads-body [data-frdis]').forEach(b => b.onclick = () => frMark([b.dataset.frdis], 'd'));
   $$('#leads-body [data-frrest]').forEach(b => b.onclick = () => frMark([b.dataset.frrest], ''));
   $$('#leads-body [data-frsrc]').forEach(b => b.onclick = () => { const u = b.dataset.frsrc; try { openBrowser(u); } catch (e) { window.open(u, '_blank', 'noopener'); } });
@@ -9850,6 +9851,7 @@ function frCard(x) {
     ${x.x ? `<div class="frn">${esc(String(x.x).slice(0, 240))}</div>` : ''}${ph.length ? `<div class="frm">${lu('phone')} ${ph.slice(0, 3).map(p => esc(fmtPh(dig10(p)) || p)).join(' · ')}</div>` : ''}
     <div class="frb">${x._dup ? `<span class="frtag">${lu('check')}Already in your leads</span>` : ''}${st === 'moved' ? `<span class="frtag g">${lu('check')}Moved to my leads</span>` : ''}${st === 'dismissed' ? `<span class="frtag">Dismissed</span>` : ''}
       ${x.u ? `<button class="btn sm" data-frsrc="${esc(x.u)}">${lu('external-link')}Source</button>` : ''}
+      ${!x._dup || st === 'moved' ? `<button class="btn sm" data-frsk="${esc(x.id)}">${lu('search')}Skip trace</button>` : ''}
       ${st === 'new' && !x._dup ? `<button class="btn sm pri" data-frmv="${esc(x.id)}">${lu('folder')}Move to my leads</button>` : ''}
       ${st === 'new' ? `<button class="btn sm" data-frdis="${esc(x.id)}">${lu('x')}Dismiss</button>` : `<button class="btn sm" data-frrest="${esc(x.id)}">${lu('undo-2')}Back to new</button>`}</div></div>`;
 }
@@ -9935,6 +9937,17 @@ async function openMuse() {
     } catch (er) { try { if (app2) app2.delete(); } catch (x) {} b.disabled = false; b.textContent = 'Connect Muse'; toast('Could not connect Muse: ' + (er.message || er)); } };
 }
 (() => { setTimeout(() => { if (Team.on && Team.teamId && frCan()) frLoad(); }, 9000); })();
+
+/* 9.1 small Skip trace button on every lead row (same CyberBackgroundChecks engine as Buyers) */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lskip]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const l = LL.byId.get(b.dataset.lskip); if (!l || b.classList.contains('busy')) return; b.classList.add('busy');
+  Promise.resolve(skipLead(l, () => { renderLeadsSoon(); if (LL.sel === l.id) { try { openLead(l.id); } catch (x) {} } })).finally(() => b.classList.remove('busy')); }, true);
+async function frSkip(id) {
+  let l = LL.all.find(x => x.fr === id);
+  if (!l) { await frMove([id]); l = LL.all.find(x => x.fr === id); }
+  if (!l) return toast('This lead is already in your lists. Skip trace it there');
+  return skipLead(l, () => { toast('Phones saved to the lead in your "Fresh leads" list'); renderLeadsSoon(); });
+}
 
 go('home');
 $('.app').classList.remove('in');
