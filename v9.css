@@ -938,3 +938,20 @@ html #s-leads.frmode .frgrid{grid-template-columns:repeat(auto-fill,minmax(170px
 /* 9.3 record toggle */
 .rectg.on{color:#e5484d!important;border-color:rgba(229,72,77,.5)!important;background:rgba(229,72,77,.1)!important}
 .rectg .lu{width:14px;height:14px}
+/* 9.5 Calc option B: one deal at a time, result on top, shared property folded */
+.v9cv.b9 .b9wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.v9cv.b9 .b9hero{padding:20px 22px!important;gap:14px!important}
+.v9cv.b9 .b9hero .v9vh .big{font-size:40px!important;line-height:1.05}
+.v9cv.b9 .b9hero .kv{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.v9cv.b9 .b9hero .v9sum{display:flex;flex-direction:column;gap:10px}
+.v9cv.b9 .b9deal{padding:18px 20px!important}
+.v9cv.b9 .b9deal .v9d>*,.v9cv.b9 .b9deal .v9l>*{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important;gap:12px 14px!important}
+.v9cv.b9 .b9fold{padding:0!important;overflow:hidden}
+.v9cv.b9 .b9fold>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px 20px;cursor:pointer;user-select:none}
+.v9cv.b9 .b9fold>summary::-webkit-details-marker{display:none}
+.v9cv.b9 .b9fold>summary span{font-weight:600;font-size:15px}
+.v9cv.b9 .b9fold>summary small{opacity:.55;font-size:12.5px;flex:1}
+.v9cv.b9 .b9fold>summary .lu{width:18px;height:18px;opacity:.6;transition:transform .2s}
+.v9cv.b9 .b9fold[open]>summary .lu{transform:rotate(180deg)}
+.v9cv.b9 .b9fold>:not(summary){margin:0 20px 18px}
+.v9cv.b9 .b9fold .v9p>*{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important;gap:12px 14px!important}

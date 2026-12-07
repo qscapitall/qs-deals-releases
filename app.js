@@ -9462,8 +9462,13 @@ function v9CalcShell(id) {
   const sc = $('#s-' + id); if (!sc || sc.querySelector('.v9cv')) return sc;
   const deal = $('#' + id + '-deal'), prop = $('#' + id + '-prop'), num = $('#' + id + '-num'), sum = $('#' + id + '-sum'); if (!deal || !prop || !num || !sum) return null;
   const w = document.createElement('div'); w.className = 'v9 v9cv';
-  w.innerHTML = `<div class="calc"><div class="col" style="gap:24px"><div class="card col" style="gap:18px"><span class="lbl">${CALC9[id][0]}</span><div class="v9d"></div></div><div class="card col" style="gap:18px"><span class="lbl">${CALC9[id][1]}</span><div class="v9p"></div></div>${id === 'cash' ? '<div class="card col" style="gap:18px"><span class="lbl">The loan</span><div class="v9l"></div></div>' : ''}</div>
-    <div class="verdict"><div class="card col v9vc" style="gap:18px"></div><div class="card col v9mc" style="gap:10px"><span class="lbl">Numbers</span></div></div></div>`;
+  w.classList.add('b9');
+  w.innerHTML = `<div class="b9wrap"><div class="card col v9vc b9hero"></div>
+    <div class="card col b9deal"><span class="lbl">${id === 'flip' ? 'Your deal' : 'Your offer'}</span><div class="v9d"></div></div>
+    ${id === 'cash' ? '<div class="card col b9deal"><span class="lbl">The loan</span><div class="v9l"></div></div>' : ''}
+    <details class="card b9fold" ${S.ui.b9prop ? 'open' : ''} data-b9="b9prop"><summary><span>Property numbers</span><small>Shared by every deal type</small>${lu('chevron-down')}</summary><div class="v9p"></div></details>
+    <details class="card col v9mc b9fold" ${S.ui.b9num ? 'open' : ''} data-b9="b9num"><summary><span>All the numbers</span><small>Full breakdown</small>${lu('chevron-down')}</summary></details></div>`;
+  w.querySelectorAll('[data-b9]').forEach(d => d.ontoggle = () => { S.ui[d.dataset.b9] = d.open; save(); });
   const panels = sc.querySelector('.panels'); (panels || sum).before(w);
   w.querySelector('.v9d').append(deal); w.querySelector('.v9p').append(prop);
   const mc = w.querySelector('.v9mc'); const nl = num.closest('.panel') || num; [...nl.children].forEach(c => mc.append(c)); if (!mc.contains(num)) mc.append(num);
