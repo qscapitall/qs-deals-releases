@@ -10001,13 +10001,14 @@ async function frSplit() {
 setInterval(() => { try { if (LL.ready && !FR_SPLIT && (!Team.on || canEditRole()) && LL.lists.some(x => x.fresh && !x.fst)) frSplit(); } catch (e) {} }, 5000);
 
 /* 9.4 Calc: type a number once, every deal type uses it (price, ARV, down, payment, rate, balloon, closing) */
-var CALC_LINK = [['cash.offer', 'sf.price', 'st.price', 'hy.price', 'flip.offer'], ['p.arv', 'sf.arv'], ['sf.downPct', 'hy.downPct'], ['sf.pay', 'hy.pay'], ['sf.rate', 'hy.rate'], ['sf.balloon', 'hy.balloon'], ['cash.closePct', 'flip.closePct']];
+var CALC_LINK = [['cash.offer', 'st.price', 'hy.price', 'flip.offer'], ['p.arv', 'sf.arv'], ['sf.downPct', 'hy.downPct'], ['sf.pay', 'hy.pay'], ['sf.rate', 'hy.rate'], ['sf.balloon', 'hy.balloon'], ['cash.closePct', 'flip.closePct']];
 function calcGet(k) { const [a, b] = k.split('.'); return S[a] ? S[a][b] : undefined; }
 function calcPut(k, v) { const [a, b] = k.split('.'); if (!S[a]) return; S[a][b] = v; }
 function calcLink(key) {
   try { if (/^(cash|flip)\.closeAmt$/.test(key)) key = key.replace('closeAmt', 'closePct');
     const g = CALC_LINK.find(x => x.includes(key)); if (!g) return; const v = calcGet(key); g.forEach(k => { if (k !== key) calcPut(k, v); }); } catch (e) {}
 }
+(() => { try { if (!lsGet('.sfAuto1', false)) { S.sf.price = null; lsSet('.sfAuto1', true); save(); } } catch (e) {} })();
 (() => { try { let ch = false; CALC_LINK.forEach(g => { const v = g.map(calcGet).find(x => x != null && x !== ''); if (v == null) return; g.forEach(k => { if (calcGet(k) == null) { calcPut(k, v); ch = true; } }); }); if (ch) save(); } catch (e) {} })();
 
 go('home');
