@@ -956,3 +956,17 @@ html #s-leads.frmode .frgrid{grid-template-columns:repeat(auto-fill,minmax(170px
 .v9cv.b9 .b9fold>:not(summary){margin:0 20px 18px}
 .v9cv.b9 .b9fold .v9p>*{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important;gap:12px 14px!important}
 .v9cv.b9 .b9hero>.v9sum{background:none!important;border:0!important;padding:0!important;min-height:0!important;box-shadow:none!important}
+/* 9.6 Calc B: full width + motion */
+.v9cv.b9 .b9wrap{max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:minmax(0,1fr);gap:16px!important}
+@media (min-width:1250px){.v9cv.b9 .b9wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.v9cv.b9 .b9wrap>.b9hero{grid-column:1;grid-row:1 / span 2;align-self:start}.v9cv.b9 .b9wrap>.b9deal{grid-column:2}.v9cv.b9 .b9wrap>.b9fold{grid-column:1 / -1}}
+@keyframes b9in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes b9pop{0%{transform:scale(.9);opacity:.4}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+@keyframes b9open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.screen.on .v9cv.b9 .b9wrap>*{animation:b9in .45s cubic-bezier(.2,.8,.2,1) both}
+.screen.on .v9cv.b9 .b9wrap>*:nth-child(2){animation-delay:.06s}.screen.on .v9cv.b9 .b9wrap>*:nth-child(3){animation-delay:.12s}.screen.on .v9cv.b9 .b9wrap>*:nth-child(4){animation-delay:.18s}.screen.on .v9cv.b9 .b9wrap>*:nth-child(5){animation-delay:.24s}
+.screen.on .v9cv.b9 .b9hero .v9ring,.screen.on .v9cv.b9 .b9hero .big{animation:b9pop .6s cubic-bezier(.2,.8,.2,1) .15s both}
+.v9cv.b9 .b9hero .kv>*{transition:transform .2s,background .2s}.v9cv.b9 .b9hero .kv>*:hover{transform:translateY(-2px)}
+.v9cv.b9 .card{transition:border-color .2s,box-shadow .2s}.v9cv.b9 .card:hover{border-color:rgba(47,124,246,.35)!important}
+.v9cv.b9 .b9fold[open]>:not(summary){animation:b9open .3s ease both}
+.v9cv.b9 .v9f input{transition:border-color .15s,box-shadow .15s}.v9cv.b9 .v9f input:focus{box-shadow:0 0 0 3px rgba(47,124,246,.25)!important}
+@media (prefers-reduced-motion:reduce){.v9cv.b9 *{animation:none!important;transition:none!important}}
