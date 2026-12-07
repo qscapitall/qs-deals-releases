@@ -4236,7 +4236,7 @@ const e164 = d => (d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' 
 const CREC = {on:false}, REC_DAYS = 30, REC_PART = 900000;
 const recCan = () => !!(QSR() && QSR().recSave && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
 const recTeamAll = () => !!(Team.on && Team.team && Team.team.recAll);
-const recWant = () => recCan() && (recTeamAll() || lsGet('.recOn', false) === true);
+const recWant = () => recCan() && lsGet('.recOn2', false) === true;
 const recTm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const recId = () => ('r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
 function recLeadOf(d) { const n = String(d).replace(/\D/g, '').slice(-10);
@@ -4530,7 +4530,7 @@ async function openMyKey() {
 }
 /* Settings: Record calls */
 function openRecSet() {
-  const adm = Team.on && isAdminRole(), all = recTeamAll(), mine = lsGet('.recOn', false) === true;
+  const adm = Team.on && isAdminRole(), all = recTeamAll(), mine = lsGet('.recOn2', false) === true;
   openSheet(`<div class="grab"></div><div class="sh"><span style="width:52px"></span><b>Call recording</b><button class="x" data-close>Done</button></div><div class="dsc">
     <div class="kp-hint" style="text-align:left;margin:0 4px 10px">Records <b>your microphone and the PC’s sound</b>, so both voices are saved when the call plays through this PC (Phone Link, a headset, Google Voice, WhatsApp or Twilio). Calls on the phone’s own speaker record only your voice. Recording starts when you press Call and stops when you log the outcome.</div>
     <div class="group">
@@ -4542,7 +4542,7 @@ function openRecSet() {
     <button class="btn pri" id="rs-list" style="width:100%;margin-top:12px">${lu('headphones')}${adm ? 'Listen to team calls' : 'My recorded calls'}</button>
     <div class="warnbox" style="margin-top:12px"><b>The law.</b> California, Florida, Illinois, Maryland, Massachusetts, Montana, New Hampshire, Pennsylvania and Washington need everyone on the call to agree. Say “This call is recorded” at the start. You are responsible for the rules where you call.</div>
     <div class="kp-hint" style="text-align:left;margin:10px 4px 0">${Team.on ? 'Owners and admins hear every call; callers hear their own. Uploads are deleted after 30 days. ' : ''}A copy stays on this PC in Documents, QS Deals Recordings.</div></div>`, true);
-  if ($('#rs-me')) $('#rs-me').onclick = () => { if (all) return; lsSet('.recOn', !mine); if (!mine) toast('Calls on this PC will be recorded'); openRecSet(); };
+  if ($('#rs-me')) $('#rs-me').onclick = () => { lsSet('.recOn2', !mine); if (!mine) toast('Calls on this PC will be recorded'); openRecSet(); };
   if ($('#rs-all')) $('#rs-all').onclick = async () => { try { await fbDb.collection('teams').doc(Team.teamId).update({recAll:!all}); Team.team = {...Team.team, recAll:!all}; audit('access', `Turned ${!all ? 'on' : 'off'} call recording for the whole team`); openRecSet(); } catch (e) { toast('Could not save. Check your connection'); } };
   if ($('#rs-list')) $('#rs-list').onclick = () => openRecs();
   if ($('#rs-train')) $('#rs-train').onclick = () => openTrain();
@@ -4765,7 +4765,8 @@ function prepHtml(l) { if (!coachWant()) return ''; const p = l.prep || {}, fill
 document.addEventListener('input', e => { const i = e.target.closest && e.target.closest('[data-prep]'); if (!i) return; const l = LL.byId && LL.byId.get(i.dataset.lid); if (!l) return; l.prep = l.prep || {};
   const k = i.dataset.prep, v = i.tagName === 'TEXTAREA' ? i.value.slice(0, 1500) : i.value.replace(/[^\d.]/g, ''); if (v === '') delete l.prep[k]; else l.prep[k] = i.tagName === 'TEXTAREA' ? v : +v;
   clearTimeout(i._t); i._t = setTimeout(() => leadSave(l, true), 600); });
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prepwho],[data-coachtg],.cprep summary'); if (!b) return;
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prepwho],[data-coachtg],[data-rectg],.cprep summary'); if (!b) return;
+  if (b.dataset.rectg !== undefined) { e.preventDefault(); e.stopPropagation(); const on = !recWant(); lsSet('.recOn2', on); if (!on && CREC.on && CREC.keep) { recStop(''); toast('Recording stopped and saved. Calls are not recorded now'); } else toast(on ? 'Recording is on: your next calls are recorded' : 'Recording is off'); $$('[data-rectg]').forEach(x => { x.classList.toggle('on', on); x.innerHTML = lu('mic') + 'Record ' + (on ? 'on' : 'off'); }); try { dialRefreshSoft(); } catch (x) {} return; }
   if (b.matches('.cprep summary')) { S.ui.prepOpen = !b.parentElement.open; return; }
   if (b.dataset.coachtg !== undefined) { e.preventDefault(); const on = !coachWant(); lsSet('.coach', on); if (!on) { coachStop(); if (CREC.on && !CREC.keep) recStop(''); } else if (CREC.on) coachStart(coachLeadNow(), CREC.streams[0], CREC.both ? CREC.streams[1] : null, CREC.ac);
     toast(on ? 'AI call helper is on' : 'AI call helper is off'); dialRefreshSoft(); return; }
@@ -5038,7 +5039,7 @@ function dialShow() {
         <button class="dni na ${x.s === 'n' ? 'on' : ''}" data-mark="n" data-num="${x.d}" title="No answer (A)">${lu('phone-off')}</button>
         <button class="dni wr ${x.s === 'x' ? 'on' : ''}" data-mark="x" data-num="${x.d}" title="Wrong number (W)">${lu('circle-x')}</button>
         <button class="dni dd ${x.s === 'd' ? 'on' : ''}" data-mark="d" data-num="${x.d}" title="Dead or disconnected (X)">${lu('skull')}</button></div>`; }).join('')}</div>
-      <div class="dcall"><button class="dcallb" id="dl-call" title="Call (D)">${lu('phone-call')}Call ${fmtPh(p.d)}</button><button class="dcopy" id="dl-copy" title="Copy (C)">${lu('copy')}Copy</button>${coachCan() ? `<button class="dcopy coachtg ${coachWant() ? 'on' : ''}" data-coachtg title="AI call helper: shows what to say during the call">${lu('sparkles')}AI helper ${coachWant() ? 'on' : 'off'}</button>` : ''}</div>
+      <div class="dcall"><button class="dcallb" id="dl-call" title="Call (D)">${lu('phone-call')}Call ${fmtPh(p.d)}</button><button class="dcopy" id="dl-copy" title="Copy (C)">${lu('copy')}Copy</button>${coachCan() ? `<button class="dcopy coachtg ${coachWant() ? 'on' : ''}" data-coachtg title="AI call helper: shows what to say during the call">${lu('sparkles')}AI helper ${coachWant() ? 'on' : 'off'}</button>` : ''}${recCan() ? `<button class="dcopy rectg ${recWant() ? 'on' : ''}" data-rectg title="Record calls on this PC: tap to turn on or off">${lu('mic')}Record ${recWant() ? 'on' : 'off'}</button>` : ''}</div>
       ${(() => { const si = Math.min(+S.smsPick || 0, smsTpls().length - 1), txt = smsText(l, si); return `<div class="dsms"><div class="dsh">${lu('message-square')}<b>Text message</b><div class="dsp">${smsTpls().map(([n], i) => `<button data-smsi="${i}" class="${i === si ? 'on' : ''}">${esc(n)}</button>`).join('')}</div><button class="ibs" id="dl-smsedit" title="Edit templates">${lu('pencil')}</button></div>
         <div class="dst" id="dl-smst">${esc(txt)}</div>
         <div class="dsb"><button class="btn pri" id="dl-smscp">${lu('copy')}Copy text</button>${APP ? `<a class="btn" id="dl-smsgo" href="sms:${e164(p.d)}?body=${encodeURIComponent(txt)}">${lu('send')}Send SMS</a>` : ''}</div></div>`; })()}
@@ -5105,7 +5106,7 @@ function dialHtmlB({l, phs, p, tot, nt, c, tried, pcSay, facts}) {
       <div class="dnum"><button class="nav" id="dl-pp" ${phs.length > 1 ? '' : 'disabled'} title="Previous number (←)">${lu('chevron-left')}</button>
         <div><small>Number to call</small><b>${fmtPh(p.d)}<span class="recdot" data-recdot="${p.d}"></span></b><span><span class="ptag ${PST[p.s][1]}">${PST[p.s][0]}</span>number ${DIAL.pi + 1} of ${phs.length} · ${p.a || 0} ${p.a === 1 ? 'call' : 'calls'}</span></div>
         <button class="nav" id="dl-np" ${phs.length > 1 ? '' : 'disabled'} title="Next number (→)">${lu('chevron-right')}</button></div>
-      <div class="dcall"><button class="dcallb" id="dl-call" title="Call (D)">${lu('phone-call')}Call ${fmtPh(p.d)}</button><button class="dcopy" id="dl-copy" title="Copy (C)">${lu('copy')}Copy</button>${coachCan() ? `<button class="dcopy coachtg ${coachWant() ? 'on' : ''}" data-coachtg title="AI call helper: shows what to say during the call">${lu('sparkles')}AI helper ${coachWant() ? 'on' : 'off'}</button>` : ''}</div>
+      <div class="dcall"><button class="dcallb" id="dl-call" title="Call (D)">${lu('phone-call')}Call ${fmtPh(p.d)}</button><button class="dcopy" id="dl-copy" title="Copy (C)">${lu('copy')}Copy</button>${coachCan() ? `<button class="dcopy coachtg ${coachWant() ? 'on' : ''}" data-coachtg title="AI call helper: shows what to say during the call">${lu('sparkles')}AI helper ${coachWant() ? 'on' : 'off'}</button>` : ''}${recCan() ? `<button class="dcopy rectg ${recWant() ? 'on' : ''}" data-rectg title="Record calls on this PC: tap to turn on or off">${lu('mic')}Record ${recWant() ? 'on' : 'off'}</button>` : ''}</div>
       ${prepHtml(l)}
       <div class="dbsec">All numbers · ${l.ph.length}</div>
       <div class="dnl">${l.ph.map(x => { const dead = x.s === 'x' || x.s === 'd'; return `<div class="dnr ${dead ? 'off' : ''} ${x.d === p.d ? 'cur' : ''}" data-pick="${x.d}">
@@ -9383,7 +9384,7 @@ openLead = function (id, tab) {
   let body = '';
   if (t === 'info') body = `
     ${['int', 'ni', 'sold', 'inv'].includes(d) || /^c_/.test(d || '') ? `<button class="btn" id="l9-react" style="align-self:flex-start">${I9('undo-2')}Reactivate · put back in the calling queue</button>` : ''}
-    <div class="sec"><div class="sech"><span class="lbl">Phone numbers</span><button class="btn g sm" id="l9-add">${I9('plus')}Add number</button></div>
+    <div class="sec"><div class="sech"><span class="lbl">Phone numbers</span>${recCan() ? `<button class="btn g sm rectg ${recWant() ? 'on' : ''}" data-rectg title="Record calls: tap to turn on or off">${lu('mic')}Record ${recWant() ? 'on' : 'off'}</button>` : ''}<button class="btn g sm" id="l9-add">${I9('plus')}Add number</button></div>
       <div class="phones">${l.ph.map((p, i) => `<div class="phc"><div class="tx"><b>${fmtPh(p.d)}</b><small>${p.a || 0} ${p.a === 1 ? 'call' : 'calls'} · <button class="tag ${({v:'gr', n:'am', x:'rd', d:'rd'})[p.s] || ''}" style="border:0" data-pst="${i}" title="Tap to change">${PST[p.s][0]}</button></small></div><button class="ib" data-copy="${p.d}" title="Copy">${I9('copy')}</button><button class="callb" data-dialn="${p.d}" title="Call">${I9('phone')}</button></div>`).join('') || '<div class="mu">No phone numbers yet.</div>'}</div>${lskBox(l)}</div>
     <div class="sec"><div class="sech"><span class="lbl">How did the call go?</span><span class="mu" style="font-size:12.5px">Keys 1–8 work too</span></div>
       <div class="outs">${outs.map(([k, n, c, ic], i) => `<button class="out ${({int:'int', ni:'ni', wrong:'wrong', vm:'vm', sold:'sold', inv:'inv', cb:'cb', dnc:'dnc'})[k] || ''} ${d === k ? 'sel' : ''}" data-ld="${k}">${i < 8 ? `<kbd>${i + 1}</kbd>` : ''}${I9(LU[ic] ? ic : 'tag')}${esc(n)}</button>`).join('')}</div></div>
@@ -9866,15 +9867,15 @@ async function frMove(ids) {
   if (!LL.ready) await leadsLoad();
   const mine = frMine(), pick = ids.map(id => FR.items.find(x => x.id === id)).filter(x => x && !mine.has(frNormA(x.a, x.z, x.c)));
   if (!pick.length) { toast('Those leads are already in your lists'); return; }
-  let lst = LL.lists.find(x => x.fresh) || LL.lists.find(x => x.name === 'Fresh leads');
-  if (!lst) { lst = {id: 'L' + uid(), name: 'Fresh leads', cr: Date.now(), fresh: true}; await listSave(lst); LL.lists.push(lst); }
-  const lid = lst.id, base = LL.all.filter(l => l.l === lid).length, now = Date.now(); let n = 0; const recs = [];
-  for (const x of pick) { const idx = base + n++, xx = {'Lead type': FR_TNAME[x.t] || 'Other', 'Source': x.sn || FR_SNAME[x.src] || 'Muse'}; if (x.co) xx['County'] = x.co; if (x.fd) xx['Filed'] = x.fd; if (x.cs) xx['Case number'] = x.cs; if (x.amt) xx['Amount'] = String(x.amt); if (x.u) xx['Source link'] = x.u; if (x.x) xx['Notes'] = String(x.x).slice(0, 500);
+  const now = Date.now(), recs = [], made = new Set(), byLst = {};
+  for (const x of pick) { const lst = await frStateList(x.s), lid = lst.id; made.add(lst.name); if (byLst[lid] == null) byLst[lid] = LL.all.filter(l => l.l === lid).length; const idx = byLst[lid]++;
+    const xx = {'Lead type': FR_TNAME[x.t] || 'Other', 'Source': x.sn || FR_SNAME[x.src] || 'Muse'}; if (x.co) xx['County'] = x.co; if (x.fd) xx['Filed'] = x.fd; if (x.cs) xx['Case number'] = x.cs; if (x.amt) xx['Amount'] = String(x.amt); if (x.u) xx['Source link'] = x.u; if (x.x) xx['Notes'] = String(x.x).slice(0, 500);
     if (x.ma) { xx['Mailing Address'] = x.ma; if (x.mc) xx['Mailing City'] = x.mc; if (x.ms) xx['Mailing State'] = x.ms; if (x.mz) xx['Mailing Zip'] = x.mz; }
     recs.push({id: 'f' + uid() + idx.toString(36), l: lid, c: lid + '_' + Math.floor(idx / LCHUNK), n: idx, owner: x.n || '', addr: x.a || '', city: x.c || '', st: x.s || '', zip: x.z || '', url: x.u || '', em: '', ph: (x.ph || []).map(dig10).filter(d => d.length === 10).slice(0, 5).map(d => ({d, s: 'u', a: 0, o: ''})), x: xx, disp: '', cb: null, notes: {}, nlog: [], h: [], cr: now, u: now, fr: x.id}); }
+  const lst = {name: [...made].join(', ')};
   for (let i = 0; i < recs.length; i += 500) await lPutMany('leads', recs.slice(i, i + 500)); new Set(recs.map(r => r.c)).forEach(cid => lsync.dirty(cid));
   await leadsLoad(); await frMark(pick.map(x => x.id), 'm'); audit('import', `Moved ${recs.length} fresh leads to Leads`); major();
-  toast(`${recs.length.toLocaleString('en-US')} moved to your "${lst.name}" list${ids.length - recs.length ? ` · ${ids.length - recs.length} already there` : ''}`);
+  toast(`${recs.length.toLocaleString('en-US')} moved to ${made.size > 1 ? 'your state lists: ' : 'your list '}${lst.name}${ids.length - recs.length ? ` · ${ids.length - recs.length} already there` : ''}`);
 }
 /* ----- Muse: its own team login, made by the owner with one tap ----- */
 function musePrompt(c) {
@@ -9973,6 +9974,31 @@ async function leadSkipInline(l, open) {
   if (res && res.r) toast(res.n ? `${res.n} new phone${res.n === 1 ? '' : 's'} saved to ${qbCap(cbClean(l.owner))}` : 'No new phones; all were already on this lead');
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lskx]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const l = LL.byId.get(b.dataset.lskx); delete LSK[b.dataset.lskx]; if (l) lskRedraw(l); }, true);
+
+/* 9.3 Fresh leads go into one list per state ("Fresh leads · NJ"); an older mixed "Fresh leads" list is split once */
+async function frStateList(st) {
+  const k = String(st || '').toUpperCase() || 'Other', name = 'Fresh leads · ' + k;
+  let lst = LL.lists.find(x => x.fresh && x.fst === k) || LL.lists.find(x => x.name === name);
+  if (!lst) { lst = {id: 'L' + uid(), name, cr: Date.now(), fresh: true, fst: k}; await listSave(lst); LL.lists.push(lst); }
+  return lst;
+}
+var FR_SPLIT = false;
+async function frSplit() {
+  if (FR_SPLIT || !LL.ready) return; const mixed = LL.lists.filter(x => x.fresh && !x.fst); if (!mixed.length) return; FR_SPLIT = true;
+  try {
+    for (const m of mixed) {
+      const ls = LL.all.filter(l => l.l === m.id), cnt = {};
+      for (const l of ls) { const lst = await frStateList(l.st), lid = lst.id; if (cnt[lid] == null) cnt[lid] = LL.all.filter(x => x.l === lid).length; const idx = cnt[lid]++; l.l = lid; l.n = idx; l.c = lid + '_' + Math.floor(idx / LCHUNK); l.u = Date.now(); }
+      for (let i = 0; i < ls.length; i += 500) await lPutMany('leads', ls.slice(i, i + 500));
+      new Set(ls.map(l => l.c)).forEach(cid => lsync.dirty(cid));
+      await lDel('lists', m.id); LL.lists = LL.lists.filter(x => x.id !== m.id); setTimeout(() => lsync.dropList(m.id), 4000);
+      if (S.leadList === m.id) S.leadList = 'all';
+      audit('import', `Split ${m.name} into one list per state (${ls.length} leads)`);
+    }
+    await leadsLoad(); save(); renderLeads(); toast('Fresh leads are now in one list per state');
+  } catch (e) { FR_SPLIT = false; console.error('frSplit', e); }
+}
+setInterval(() => { try { if (LL.ready && !FR_SPLIT && (!Team.on || canEditRole()) && LL.lists.some(x => x.fresh && !x.fst)) frSplit(); } catch (e) {} }, 5000);
 
 go('home');
 $('.app').classList.remove('in');

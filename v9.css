@@ -934,3 +934,7 @@ html #s-leads.frmode .frgrid{grid-template-columns:repeat(auto-fill,minmax(170px
 .lskl{display:flex;flex-wrap:wrap;gap:6px}.lskl span{font-size:12.5px;padding:4px 9px;border-radius:999px;background:rgba(127,127,127,.12)}
 .lskl span.n{background:rgba(34,197,94,.16);color:#16a34a;font-weight:600}.lskl i{font-style:normal;opacity:.65;font-size:11px}.lskl em{font-style:normal;font-size:10.5px;font-weight:700}
 .lskx{border:0;background:transparent;color:inherit;opacity:.55;cursor:pointer;padding:2px;display:grid;place-items:center;flex:none}.lskx .lu{width:14px;height:14px}.lskx:hover{opacity:1}
+
+/* 9.3 record toggle */
+.rectg.on{color:#e5484d!important;border-color:rgba(229,72,77,.5)!important;background:rgba(229,72,77,.1)!important}
+.rectg .lu{width:14px;height:14px}
