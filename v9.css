@@ -955,3 +955,4 @@ html #s-leads.frmode .frgrid{grid-template-columns:repeat(auto-fill,minmax(170px
 .v9cv.b9 .b9fold[open]>summary .lu{transform:rotate(180deg)}
 .v9cv.b9 .b9fold>:not(summary){margin:0 20px 18px}
 .v9cv.b9 .b9fold .v9p>*{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important;gap:12px 14px!important}
+.v9cv.b9 .b9hero>.v9sum{background:none!important;border:0!important;padding:0!important;min-height:0!important;box-shadow:none!important}
