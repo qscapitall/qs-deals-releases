@@ -1182,8 +1182,8 @@ function openKeypad(key) {
     else { if (raw.includes('.') && raw.split('.')[1].length >= 2) return; if (raw.replace('.', '').length >= 9) return; raw = raw === '0' ? k : raw + k; }
     show();
   });
-  $$('#sheet [data-chip]').forEach(b => b.onclick = () => { const c = chips[+b.dataset.chip]; c[1](); save(); renderAll(); if (!c[2]) closeSheet(); });
-  $('#kp-auto').onclick = () => { if (f.auto) f.auto(); else f.set(null); save(); renderAll(); closeSheet(); };
+  $$('#sheet [data-chip]').forEach(b => b.onclick = () => { const c = chips[+b.dataset.chip]; c[1](); calcLink(key); save(); renderAll(); if (!c[2]) closeSheet(); });
+  $('#kp-auto').onclick = () => { if (f.auto) f.auto(); else f.set(null); calcLink(key); save(); renderAll(); closeSheet(); };
   const kh = e => {
     if (!$('#kv')) return document.removeEventListener('keydown', kh);
     const map = {Backspace:'del', Delete:'del', '.':'.', ',':'.'};
@@ -1193,7 +1193,7 @@ function openKeypad(key) {
     else if (e.key === 'Escape') { e.preventDefault(); closeSheet(); }
   };
   document.addEventListener('keydown', kh); onCloseSheet = () => document.removeEventListener('keydown', kh);
-  $('#kp-done').onclick = () => { if (raw) { f.set(parseFloat(raw)); save(); renderAll(); flash(key); Sound.play('success'); } if (key === 'set.fee') openSettings(); else closeSheet(); };
+  $('#kp-done').onclick = () => { if (raw) { f.set(parseFloat(raw)); calcLink(key); save(); renderAll(); flash(key); Sound.play('success'); } if (key === 'set.fee') openSettings(); else closeSheet(); };
 }
 
 function flash(key) { $$(`.screen.on [data-edit="${key}"] b, .screen.on .summary .v, .screen.on .stat b`).forEach(b => { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }); }
@@ -9999,6 +9999,16 @@ async function frSplit() {
   } catch (e) { FR_SPLIT = false; console.error('frSplit', e); }
 }
 setInterval(() => { try { if (LL.ready && !FR_SPLIT && (!Team.on || canEditRole()) && LL.lists.some(x => x.fresh && !x.fst)) frSplit(); } catch (e) {} }, 5000);
+
+/* 9.4 Calc: type a number once, every deal type uses it (price, ARV, down, payment, rate, balloon, closing) */
+var CALC_LINK = [['cash.offer', 'sf.price', 'st.price', 'hy.price', 'flip.offer'], ['p.arv', 'sf.arv'], ['sf.downPct', 'hy.downPct'], ['sf.pay', 'hy.pay'], ['sf.rate', 'hy.rate'], ['sf.balloon', 'hy.balloon'], ['cash.closePct', 'flip.closePct']];
+function calcGet(k) { const [a, b] = k.split('.'); return S[a] ? S[a][b] : undefined; }
+function calcPut(k, v) { const [a, b] = k.split('.'); if (!S[a]) return; S[a][b] = v; }
+function calcLink(key) {
+  try { if (/^(cash|flip)\.closeAmt$/.test(key)) key = key.replace('closeAmt', 'closePct');
+    const g = CALC_LINK.find(x => x.includes(key)); if (!g) return; const v = calcGet(key); g.forEach(k => { if (k !== key) calcPut(k, v); }); } catch (e) {}
+}
+(() => { try { let ch = false; CALC_LINK.forEach(g => { const v = g.map(calcGet).find(x => x != null && x !== ''); if (v == null) return; g.forEach(k => { if (calcGet(k) == null) { calcPut(k, v); ch = true; } }); }); if (ch) save(); } catch (e) {} })();
 
 go('home');
 $('.app').classList.remove('in');
