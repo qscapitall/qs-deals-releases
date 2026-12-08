@@ -54,6 +54,7 @@ One CSV (or a JSON list of objects) per run. Header row with these names, any or
 | amount | | 18250 (amount owed, if listed) |
 | phones | | 3135550101;3135550102 |
 | mailing_address, mailing_city, mailing_state, mailing_zip | | owner's mailing address if different |
+| reason | strongly wanted | Inherited, lives out of state (one short line: why they may sell) |
 | notes | | Estate of John Johnson, PR: Mary Johnson |
 
 Sample `sample.csv`:

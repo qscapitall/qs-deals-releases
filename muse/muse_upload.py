@@ -14,7 +14,8 @@ Needs Python 3.8+ and nothing else. Reads muse_config.json from the same folder:
 Columns (any order, extra columns are ignored; owner_name or address is required):
     owner_name, address, city, state, zip, county, lead_type, source_type, source_name,
     source_url, filed_date, case_number, amount, phones, mailing_address, mailing_city,
-    mailing_state, mailing_zip, notes
+    mailing_state, mailing_zip, reason, notes
+    reason = one short line: why this owner may want to sell (e.g. "Inherited, lives out of state")
 """
 import csv, datetime, hashlib, json, os, re, sys, time, urllib.error, urllib.request
 
@@ -47,6 +48,7 @@ ALIASES = {
     "amt": ["amount", "balance", "amount_due", "judgment", "debt"], "ph": ["phones", "phone", "phone_numbers"],
     "ma": ["mailing_address", "mail_address"], "mc": ["mailing_city", "mail_city"], "ms": ["mailing_state", "mail_state"], "mz": ["mailing_zip", "mail_zip"],
     "x": ["notes", "note", "details", "description"],
+    "r": ["reason", "why", "motivation", "why_selling", "reason_to_sell"],
 }
 
 
@@ -136,6 +138,7 @@ def clean(s, n=300):
 def to_lead(r, now_ms):
     L = {k: clean(pick(r, k)) for k in ("n", "a", "c", "s", "z", "co", "sn", "u", "cs", "ma", "mc", "ms", "mz")}
     L["x"] = clean(pick(r, "x"), 600)
+    L["r"] = clean(pick(r, "r"), 160)
     if not L["n"] and not L["a"]: return None, "no owner_name and no address"
     L["s"] = L["s"].upper()[:2]
     if L["s"] and L["s"] not in STATES: return None, "bad state '%s' (use 2 letters like MI)" % L["s"]
