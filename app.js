@@ -4165,7 +4165,7 @@ function openLead(id, tab) {
     <div class="kp-hint" style="text-align:left;margin:6px 4px 0">Each number keeps its own tag and history. Tap a tag: Not verified → Valid → No answer → Wrong → Dead.</div>
     <div class="glabel">Callback</div><div class="group"><div class="li"><span>When</span><input class="inp" type="datetime-local" id="lcb" value="${cbv}"></div></div>
     <div class="cbq">${[['1h', 'In 1 hour'], ['t18', 'Today 6 PM'], ['m10', 'Tomorrow 10 AM'], ['d3', 'In 3 days'], ['w1', 'Next week']].map(([k, t]) => `<button data-cbq="${k}">${t}</button>`).join('')}${l.cb ? '<button data-cbq="clear" class="r-t">Clear</button>' : ''}</div>
-    ${Object.keys(l.x || {}).length ? `<div class="glabel">Property details</div><div class="group">${Object.entries(l.x).slice(0, 24).map(([k, v]) => li(esc(k), `<span style="white-space:normal;text-align:right">${esc(v)}</span>`)).join('')}</div>` : ''}
+    ${Object.keys(l.x || {}).length ? `<div class="glabel">Property details</div><div class="group">${Object.entries(l.x).slice(0, 24).map(([k, v]) => li(esc(k), `<span style="white-space:normal;text-align:right">${esc(xNum(k, v))}</span>`)).join('')}</div>` : ''}
     <div class="row2" style="margin-top:14px"><button class="btn" id="l-deal">${lu('kanban')}Make it a deal</button><button class="btn danger" id="l-del">${lu('trash-2')}Delete lead</button></div>`
   : LTAB === 'notes' ? `<div class="group">
       ${[['mot', 'Motivation', 'Why selling'], ['ask', 'Asking price', '$0'], ['cond', 'Condition', 'Needs roof, turnkey…'], ['mort', 'Mortgage balance', '$0'], ['time', 'Timeline', '30 days']].map(([k, t, ph]) => `<div class="li"><span>${t}</span><input class="inp" data-ln="${k}" value="${esc(nt[k] || '')}" placeholder="${ph}"></div>`).join('')}</div>
@@ -8806,7 +8806,7 @@ function ndLeadPane(id, prop) {
     const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v).trim()).slice(0, 40);
     const box = document.createElement('div'); box.className = 'ndprop';
     box.innerHTML = `<div class="ndpacts"><a class="btn" href="${esc(zl ? zl.getAttribute('href') : zillowUrl(l))}" target="_blank" rel="noopener">${lu('external-link')}${l.url ? 'Open on Zillow' : 'Find on Zillow'}</a></div>
-      ${facts.length ? `<div class="ndfacts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : `<div class="ndempty">This list has no property details for this lead. Zillow and Street View have the rest.</div>`}`;
+      ${facts.length ? `<div class="ndfacts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : `<div class="ndempty">This list has no property details for this lead. Zillow and Street View have the rest.</div>`}`;
     const ra = box.querySelector('.ndpacts'); if (sv) ra.append(sv); if (cr) ra.append(cr);
     const an = document.createElement('button'); an.className = 'btn pri'; an.innerHTML = `${lu('calculator')}Analyze this property`; an.onclick = () => ndAnalyzeLead(id); ra.append(an);
     ra.querySelectorAll('.da').forEach(b => { b.className = 'btn'; });
@@ -9393,7 +9393,7 @@ openLead = function (id, tab) {
     <div class="row v9la" style="gap:10px;flex-wrap:wrap"><button class="btn" id="l9-an">${I9('calculator')}Analyze</button><button class="btn" id="l9-deal">${I9('kanban')}Make it a deal</button>${l.ph.length && typeof qbTextLead === 'function' ? `<button class="btn" id="l9-tx">${I9('message-square')}Text</button>` : ''}<button class="btn" id="l9-sk">${I9('search')}${l.ph.length ? 'Skip trace again' : 'Skip trace'}</button><button class="btn d" id="l9-del" style="margin-left:auto">${I9('trash-2')}Delete</button></div>`;
   else if (t === 'prop') { const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v).trim()).slice(0, 40);
     body = `<div class="row" style="gap:10px;margin-bottom:22px;flex-wrap:wrap"><a class="btn" href="${esc(zillowUrl(l))}" target="_blank" rel="noopener">${I9('external-link')}${l.url ? 'Open on Zillow' : 'Find on Zillow'}</a>${leadAddr(l) ? `<button class="btn" data-sv>${I9('binoculars')}Street View</button><button class="btn" data-crime>${I9('siren')}Crime map</button>` : ''}<button class="btn p" id="l9-an">${I9('calculator')}Analyze this property</button></div>
-      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '<div class="mu">This list has no property details for this lead. Zillow and Street View have the rest.</div>'}`; }
+      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : '<div class="mu">This list has no property details for this lead. Zillow and Street View have the rest.</div>'}`; }
   else if (t === 'notes') body = `<div class="sec"><div class="facts v9nf" style="grid-template-columns:repeat(3,1fr)">${[['mot', 'Motivation', 'Why selling'], ['ask', 'Asking price', '$0'], ['time', 'Timeline', '30 days'], ['cond', 'Condition', 'Needs roof, turnkey…'], ['mort', 'Mortgage', '$0']].map(([k, n, ph]) => `<label><span>${n}</span><input data-ln="${k}" value="${esc(nt[k] || '')}" placeholder="${ph}"></label>`).join('')}</div></div>
     <div class="sec"><span class="lbl">Add a note</span><textarea class="inp" id="l9-nn" placeholder="What did the seller say?">${esc(draftGet(id, 'note'))}</textarea><div><button class="btn p" id="l9-na">Save note</button></div></div>
     <div class="sec"><span class="lbl">All notes</span>${notesLog.map(n => `<div class="card" style="padding:16px 18px"><div>${esc(n.txt)}</div><small class="mu">${fmtWhen(n.t)}${n.k === 'call' ? ' · call to ' + fmtPh(n.p) + ' · ' + (LOUT_NAME[n.o] || '') : ''}</small></div>`).join('') || '<div class="mu">No notes yet.</div>'}</div>`;
@@ -9885,7 +9885,7 @@ async function frMove(ids) {
   if (!pick.length) { toast('Those leads are already in your lists'); return; }
   const now = Date.now(), recs = [], made = new Set(), byLst = {};
   for (const x of pick) { const lst = await frStateList(x.s), lid = lst.id; made.add(lst.name); if (byLst[lid] == null) byLst[lid] = LL.all.filter(l => l.l === lid).length; const idx = byLst[lid]++;
-    const xx = {'Lead type': FR_TNAME[x.t] || 'Other', 'Source': x.sn || FR_SNAME[x.src] || 'Muse'}; if (x.co) xx['County'] = x.co; if (x.fd) xx['Filed'] = x.fd; if (x.cs) xx['Case number'] = x.cs; if (x.amt) xx['Amount'] = String(x.amt); if (x.u) xx['Source link'] = x.u; if (x.x) xx['Notes'] = String(x.x).slice(0, 500);
+    const xx = {'Motivation': frWhy(x), 'Lead type': FR_TNAME[x.t] || 'Other', 'Source': x.sn || FR_SNAME[x.src] || 'Muse'}; if (x.co) xx['County'] = x.co; if (x.fd) xx['Filed'] = x.fd; if (x.cs) xx['Case number'] = x.cs; if (x.amt) xx['Amount owed'] = frMoney(x.amt); if (x.u) xx['Source link'] = x.u; if (x.x) xx['Notes'] = String(x.x).slice(0, 500);
     if (x.ma) { xx['Mailing Address'] = x.ma; if (x.mc) xx['Mailing City'] = x.mc; if (x.ms) xx['Mailing State'] = x.ms; if (x.mz) xx['Mailing Zip'] = x.mz; }
     recs.push({id: 'f' + uid() + idx.toString(36), l: lid, c: lid + '_' + Math.floor(idx / LCHUNK), n: idx, owner: x.n || '', addr: x.a || '', city: x.c || '', st: x.s || '', zip: x.z || '', url: x.u || '', em: '', ph: (x.ph || []).map(dig10).filter(d => d.length === 10).slice(0, 5).map(d => ({d, s: 'u', a: 0, o: ''})), x: xx, disp: '', cb: null, notes: {}, nlog: [], h: [], cr: now, u: now, fr: x.id}); }
   const lst = {name: [...made].join(', ')};
@@ -10026,6 +10026,27 @@ function calcLink(key) {
 }
 (() => { try { if (!lsGet('.sfAuto1', false)) { S.sf.price = null; lsSet('.sfAuto1', true); save(); } } catch (e) {} })();
 (() => { try { let ch = false; CALC_LINK.forEach(g => { const v = g.map(calcGet).find(x => x != null && x !== ''); if (v == null) return; g.forEach(k => { if (calcGet(k) == null) { calcPut(k, v); ch = true; } }); }); if (ch) save(); } catch (e) {} })();
+
+/* 9.8 numbers with commas in lead details; fresh-lead motivation carried into "Why selling" */
+function frMoney(v) { const n = +String(v).replace(/[$,\s]/g, ''); if (!isFinite(n)) return String(v); return '$' + n.toLocaleString('en-US', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); }
+function xNum(k, v) {
+  const t = String(v == null ? '' : v).trim(); if (!/^\$?-?\d{4,}(\.\d+)?$/.test(t)) return t;
+  if (/zip|postal|year|built|since|case|file|parcel|apn|pin\b|\bid\b|phone|account|instrument|document|doc\b|census|fips|lot\s*#/i.test(k)) return t;
+  if (/amount|price|value|equity|balance|owed|debt|loan|mortgage|tax|lien|judg|payment|rent|arv|cost|\$/i.test(k) || t[0] === '$') return frMoney(t);
+  const n = +t; return n.toLocaleString('en-US', {maximumFractionDigits: 2});
+}
+var FR_FIXED = false;
+async function frFixMoved() {
+  if (FR_FIXED || !LL.ready || !FR.at) return; FR_FIXED = true;
+  try { const byId = new Map(FR.items.map(x => [x.id, x])), tn = Object.fromEntries(FR_TYPES.map(([k, t]) => [t, k])), ch = [];
+    LL.all.forEach(l => { if (!l.fr || !l.x) return; let c = false; const x = l.x;
+      if (!x['Motivation']) { const f = byId.get(l.fr) || {t: tn[x['Lead type']] || 'other', amt: x['Amount'] || x['Amount owed'], ms: x['Mailing State'], s: l.st}; const nx = {'Motivation': frWhy(f)}; Object.assign(nx, x); l.x = nx; c = true; }
+      if (x['Amount'] != null && x['Amount owed'] == null) { const v = l.x['Amount']; delete l.x['Amount']; l.x['Amount owed'] = frMoney(v); c = true; }
+      if (c) { l.u = Date.now(); ch.push(l); } });
+    if (ch.length) { for (let i = 0; i < ch.length; i += 500) await lPutMany('leads', ch.slice(i, i + 500)); new Set(ch.map(l => l.c)).forEach(cid => lsync.dirty(cid)); renderLeadsSoon(); }
+  } catch (e) { FR_FIXED = false; console.error('frFixMoved', e); }
+}
+setInterval(() => { try { if (!FR_FIXED && LL.ready && (!Team.on || canEditRole())) { if (!FR.at && !FR.busy && Team.on && Team.teamId && frCan()) frLoad(); else if (FR.at) frFixMoved(); } } catch (e) {} }, 6000);
 
 go('home');
 $('.app').classList.remove('in');
