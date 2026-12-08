@@ -9592,14 +9592,12 @@ if (window.QCWEB) {
   };
 }
 
-/* double-click any name, phone number or address to copy it */
+/* double-click any name, phone number or address to highlight it (no copying) */
 document.addEventListener('dblclick', e => {
   const tg = e.target; if (!tg || tg.closest('input,textarea,select,[contenteditable]')) return;
   const el = tg.closest('b,small,h1,h2,h3,strong,em,td,a,.tag,.lname,[data-aid],span,div'); if (!el) return;
   let t = (el.innerText || '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 160 || el.querySelector('button,input,svg.i:not(:only-child)')) return;
-  t = t.replace(/^(Call back|Callback)\s+/i, '');
-  try { window.getSelection().removeAllRanges(); } catch (x) {}
-  copyText(t); toast('Copied: ' + (t.length > 40 ? t.slice(0, 40) + '…' : t));
+  try { const sel = window.getSelection(), rg = document.createRange(); rg.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(rg); } catch (x) {}
 }, true);
 
 
