@@ -5014,7 +5014,7 @@ function dialShow() {
   const p = phs[DIAL.pi], tot = DIAL.ids.length, nt = l.notes || {}, c = dcfg(), tried = DIAL.tried[l.id] || [];
   const pcSay = !!APP || (desk() && 'speechSynthesis' in window);
   LL.sel = l.id; if (desk()) { $$('#lead-list .lrow').forEach(r => r.classList.toggle('sel', r.dataset.lead === l.id)); const r = $(`#lead-list [data-lead="${l.id}"]`); if (r) r.scrollIntoView({block:'nearest'}); }
-  const facts = Object.entries(l.x || {}).filter(([k]) => /bed|bath|sq|value|equity|year|built|price|est|type|vacant|absentee|mortgage|loan|owned/i.test(k)).slice(0, 8);
+  const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v == null ? '' : v).trim() && !/^motivation$/i.test(k)).slice(0, 40);
   const lastH = (l.h || []).slice(-3).reverse();
   const root = dialView(desk() ? dialHtmlB({l, phs, p, tot, nt, c, tried, pcSay, facts}) : `<div class="dial" data-dial>
     <div class="dtop"><button class="x" id="dl-stop">${lu('square')}${DIAL.single ? 'Close' : 'Stop'}</button>${DIAL.single ? '' : `<button class="x dref" data-lrefresh title="Refresh: only Not contacted leads">${lu('refresh-cw')}</button>`}<div class="dprog"><b>${DIAL.single ? 'Call mode' : `Lead ${DIAL.i + 1} of ${tot.toLocaleString('en-US')}`}</b>${DIAL.single ? '' : `<i><i style="width:${(DIAL.i / tot * 100).toFixed(1)}%"></i></i><small>${DIAL.done} logged</small>`}</div>${DIAL.single ? '<span style="width:60px"></span>' : `<button class="x" id="dl-pause">${lu('pause')}Pause</button>`}</div>
@@ -5081,7 +5081,10 @@ function dialShow() {
   fixAddr(l); DIAL.ids.slice(DIAL.i + 1, DIAL.i + 4).forEach(id => fixAddr(LL.byId.get(id)));
   q('#dl-note').oninput = e => draftSet(l.id, 'call', e.target.value);
   if (q('#dl-skip')) q('#dl-skip').onclick = dialSkip;
-  q('#dl-open').onclick = () => { if (desk()) { const id = l.id; dsave(); dialStop(); openLead(id); } else { const id = l.id; onCloseSheet = null; openLead(id); onCloseSheet = () => { setTimeout(() => { DIAL.on = true; dialShow(); }, 60); }; } };
+  qa('[data-ln]').forEach(i => { i.oninput = () => { l.notes = l.notes || {}; l.notes[i.dataset.ln] = i.value; clearTimeout(i._t); i._t = setTimeout(() => leadSave(l, true), 400); }; });
+  if (q('#dl-nn')) q('#dl-nn').oninput = e => draftSet(l.id, 'note', e.target.value);
+  if (q('#dl-na')) q('#dl-na').onclick = () => { const v = q('#dl-nn').value.trim(); if (!v) return toast('Write the note first'); (l.nlog = l.nlog || []).push({t:Date.now(), txt:v}); draftSet(l.id, 'note', ''); leadSave(l); toast('Note saved'); S.ui.dtab = 'notes'; dialShow(); };
+  if (q('#dl-open')) q('#dl-open').onclick = () => { if (desk()) { const id = l.id; dsave(); dialStop(); openLead(id); } else { const id = l.id; onCloseSheet = null; openLead(id); onCloseSheet = () => { setTimeout(() => { DIAL.on = true; dialShow(); }, 60); }; } };
   if (q('#dl-cfg')) q('#dl-cfg').onclick = dialSettings;
 }
 /* PC call mode, Command Center layout: header (progress, owner, address, tabs), one tab at a time, outcomes fixed at the bottom */
@@ -5123,14 +5126,15 @@ function dialHtmlB({l, phs, p, tot, nt, c, tried, pcSay, facts}) {
     <div class="dbp ${tab === 'script' ? 'on' : ''}" data-dpane="script">${scrCard(l)}</div>
     <div class="dbp ${tab === 'prop' ? 'on' : ''}" data-dpane="prop">
       <div class="dacts three"><a class="da z" href="${esc(zillowUrl(l))}" target="_blank" rel="noopener" title="Open on Zillow">${lu('map-pin')}<span>Zillow</span></a><button class="da sv" data-sv title="Open Google Street View at this house">${lu('binoculars')}<span>Street View</span></button><button class="da cr" data-crime title="SpotCrime map around this house">${lu('siren')}<span>Crime map</span></button></div>
+      ${dialMot(l)}
       <div class="dbsec">Details</div>
-      <div class="dbfacts">${[['List', listName(l.l)], ['Calls so far', String(attempts(l))], l.cb ? ['Callback', fmtWhen(l.cb)] : null, ...facts].filter(Boolean).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+      <div class="dbfacts">${[['List', listName(l.l)], ['Calls so far', String(attempts(l))], l.cb ? ['Callback', fmtWhen(l.cb)] : null, ...facts].filter(Boolean).map(([k, v]) => xIsNote(k) ? `<div class="xnote"><small>${esc(k)}</small>${noteList(v)}</div>` : `<div><small>${esc(k)}</small><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>
     </div>
     <div class="dbp ${tab === 'notes' ? 'on' : ''}" data-dpane="notes">
-      ${seller.length ? `<div class="dbsec">Seller</div><div class="dbfacts">${seller.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>` : ''}
-      <div class="dbsec">Notes · ${notes.length}</div>
-      ${notes.length ? `<div class="tl">${notes.map(n => `<div class="tli"><i class="${n.k === 'call' ? LOUT_CLS[n.o] || '' : 'nt'}"></i><div><b>${esc(n.txt)}</b><em>${fmtWhen(n.t)}${n.k === 'call' && n.o ? ' · ' + (LOUT_NAME[n.o] || '') : ''}</em></div></div>`).join('')}</div>` : '<div class="dbempty">No notes yet. Type one in the note box below. It is saved with the outcome.</div>'}
-      <button class="btn" id="dl-open">${lu('file-text')}Open lead details to edit notes</button>
+      <div class="facts v9nf dnf">${[['mot', 'Motivation', 'Why selling'], ['ask', 'Asking price', '$0'], ['time', 'Timeline', '30 days'], ['cond', 'Condition', 'Needs roof, turnkey…'], ['mort', 'Mortgage', '$0']].map(([k, n, ph]) => `<label><span>${n}</span><input data-ln="${k}" value="${esc(nt[k] || '')}" placeholder="${ph}"></label>`).join('')}</div>
+      <div class="dbsec">Add a note</div><textarea class="inp" id="dl-nn" placeholder="What did the seller say?">${esc(draftGet(l.id, 'note'))}</textarea><div style="margin:8px 0 4px"><button class="btn pri" id="dl-na">Save note</button></div>
+      <div class="dbsec">All notes · ${notes.length}</div>
+      ${notes.length ? `<div class="tl">${notes.map(n => `<div class="tli"><i class="${n.k === 'call' ? LOUT_CLS[n.o] || '' : 'nt'}"></i><div><b>${esc(n.txt)}</b><em>${fmtWhen(n.t)}${n.k === 'call' && n.o ? ' · ' + (LOUT_NAME[n.o] || '') : ''}</em></div></div>`).join('')}</div>` : '<div class="dbempty">No notes yet.</div>'}
     </div>
     <div class="dbp ${tab === 'hist' ? 'on' : ''}" data-dpane="hist">
       ${hist.length ? `<div class="tl">${hist.map(h => `<div class="tli"><i class="${LOUT_CLS[h.o] || ''}"></i><div><b>${LOUT_NAME[h.o] || h.o} · ${fmtPh(h.p)}</b>${h.n ? `<small>${esc(h.n)}</small>` : ''}<em>${fmtWhen(h.t)} · ${ago(h.t)}</em>${recBtn(h)}</div></div>`).join('')}</div>` : '<div class="dbempty">No calls yet. Every call you log shows here with the number, time, outcome and note.</div>'}
@@ -9394,6 +9398,7 @@ openLead = function (id, tab) {
   else if (t === 'prop') { const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v).trim()).slice(0, 40);
     body = `<div class="row" style="gap:10px;margin-bottom:22px;flex-wrap:wrap"><a class="btn" href="${esc(zillowUrl(l))}" target="_blank" rel="noopener">${I9('external-link')}${l.url ? 'Open on Zillow' : 'Find on Zillow'}</a>${leadAddr(l) ? `<button class="btn" data-sv>${I9('binoculars')}Street View</button><button class="btn" data-crime>${I9('siren')}Crime map</button>` : ''}<button class="btn p" id="l9-an">${I9('calculator')}Analyze this property</button></div>
       ${facts.length ? `<div class="facts">${facts.map(([k, v]) => xIsNote(k) ? `<div class="xnote"><span>${esc(k)}</span>${noteList(v)}</div>` : `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : '<div class="mu">This list has no property details for this lead. Zillow and Street View have the rest.</div>'}`; }
+  else if (t === 'text') body = leadTextHtml(l);
   else if (t === 'notes') body = `<div class="sec"><div class="facts v9nf" style="grid-template-columns:repeat(3,1fr)">${[['mot', 'Motivation', 'Why selling'], ['ask', 'Asking price', '$0'], ['time', 'Timeline', '30 days'], ['cond', 'Condition', 'Needs roof, turnkey…'], ['mort', 'Mortgage', '$0']].map(([k, n, ph]) => `<label><span>${n}</span><input data-ln="${k}" value="${esc(nt[k] || '')}" placeholder="${ph}"></label>`).join('')}</div></div>
     <div class="sec"><span class="lbl">Add a note</span><textarea class="inp" id="l9-nn" placeholder="What did the seller say?">${esc(draftGet(id, 'note'))}</textarea><div><button class="btn p" id="l9-na">Save note</button></div></div>
     <div class="sec"><span class="lbl">All notes</span>${notesLog.map(n => `<div class="card" style="padding:16px 18px"><div>${esc(n.txt)}</div><small class="mu">${fmtWhen(n.t)}${n.k === 'call' ? ' · call to ' + fmtPh(n.p) + ' · ' + (LOUT_NAME[n.o] || '') : ''}</small></div>`).join('') || '<div class="mu">No notes yet.</div>'}</div>`;
@@ -9404,12 +9409,13 @@ openLead = function (id, tab) {
       <h2 class="lname">${esc(l.owner || 'Unknown owner')}</h2><div class="row mu" style="margin-top:8px;font-size:15px;gap:8px">${I9('map-pin')}<span data-aid="${l.id}" data-af="full">${esc(leadAddr(l) || 'No address')}</span></div>
       <div class="chips" style="margin-top:14px">${HEAT[l.heat] ? `<span class="tag ${l.heat === 'hot' ? 'rd' : l.heat === 'warm' ? 'am' : 'bl'}">${HEAT[l.heat][0]}</span>` : ''}${d ? `<span class="tag ${tagOf9(d)}">${esc(LOUT_NAME[d] || d)}</span>` : '<span class="tag">Not contacted</span>'}<span class="tag">${a} ${a === 1 ? 'call' : 'calls'}</span>${l.cb ? `<span class="tag am">${I9('calendar-clock')} ${fmtWhen(l.cb)}</span>` : ''}<span class="tag">${esc(listName(l.l))}</span></div></div>
       <div class="row" style="gap:10px"><button class="btn" id="l9-more">${I9('layers')}More</button><button class="btn p" id="l9-call">${I9('phone-call')}Call mode</button></div></div>
-    <div class="tabs">${[['info', 'Overview'], ['prop', 'Property'], ['notes', 'Notes', notesLog.length], ['hist', 'History', a]].map(x => `<button class="${t === x[0] ? 'on' : ''}" data-lt="${x[0]}">${x[1]}${x[2] != null ? `<span class="n">${x[2]}</span>` : ''}</button>`).join('')}</div>
+    <div class="tabs">${[['info', 'Overview'], ['prop', 'Property'], ['notes', 'Notes', notesLog.length], ['text', 'Text'], ['hist', 'History', a]].map(x => `<button class="${t === x[0] ? 'on' : ''}" data-lt="${x[0]}">${x[1]}${x[2] != null ? `<span class="n">${x[2]}</span>` : ''}</button>`).join('')}</div>
     ${S.ui.scrOpen && typeof scrCard === 'function' ? scrCard(l) : ''}<div class="v9lb lbody" data-leadk="${id}">${body}</div></div></div>`;
   const root = lview(html); if (!root) return;
   const q = s => root.querySelector(s), qa = s => [...root.querySelectorAll(s)], again = () => openLead(id, LTAB);
   try { fixAddr(l); } catch (e) {}
   qa('[data-lt]').forEach(b => b.onclick = () => openLead(id, b.dataset.lt));
+  try { leadTextBind(root, l); } catch (e) { console.error('lead text', e); }
   if (q('#l9-back')) q('#l9-back').onclick = () => { closeSheet(); };
   q('#l9-call').onclick = () => { if (!desk()) closeSheet(); const ids = dialQueue().filter(x => x !== id); startDial([id, ...ids]); };
   q('#l9-more').onclick = e => { const p = ndPop(e.currentTarget, `<div class="ndmenu">
@@ -10056,6 +10062,28 @@ async function frFixMoved() {
   } catch (e) { FR_FIXED = false; console.error('frFixMoved', e); }
 }
 setInterval(() => { try { if (!FR_FIXED && LL.ready && (!Team.on || canEditRole())) { if (!FR.at && !FR.busy && Team.on && Team.teamId && frCan()) frLoad(); else if (FR.at) frFixMoved(); } } catch (e) {} }, 6000);
+
+/* 9.12 call mode = lead page: motivation box in call mode; Text tab on the lead page */
+function dialMot(l) { try { const {said, out} = why86(l); if (!said.length && !out.length) return ''; return `<div class="wprop" style="margin-top:12px">${lu('lightbulb')}<div><b>Motivation</b>${said.map(([h, v]) => `<p>${esc(v)}</p>`).join('')}${out.length ? `<div class="wtags">${out.map(([ic, t]) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div></div>`; } catch (e) { return ''; } }
+var LTX = {};
+function leadTextHtml(l) {
+  const phs = (l.ph || []).filter(p => p.s !== 'x' && p.s !== 'd'); if (!phs.length) return `<div class="empty" style="padding:30px 16px"><b>No phone number to text</b>Skip trace or add a number first.</div>`;
+  const st = LTX[l.id] || (LTX[l.id] = {d: phs[0].d, i: Math.min(+S.smsPick || 0, smsTpls().length - 1)}); if (!phs.some(p => p.d === st.d)) st.d = phs[0].d;
+  const msg = st.msg != null ? st.msg : smsText(l, st.i), qb = typeof qbUrl === 'function' && qbUrl();
+  return `<div class="sec ltx"><span class="lbl">Send to</span><div class="ltxn">${phs.map(p => `<button class="${p.d === st.d ? 'on' : ''}" data-ltxn="${p.d}">${esc(fmtPh(p.d))}<small>${esc(PST[p.s] ? PST[p.s][0] : '')}</small></button>`).join('')}</div>
+    <span class="lbl" style="margin-top:14px">Template</span><div class="ltxt">${smsTpls().map(([n], i) => `<button class="${i === st.i && st.msg == null ? 'on' : ''}" data-ltxi="${i}">${esc(n)}</button>`).join('')}</div>
+    <textarea class="inp" id="ltx-msg" rows="5" style="margin-top:14px">${esc(msg)}</textarea>
+    ${isDnc(st.d) ? `<p class="r-t">This number is on the Do Not Call list.</p>` : ''}
+    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">${qb ? `<button class="btn p" id="ltx-qb">${lu('megaphone')}Send with QBlast</button>` : ''}<a class="btn ${qb ? '' : 'p'}" id="ltx-sms" href="sms:+1${st.d}?body=${encodeURIComponent(msg)}">${lu('message-square')}Open in Messages</a><button class="btn" id="ltx-cp">${lu('copy')}Copy text</button></div></div>`;
+}
+function leadTextBind(root, l) {
+  const box = root.querySelector('.ltx'); if (!box) return; const st = LTX[l.id], q = s => box.querySelector(s), redo = () => openLead(l.id, 'text');
+  box.querySelectorAll('[data-ltxn]').forEach(b => b.onclick = () => { st.d = b.dataset.ltxn; redo(); });
+  box.querySelectorAll('[data-ltxi]').forEach(b => b.onclick = () => { st.i = +b.dataset.ltxi; st.msg = null; S.smsPick = st.i; save(); redo(); });
+  const t = q('#ltx-msg'), a = q('#ltx-sms'); t.oninput = () => { st.msg = t.value; a.href = `sms:+1${st.d}?body=${encodeURIComponent(t.value)}`; };
+  q('#ltx-cp').onclick = () => { copyText(t.value); toast('Text copied'); };
+  const qbB = q('#ltx-qb'); if (qbB) qbB.onclick = async () => { qbB.disabled = true; try { await qbApi('send', {ph: st.d, text: t.value, name: l.owner || '', addr: leadAddr(l) || ''}); toast('Sent with QBlast'); st.msg = null; } catch (e) { toast(e.message); } qbB.disabled = false; };
+}
 
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
