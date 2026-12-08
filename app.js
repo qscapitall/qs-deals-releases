@@ -8699,7 +8699,8 @@ const calcType = t => CALC_NAMES[t] || '';
 /* ---------- small building blocks: popover, drawer, toast with a button ---------- */
 function ndClosePop() { $$('.ndpop').forEach(p => p.remove()); }
 function ndPop(anchor, html, cls = '') {
-  ndClosePop(); const r = anchor.getBoundingClientRect(), p = document.createElement('div'); p.className = 'ndpop ' + cls; p.innerHTML = html; document.body.append(p);
+  const was = $$('.ndpop').some(x => x._anchor === anchor); ndClosePop(); if (was) { const d = document.createElement('div'); d.innerHTML = html; return d; }
+  const r = anchor.getBoundingClientRect(), p = document.createElement('div'); p._anchor = anchor; p.className = 'ndpop ' + cls; p.innerHTML = html; document.body.append(p);
   let x = r.left, y = r.bottom + 8; if (x + p.offsetWidth > innerWidth - 12) x = Math.max(12, innerWidth - p.offsetWidth - 12);
   if (y + p.offsetHeight > innerHeight - 12) y = Math.max(12, r.top - p.offsetHeight - 8);
   p.style.left = x + 'px'; p.style.top = y + 'px'; p.addEventListener('click', e => e.stopPropagation()); return p;
@@ -8759,7 +8760,7 @@ function ndListPicker(a) {
     if (b.dataset.ndl) { if (DIAL.on && !DIAL.single) return toast('Stop calling to change the list'); S.leadList = b.dataset.ndl; LL.page = 100; LL.sel = null; save(); return renderLeads(); }
     const x = b.dataset.x; if (x === 'new') editList(null); else if (x === 'imp') importGuide(); else openLists(); };
 }
-function ndReopenPicker() { const b = $('.ndpick'); if (b) setTimeout(() => ndListPicker(b), 30); }
+function ndReopenPicker() { const b = $('.ndpick'); if (b) setTimeout(() => { ndClosePop(); ndListPicker(b); }, 30); }
 function ndMoveList(id) {
   const x = LL.lists.find(y => y.id === id); if (!x) return; const fs = lfolders(), a = $('.ndpick'); if (!a) return;
   const p = ndPop(a, `<div class="ndmenu"><div class="ndmh">Move “${esc(x.name)}” to</div>${fs.map(f => `<button class="mi ${x.folder === f ? 'k' : ''}" data-f="${esc(f)}">${lu('folder')}<span class="grow">${esc(f)}</span>${x.folder === f ? `<span class="okc">${lu('check')}</span>` : ''}</button>`).join('')}
@@ -9860,7 +9861,7 @@ function renderFresh() {
   if ($('#leads-body [data-frmuse]')) $('#leads-body [data-frmuse]').onclick = openMuse;
   if ($('#fr-more')) $('#fr-more').onclick = () => { FR.page += 200; renderLeads(); };
   $$('#leads-body [data-frpick]').forEach(r => r.onclick = () => { FR.sel = r.dataset.frpick; $$('#leads-body .fa-row').forEach(x => x.classList.toggle('on', x === r));
-    const x = FR.items.find(y => y.id === FR.sel); if (window.innerWidth < 1000) { openSheet(`<div class="grab"></div><div class="fa-det sheetd">${frDetail(x)}</div>`); frBind($('#sheet'), true); } else { $('#fa-det').innerHTML = frDetail(x); frBind($('#fa-det')); $('#fa-det').classList.remove('fa-in'); void $('#fa-det').offsetWidth; $('#fa-det').classList.add('fa-in'); } });
+    const x = FR.items.find(y => y.id === FR.sel), dv = $('#fa-det'); if (!dv || !dv.offsetParent || dv.offsetWidth < 200) { openSheet(`<div class="grab"></div><div class="fa-det sheetd">${frDetail(x)}</div>`); frBind($('#sheet'), true); } else { $('#fa-det').innerHTML = frDetail(x); frBind($('#fa-det')); $('#fa-det').classList.remove('fa-in'); void $('#fa-det').offsetWidth; $('#fa-det').classList.add('fa-in'); } });
   frBind($('#fa-det'));
 }
 function frRow(x) { const t = x.t || 'other', st = frStatus(x);
