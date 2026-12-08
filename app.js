@@ -9643,8 +9643,16 @@ function why86(l) {
 }
 { const _ol86 = openLead; openLead = function (id, tab) {
   const want = tab || (LL.sel === id ? LTAB : null);
-  if (want !== 'why') { const r = _ol86(id, tab); try { why86Tab(id, false); } catch (e) {} return r; }
-  const r = _ol86(id, 'prop'); LTAB = 'why'; try { ND.ltab = 'why'; } catch (e) {} try { why86Tab(id, true); } catch (e) { console.error('why tab', e); } return r; }; }
+  const r = _ol86(id, want === 'why' ? 'prop' : tab); if (want === 'why') { LTAB = 'prop'; try { ND.ltab = 'prop'; } catch (e) {} }
+  try { const tb = document.querySelectorAll('[data-lt=why]'); tb.forEach(b => b.remove()); why86Prop(id); } catch (e) {} return r; }; }
+function why86Prop(id) {
+  const l = LL.byId.get(id); if (!l) return; const body = document.querySelector(`.v9lb[data-leadk="${id}"]`) || document.querySelector('.v9lb'); if (!body) return;
+  const on = [...document.querySelectorAll('[data-lt=prop]')].some(b => b.offsetParent && b.classList.contains('on')); if (!on || body.querySelector('.wprop')) return;
+  const {said, out} = why86(l); if (!said.length && !out.length) return;
+  const box = document.createElement('div'); box.className = 'wprop';
+  box.innerHTML = `${lu('lightbulb')}<div><b>Motivation</b>${said.map(([h, v]) => `<p>${esc(v)}</p>`).join('')}${out.length ? `<div class="wtags">${out.map(([ic, t]) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`;
+  const facts = body.querySelector('.facts'); if (facts) { facts.before(box); facts.querySelectorAll(':scope>div').forEach(d => { const k = (d.querySelector('span') || {}).textContent || ''; if (/^motivation$/i.test(k)) d.remove(); }); } else body.prepend(box);
+}
 function why86Tab(id, on) {
   const l = LL.byId.get(id); if (!l) return; const tabs = document.querySelector('.v9lead .tabs, .lview .tabs') || [...document.querySelectorAll('.tabs')].find(t => t.querySelector('[data-lt=prop]'));
   if (!tabs || tabs.querySelector('[data-lt=why]')) { if (!tabs) return; }
