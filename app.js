@@ -8806,7 +8806,7 @@ function ndLeadPane(id, prop) {
     const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v).trim()).slice(0, 40);
     const box = document.createElement('div'); box.className = 'ndprop';
     box.innerHTML = `<div class="ndpacts"><a class="btn" href="${esc(zl ? zl.getAttribute('href') : zillowUrl(l))}" target="_blank" rel="noopener">${lu('external-link')}${l.url ? 'Open on Zillow' : 'Find on Zillow'}</a></div>
-      ${facts.length ? `<div class="ndfacts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : `<div class="ndempty">This list has no property details for this lead. Zillow and Street View have the rest.</div>`}`;
+      ${facts.length ? `<div class="ndfacts">${facts.map(([k, v]) => xIsNote(k) ? `<div class="xnote"><span>${esc(k)}</span>${noteList(v)}</div>` : `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : `<div class="ndempty">This list has no property details for this lead. Zillow and Street View have the rest.</div>`}`;
     const ra = box.querySelector('.ndpacts'); if (sv) ra.append(sv); if (cr) ra.append(cr);
     const an = document.createElement('button'); an.className = 'btn pri'; an.innerHTML = `${lu('calculator')}Analyze this property`; an.onclick = () => ndAnalyzeLead(id); ra.append(an);
     ra.querySelectorAll('.da').forEach(b => { b.className = 'btn'; });
@@ -9393,7 +9393,7 @@ openLead = function (id, tab) {
     <div class="row v9la" style="gap:10px;flex-wrap:wrap"><button class="btn" id="l9-an">${I9('calculator')}Analyze</button><button class="btn" id="l9-deal">${I9('kanban')}Make it a deal</button>${l.ph.length && typeof qbTextLead === 'function' ? `<button class="btn" id="l9-tx">${I9('message-square')}Text</button>` : ''}<button class="btn" id="l9-sk">${I9('search')}${l.ph.length ? 'Skip trace again' : 'Skip trace'}</button><button class="btn d" id="l9-del" style="margin-left:auto">${I9('trash-2')}Delete</button></div>`;
   else if (t === 'prop') { const facts = Object.entries(l.x || {}).filter(([k, v]) => String(v).trim()).slice(0, 40);
     body = `<div class="row" style="gap:10px;margin-bottom:22px;flex-wrap:wrap"><a class="btn" href="${esc(zillowUrl(l))}" target="_blank" rel="noopener">${I9('external-link')}${l.url ? 'Open on Zillow' : 'Find on Zillow'}</a>${leadAddr(l) ? `<button class="btn" data-sv>${I9('binoculars')}Street View</button><button class="btn" data-crime>${I9('siren')}Crime map</button>` : ''}<button class="btn p" id="l9-an">${I9('calculator')}Analyze this property</button></div>
-      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : '<div class="mu">This list has no property details for this lead. Zillow and Street View have the rest.</div>'}`; }
+      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => xIsNote(k) ? `<div class="xnote"><span>${esc(k)}</span>${noteList(v)}</div>` : `<div><span>${esc(k)}</span><b>${esc(xNum(k, v))}</b></div>`).join('')}</div>` : '<div class="mu">This list has no property details for this lead. Zillow and Street View have the rest.</div>'}`; }
   else if (t === 'notes') body = `<div class="sec"><div class="facts v9nf" style="grid-template-columns:repeat(3,1fr)">${[['mot', 'Motivation', 'Why selling'], ['ask', 'Asking price', '$0'], ['time', 'Timeline', '30 days'], ['cond', 'Condition', 'Needs roof, turnkey…'], ['mort', 'Mortgage', '$0']].map(([k, n, ph]) => `<label><span>${n}</span><input data-ln="${k}" value="${esc(nt[k] || '')}" placeholder="${ph}"></label>`).join('')}</div></div>
     <div class="sec"><span class="lbl">Add a note</span><textarea class="inp" id="l9-nn" placeholder="What did the seller say?">${esc(draftGet(id, 'note'))}</textarea><div><button class="btn p" id="l9-na">Save note</button></div></div>
     <div class="sec"><span class="lbl">All notes</span>${notesLog.map(n => `<div class="card" style="padding:16px 18px"><div>${esc(n.txt)}</div><small class="mu">${fmtWhen(n.t)}${n.k === 'call' ? ' · call to ' + fmtPh(n.p) + ' · ' + (LOUT_NAME[n.o] || '') : ''}</small></div>`).join('') || '<div class="mu">No notes yet.</div>'}</div>`;
@@ -9866,7 +9866,7 @@ function frDetail(x) {
   const kv = (k, v) => v ? `<div><span>${k}</span><b>${v}</b></div>` : '';
   return `<div class="fa-dh"><span class="fa-av lg">${esc(frIni(x.n))}</span><div><h3>${esc(x.n || 'Unknown owner')}</h3><p>${esc([x.a, x.c, [x.s, x.z].filter(Boolean).join(' ')].filter(Boolean).join(', '))}${x.co ? ` · ${esc(x.co)} County` : ''}</p></div><span class="frt t-${esc(x.t || 'other')}">${esc(FR_TNAME[x.t || 'other'] || 'Other')}</span></div>
     <div class="fa-why">${lu('lightbulb')}<div><b>Why they may sell</b><span>${esc(frWhy(x))}</span></div></div>
-    ${x.x ? `<div class="fa-note">${esc(String(x.x).slice(0, 600))}</div>` : ''}
+    ${x.x ? `<div class="fa-note">${noteList(String(x.x).slice(0, 900))}</div>` : ''}
     <div class="fa-kv">${kv('Filed', x.fd ? esc(frDate(x.fd)) : '')}${kv('Case number', esc(x.cs || ''))}${kv('Amount owed', x.amt ? '$' + Number(x.amt).toLocaleString('en-US') : '')}${kv('Owner mailing', esc(mail))}
       ${kv('Phones', ph.length ? ph.slice(0, 5).map(p => `<a href="tel:+1${esc(dig10(p))}">${esc(fmtPh(dig10(p)) || p)}</a>`).join('<br>') : '<i>None yet · use Skip trace</i>')}${kv('Source', `${x.u ? `<a href="#" data-frsrc="${esc(x.u)}">${esc(x.sn || FR_SNAME[x.src] || 'Open record')} ${lu('external-link')}</a>` : esc(x.sn || FR_SNAME[x.src] || '—')}`)}${kv('Added', esc(frWhen(x.ad)))}</div>
     ${x._dup ? `<div class="frtag">${lu('check')}Already in your leads</div>` : ''}
@@ -10036,6 +10036,9 @@ function calcLink(key) {
 (() => { try { let ch = false; CALC_LINK.forEach(g => { const v = g.map(calcGet).find(x => x != null && x !== ''); if (v == null) return; g.forEach(k => { if (calcGet(k) == null) { calcPut(k, v); ch = true; } }); }); if (ch) save(); } catch (e) {} })();
 
 /* 9.8 numbers with commas in lead details; fresh-lead motivation carried into "Why selling" */
+function xIsNote(k) { return /^(notes?|details?|description|comments?|remarks?)$/i.test(String(k).trim()); }
+function noteList(v) { const parts = String(v || '').replace(/\s+/g, ' ').split(/;\s+|\.\s+(?=[A-Z0-9])|\s+\|\s+|\n+/).map(t => t.trim().replace(/[.;]+$/, '')).filter(Boolean);
+  return parts.length < 2 ? `<b>${esc(String(v))}</b>` : `<ul class="nlist">${parts.map(t => `<li>${esc(t.replace(/\b\d{4,}(\.\d+)?\b/g, n => /^(19|20)\d\d$/.test(n) ? n : (+n).toLocaleString('en-US')))}</li>`).join('')}</ul>`; }
 function frMoney(v) { const n = +String(v).replace(/[$,\s]/g, ''); if (!isFinite(n)) return String(v); return '$' + n.toLocaleString('en-US', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); }
 function xNum(k, v) {
   const t = String(v == null ? '' : v).trim(); if (!/^\$?-?\d{4,}(\.\d+)?$/.test(t)) return t;
