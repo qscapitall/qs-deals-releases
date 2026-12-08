@@ -3880,7 +3880,7 @@ function renderLeads0() {
   }
   const ready = shown.filter(l => eligible(l)).length;
   const side = dk && wideL();
-  el.innerHTML = `${curList() === 'all' ? frUpList() : ''}${side ? '' : `<button class="lpick" data-lists>${lu('folder')}<span class="mt"><small>List</small><b>${esc(curList() === 'all' ? 'All lists' : listName(curList()))}</b></span>${lu('chevron-down')}</button>
+  el.innerHTML = `${side ? '' : `<button class="lpick" data-lists>${lu('folder')}<span class="mt"><small>List</small><b>${esc(curList() === 'all' ? 'All lists' : listName(curList()))}</b></span>${lu('chevron-down')}</button>
     <button class="lkpis" data-ldash><div><small>Leads</small><b>${pool.length.toLocaleString('en-US')}</b></div><div><small>Calls today</small><b class="b-t">${leadStats(pool).callsToday}</b></div><div><small>Interested</small><b class="g-t">${cc.int}</b></div><div><small>Callbacks</small><b class="${cc.cb ? 'a-t' : ''}">${cc.cb}</b></div></button>
     <div class="stagebar lcats">${LCATS.map(([k, t]) => `<button data-lcat="${k}" class="${cat === k ? 'on' : ''}">${t}<i>${cc[k].toLocaleString('en-US')}</i></button>`).join('')}</div>`}
     <div class="lsrow"><div class="search">${lu('search')}<input id="lead-q" placeholder="Search name, address or phone" autocomplete="off" value="${esc(LL.q)}"></div>
