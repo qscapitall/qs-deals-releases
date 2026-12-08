@@ -10056,10 +10056,16 @@ async function frFixMoved() {
 }
 setInterval(() => { try { if (!FR_FIXED && LL.ready && (!Team.on || canEditRole())) { if (!FR.at && !FR.busy && Team.on && Team.teamId && frCan()) frLoad(); else if (FR.at) frFixMoved(); } } catch (e) {} }, 6000);
 
-go('home');
+/* 9.10 reload keeps you where you were (screen + open lead) */
+var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
+var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
+{ const _goK = go; go = function (tab) { const r = _goK.apply(this, arguments); try { if (tab && tab !== 'brrrr' && S.ui.tab) lsSet('.lastTab', S.ui.tab); } catch (e) {} return r; }; }
+{ const _olK = openLead; openLead = function (id) { const r = _olK.apply(this, arguments); try { if (id) lsSet('.lastLead', id); } catch (e) {} return r; }; }
+if (BOOT_LEAD) { let n = 0; const tm = setInterval(() => { n++; try { if (LL.ready && LL.byId && LL.byId.get(BOOT_LEAD)) { clearInterval(tm); if (S.ui.tab === 'leads' && !frOn()) { LL.sel = BOOT_LEAD; openLead(BOOT_LEAD); renderLeadsSoon(); } } } catch (e) {} if (n > 40) clearInterval(tm); }, 500); }
+go(BOOT_TAB);
 $('.app').classList.remove('in');
 setTimeout(() => $('#splash').classList.add('out'), 650);
-setTimeout(() => { $('#app').classList.add('in'); go('home'); }, 680);
+setTimeout(() => { $('#app').classList.add('in'); go(BOOT_TAB); }, 680);
 setTimeout(() => $('#splash').remove(), 1000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
