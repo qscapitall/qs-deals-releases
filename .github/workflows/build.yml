@@ -16,7 +16,7 @@ jobs:
         with: { gradle-version: '8.5' }
       - run: |
           set -o pipefail
-          gradle :app:assembleRelease --no-daemon 2>&1 | tee /tmp/build.log
+          gradle :app:assembleRelease --no-daemon 2>&1 | tee /tmp/build.log || (sleep 20 && gradle :app:assembleRelease --no-daemon 2>&1 | tee /tmp/build.log)
       - name: Push build log on failure
         if: failure()
         run: |
