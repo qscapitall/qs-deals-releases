@@ -14,7 +14,17 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.5' }
-      - run: gradle :app:assembleRelease --no-daemon
+      - run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon 2>&1 | tee /tmp/build.log
+      - name: Push build log on failure
+        if: failure()
+        run: |
+          mkdir /tmp/log && grep -E "^e: |error:|ERROR|FAILED|What went wrong" -A3 /tmp/build.log | head -200 > /tmp/log/errors.txt || true
+          cd /tmp/log && git init -q -b downloader-master-log
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -qm "log ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" downloader-master-log
       - name: Commit APK to downloader-master-apk branch
         run: |
           mkdir /tmp/out && cp app/build/outputs/apk/release/app-release.apk /tmp/out/Downloader-Master.apk
