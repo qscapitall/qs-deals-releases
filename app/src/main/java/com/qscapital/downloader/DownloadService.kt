@@ -102,7 +102,8 @@ class DownloadService : Service() {
                 }
             }
             if (pending.decrementAndGet() <= 0) {
-                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
                 showDone(Bus.status.value.text)
                 stopSelf()
             }
@@ -170,6 +171,9 @@ class DownloadService : Service() {
         publish("Saved ${files.size} file(s) to Downloads/$FOLDER", 100, false)
     }
 
+    private var lastUri: android.net.Uri? = null
+    private var lastMime: String = "*/*"
+
     private fun saveToDownloads(f: File) {
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "application/octet-stream"
         if (Build.VERSION.SDK_INT >= 29) {
@@ -185,6 +189,7 @@ class DownloadService : Service() {
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             contentResolver.update(uri, values, null, null)
+            lastUri = uri; lastMime = mime
         } else {
             @Suppress("DEPRECATION")
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER).apply { mkdirs() }
@@ -224,12 +229,22 @@ class DownloadService : Service() {
     }
 
     private fun showDone(text: String) {
+        val uri = lastUri
+        val tap = if (uri != null) PendingIntent.getActivity(
+            this, 1,
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, lastMime)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        ) else openAppIntent()
+        lastUri = null
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("Downloader Master")
             .setContentText(text)
             .setAutoCancel(true)
-            .setContentIntent(openAppIntent())
+            .setOngoing(false)
+            .setTimeoutAfter(15_000)
+            .setContentIntent(tap)
             .build()
         getSystemService(NotificationManager::class.java).notify(NOTIF_ID + 1, n)
     }
