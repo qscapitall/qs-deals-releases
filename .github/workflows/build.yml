@@ -1,6 +1,7 @@
-name: Build APK
+name: Build Downloader Master APK
 on:
   push:
+    branches: [downloader-master]
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,11 +15,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.5' }
       - run: gradle :app:assembleRelease --no-daemon
-      - run: cp app/build/outputs/apk/release/app-release.apk Downloader-Master.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: Downloader-Master, path: Downloader-Master.apk }
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: downloader-v1.0.${{ github.run_number }}
-          name: Downloader Master 1.0.${{ github.run_number }}
-          files: Downloader-Master.apk
+      - name: Commit APK to downloader-master-apk branch
+        run: |
+          mkdir /tmp/out && cp app/build/outputs/apk/release/app-release.apk /tmp/out/Downloader-Master.apk
+          cd /tmp/out && git init -q -b downloader-master-apk
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add . && git commit -qm "APK build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" downloader-master-apk
