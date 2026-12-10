@@ -13,7 +13,7 @@
         android:allowBackup="true"
         android:extractNativeLibs="true"
         android:icon="@drawable/ic_launcher"
-        android:label="QS Downloader"
+        android:label="Downloader Master"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 

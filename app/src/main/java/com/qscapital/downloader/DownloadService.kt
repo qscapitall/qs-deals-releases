@@ -41,7 +41,7 @@ class DownloadService : Service() {
         private const val CHANNEL = "downloads"
         private const val NOTIF_ID = 7
         const val ACTION_UPDATE = "update_engine"
-        const val FOLDER = "QS Downloader"
+        const val FOLDER = "Downloader Master"
 
         fun start(c: Context, urls: List<String>, mode: String, playlist: Boolean) {
             val i = Intent(c, DownloadService::class.java)
@@ -212,7 +212,7 @@ class DownloadService : Service() {
     private fun goForeground(text: String, progress: Int) {
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("QS Downloader")
+            .setContentTitle("Downloader Master")
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -226,7 +226,7 @@ class DownloadService : Service() {
     private fun showDone(text: String) {
         val n = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("QS Downloader")
+            .setContentTitle("Downloader Master")
             .setContentText(text)
             .setAutoCancel(true)
             .setContentIntent(openAppIntent())
