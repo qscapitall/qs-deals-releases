@@ -28,7 +28,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.yausername.youtubedl_android.YoutubeDL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -101,13 +100,8 @@ class MainActivity : AppCompatActivity() {
         download.setOnClickListener { startFromHome() }
 
         // Settings
-        val auto = findViewById<MaterialSwitch>(R.id.auto)
-        auto.isChecked = Prefs.auto(this)
-        auto.setOnCheckedChangeListener { _, v -> Prefs.setAuto(this, v) }
-        val defKind = findViewById<MaterialButtonToggleGroup>(R.id.defKind)
-        defKind.check(if (Prefs.defMode(this) == "mp3") R.id.defAudio else R.id.defVideo)
-        defKind.addOnButtonCheckedListener { _, id, checked ->
-            if (checked) Prefs.setDefMode(this, if (id == R.id.defAudio) "mp3" else "best")
+        findViewById<View>(R.id.resetRemember).setOnClickListener {
+            Prefs.setRemembered(this, null); refreshRemember(); toast("I'll ask every time")
         }
         findViewById<View>(R.id.updateEngine).setOnClickListener {
             DownloadService.updateEngine(this); toast("Updating engine…")
@@ -151,20 +145,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleIntent(i: Intent?) {
         if (i?.getStringExtra("tab") == "downloads") nav.selectedItemId = R.id.nav_downloads
-        if (i?.action != Intent.ACTION_SEND) return
-        val urls = Fmt.urls(i.getStringExtra(Intent.EXTRA_TEXT))
-        i.action = null
-        if (urls.isEmpty()) { toast("No link found in what you shared"); return }
-        if (Prefs.auto(this)) {
-            val mode = Prefs.defMode(this)
-            val ids = urls.map { Downloads.add(this, it, null, null, mode).id }
-            DownloadService.start(this, ids)
-            toast("Downloading ${Fmt.mode(mode)}…")
-            moveTaskToBack(true)
-        } else {
-            nav.selectedItemId = R.id.nav_home
-            setLinks(urls)
-        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshRemember()
+    }
+
+    private fun refreshRemember() {
+        val m = Prefs.remembered(this)
+        findViewById<TextView>(R.id.rememberText).text =
+            if (m == null) "Ask me which format" else "Always download ${Fmt.label(m)}"
+        findViewById<View>(R.id.resetRemember).visibility = if (m == null) View.GONE else View.VISIBLE
     }
 
     private fun showTab(id: Int) {

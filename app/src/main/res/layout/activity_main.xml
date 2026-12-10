@@ -283,45 +283,28 @@
                     android:textSize="22sp"
                     android:textStyle="bold" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/auto"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Instant download when I share a link"
-                    android:textColor="@color/text" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="Default format for instant downloads"
+                    android:text="When I share a link"
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
 
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/defKind"
+                <TextView
+                    android:id="@+id/rememberText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/text"
+                    android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/resetRemember"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/defVideo"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Best video" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/defAudio"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="MP3" />
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                    android:layout_marginTop="8dp"
+                    android:text="Ask me every time" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/updateEngine"

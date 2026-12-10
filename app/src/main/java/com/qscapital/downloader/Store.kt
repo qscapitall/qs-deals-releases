@@ -38,10 +38,9 @@ object Bus {
 
 object Prefs {
     private fun p(c: Context) = c.getSharedPreferences("qs", Context.MODE_PRIVATE)
-    fun auto(c: Context) = p(c).getBoolean("auto", false)
-    fun setAuto(c: Context, v: Boolean) = p(c).edit().putBoolean("auto", v).apply()
-    fun defMode(c: Context) = p(c).getString("defMode", "best")!!
-    fun setDefMode(c: Context, v: String) = p(c).edit().putString("defMode", v).apply()
+    /** Format remembered from the share popup, or null to ask every time. */
+    fun remembered(c: Context): String? = p(c).getString("remembered", null)
+    fun setRemembered(c: Context, v: String?) = p(c).edit().putString("remembered", v).apply()
     fun lastUpdate(c: Context) = p(c).getLong("lastUpdate", 0L)
     fun setLastUpdate(c: Context, v: Long) = p(c).edit().putLong("lastUpdate", v).apply()
     fun lastClip(c: Context) = p(c).getString("lastClip", "")!!
@@ -251,4 +250,5 @@ object Fmt {
     }
 
     fun mode(m: String) = when (m) { "mp3" -> "MP3"; "best" -> "Best video"; else -> "${m}p" }
+    fun label(m: String) = when (m) { "mp3" -> "MP3"; "best" -> "MP4 (best quality)"; else -> "MP4 ${m}p" }
 }

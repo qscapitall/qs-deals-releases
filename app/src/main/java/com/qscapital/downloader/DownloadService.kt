@@ -117,14 +117,22 @@ class DownloadService : Service() {
                 req.addOption("-x")
                 req.addOption("--audio-format", "mp3")
                 req.addOption("--audio-quality", "0")
+                // Album art + title/artist tags
+                req.addOption("--embed-thumbnail")
+                req.addOption("--convert-thumbnails", "jpg")
+                req.addOption("--ppa", "ThumbnailsConvertor+FFmpeg_o:-c:v mjpeg -vf crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\"")
+                req.addOption("--embed-metadata")
+                req.addOption("--parse-metadata", "%(artist,uploader,channel)s:%(artist)s")
             }
             "best" -> {
+                req.addOption("--embed-metadata")
                 req.addOption("-f", "bv*+ba/b")
                 req.addOption("-S", "res,ext:mp4:m4a")
                 req.addOption("--merge-output-format", "mp4")
             }
             else -> {
                 val h = item.mode
+                req.addOption("--embed-metadata")
                 req.addOption("-f", "bv*[height<=$h]+ba/b[height<=$h]/bv*+ba/b")
                 req.addOption("-S", "res:$h,ext:mp4:m4a")
                 req.addOption("--merge-output-format", "mp4")
