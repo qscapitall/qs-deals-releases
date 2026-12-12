@@ -1,0 +1,176 @@
+package com.qscapital.ytplus
+
+import android.Manifest
+import android.app.PictureInPictureParams
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.Build
+import android.os.Bundle
+import android.util.Rational
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    private var controller: ListenableFuture<MediaController>? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { YtTheme { Root(::setFullscreen) } }
+        onBackPressedDispatcher.addCallback(this) { if (!handleBack()) moveTaskToBack(true) }
+        if (Build.VERSION.SDK_INT >= 33)
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
+        handleIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (controller == null) controller = MediaController.Builder(this,
+            SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
+    }
+
+    override fun onDestroy() {
+        controller?.let { MediaController.releaseFuture(it) }; controller = null
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIntent(intent) }
+
+    private fun handleIntent(i: Intent?) {
+        val raw = when (i?.action) {
+            Intent.ACTION_VIEW -> i.dataString
+            Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)
+            else -> null
+        } ?: return
+        val id = idFromUrl(raw) ?: return
+        Player.open(Item(Kind.VIDEO, id, "", thumb = ytThumb(id)))
+    }
+
+    private fun handleBack(): Boolean {
+        when {
+            Player.fullscreen -> setFullscreen(false)
+            Player.current != null && Player.expanded -> Player.expanded = false
+            Nav.stack.isNotEmpty() -> Nav.stack.removeAt(Nav.stack.lastIndex)
+            Nav.tab != Route.Home -> Nav.tab = Route.Home
+            else -> return false
+        }
+        return true
+    }
+
+    fun setFullscreen(on: Boolean) {
+        Player.fullscreen = on
+        if (on) Player.expanded = true
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        if (on) {
+            c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c.hide(WindowInsetsCompat.Type.systemBars())
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            c.show(WindowInsetsCompat.Type.systemBars())
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    // Home button while a video plays -> picture-in-picture (like the YouTube app).
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Player.current != null && Player.exo.isPlaying) runCatching {
+            enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build())
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(inPip, newConfig)
+        Ui.pip = inPip
+    }
+}
+
+@Composable
+fun Root(onFullscreen: (Boolean) -> Unit) {
+    LaunchedEffect(Ui.accountVersion) {
+        if (YT.signedIn && Ui.account == null)
+            Ui.account = withContext(Dispatchers.IO) { runCatching { YT.account() }.getOrNull() }
+    }
+    if (Ui.pip) { PlayerSurface(Modifier.fillMaxSize(), controls = false, onFullscreen = onFullscreen); return }
+    val holder = rememberSaveableStateHolder()
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val barH = 50.dp
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                val r = Nav.stack.lastOrNull() ?: Nav.tab
+                holder.SaveableStateProvider(r.toString() + (if (r == Nav.tab) "" else Nav.stack.size)) {
+                    when (r) {
+                        Route.Home -> HomeScreen()
+                        Route.Shorts -> ShortsScreen()
+                        Route.Subs -> SubsScreen()
+                        Route.You -> YouScreen()
+                        is Route.Search -> SearchScreen(r)
+                        is Route.Channel -> ChannelScreen(r)
+                        is Route.ListPage -> ListScreen(r)
+                    }
+                }
+            }
+            if (!Player.fullscreen) BottomBar(barH)
+        }
+        if (Player.current != null) WatchPanel(maxWidth, maxHeight, barH + navInset, onFullscreen)
+    }
+}
+
+@Composable
+private fun BottomBar(h: androidx.compose.ui.unit.Dp) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(h), verticalAlignment = Alignment.CenterVertically) {
+            Tab(Route.Home, Icons.Filled.Home, "Home")
+            Tab(Route.Shorts, Ic.Shorts, "Shorts")
+            Tab(Route.Subs, Ic.Subs, "Subscriptions")
+            Tab(Route.You, Ic.Library, "You")
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Tab(r: Route, icon: ImageVector, label: String) {
+    val sel = Nav.tab == r
+    Column(Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null) {
+        Nav.stack.clear(); Player.expanded = false; Nav.tab = r
+    }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Icon(icon, label, Modifier.size(24.dp), tint = if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 10.sp, fontWeight = if (sel) FontWeight.Medium else FontWeight.Normal,
+            color = if (sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
