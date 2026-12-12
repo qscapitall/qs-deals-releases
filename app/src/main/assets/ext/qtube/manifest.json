@@ -1,0 +1,13 @@
+{
+  "manifest_version": 2,
+  "name": "QTube Core",
+  "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "qtube@qscapital.app" } },
+  "content_scripts": [{
+    "matches": ["*://*.youtube.com/*"],
+    "js": ["content.js"],
+    "css": ["hide.css"],
+    "run_at": "document_start",
+    "all_frames": true
+  }]
+}

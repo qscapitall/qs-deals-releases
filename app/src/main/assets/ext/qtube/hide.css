@@ -1,0 +1,10 @@
+ytm-promoted-sparkles-web-renderer, ytm-promoted-sparkles-text-search-renderer,
+ytm-companion-ad-renderer, ytm-promoted-video-renderer, ytm-display-ad-renderer,
+ytm-in-feed-ad-layout-renderer, ad-slot-renderer, ytm-ad-slot-renderer, ytd-ad-slot-renderer,
+ytm-rich-item-renderer:has(ad-slot-renderer), ytm-rich-item-renderer:has(ytm-ad-slot-renderer),
+ytm-item-section-renderer:has(ytm-promoted-sparkles-web-renderer),
+panel-ad-header-image-lockup-view-model, ytm-engagement-panel-section-list-renderer[target-id*="ads"],
+.ytp-ad-overlay-container, .ytp-ad-image-overlay, .ytp-featured-product, .ytm-companion-slot,
+ytm-mealbar-promo-renderer, .mealbar-promo-renderer, ytm-upsell-dialog-renderer,
+ytm-statement-banner-renderer, ytm-brand-video-singleton-renderer, ytm-merch-shelf-renderer
+{ display: none !important; }
