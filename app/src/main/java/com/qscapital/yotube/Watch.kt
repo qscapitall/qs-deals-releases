@@ -175,7 +175,7 @@ fun PlayerLayer(W: Dp, H: Dp, bottomGap: Dp, onFullscreen: (Boolean) -> Unit) {
                     onDragEnd = {
                         val p = pos.value
                         if (p.x < -fw * 0.45f || p.x > Wpx - fw * 0.55f) {
-                            Player.hideWindow() // swiped off the side: video gone, audio keeps playing
+                            Player.close() // swiped off the side inside the app: video cancelled
                             scope.launch { pos.snapTo(cornerPos(Win.corner)) }
                         } else {
                             val c = (if (p.x + fw / 2 > Wpx / 2) 1 else 0) + (if (p.y + fh / 2 > Hpx / 2) 2 else 0)
@@ -201,7 +201,7 @@ private fun FloatingOverlay(onDrag: (Offset) -> Unit, onDragEnd: () -> Unit) {
     Box(Modifier.fillMaxSize()
         .pointerInput(Unit) { detectDragGestures(onDragEnd = onDragEnd, onDragCancel = onDragEnd) { c, delta -> c.consume(); onDrag(delta) } }
         .pointerInput(Unit) { detectTapGestures { Player.expanded = true } }) {
-        IconButton(onClick = { Player.hideWindow() }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
+        IconButton(onClick = { Player.close() }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
             Icon(Icons.Filled.Close, "Close video", tint = Color.White, modifier = Modifier.size(18.dp).background(Color(0x66000000), CircleShape).padding(2.dp))
         }
         IconButton(onClick = { if (Player.exo.isPlaying) Player.exo.pause() else Player.exo.play() },

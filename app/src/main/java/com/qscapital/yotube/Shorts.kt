@@ -10,6 +10,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.*
@@ -35,6 +36,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
 import org.schabi.newpipe.extractor.stream.StreamInfo
 
 private fun shortsPage(cont: String?): Page {
@@ -49,13 +57,24 @@ private fun shortsPage(cont: String?): Page {
 }
 
 /** One Short's player: loads ahead while you watch the one before it. */
-private class ShortSlot(val exo: ExoPlayer) { var id: String? = null; var info by mutableStateOf<StreamInfo?>(null) }
+private class ShortSlot(val exo: ExoPlayer) {
+    var id: String? = null
+    var info by mutableStateOf<StreamInfo?>(null)
+    var ready by mutableStateOf(false)   // first frame is on screen
+    var job: kotlinx.coroutines.Job? = null
+    init {
+        exo.addListener(object : MPlayer.Listener {
+            override fun onRenderedFirstFrame() { ready = true }
+        })
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun ShortsScreen() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val st = Feeds.get("shorts${Ui.accountVersion}") { shortsPage(it) }
     LaunchedEffect(st) { if (!st.started) st.load() }
     LaunchedEffect(Unit) { Player.exo.pause(); Player.expanded = false }
@@ -66,8 +85,39 @@ fun ShortsScreen() {
     }
     // 3 players: previous, current, next -> swiping is instant
     val slots = remember { List(3) { ShortSlot(Player.newExo(ctx).apply { repeatMode = MPlayer.REPEAT_MODE_ONE }) } }
-    DisposableEffect(Unit) { onDispose { slots.forEach { it.exo.release() }; Ui.shortsStart = null } }
+    var current by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) { onDispose { slots.forEach { it.job?.cancel(); it.exo.release() }; Ui.shortsStart = null } }
+    // Shorts never play in the background: pause when you leave the app or turn the screen off
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> slots.forEach { it.exo.pause() }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> slots[current % 3].exo.play()
+                else -> {}
+            }
+        }
+        owner.lifecycle.addObserver(obs); onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     var comments by remember { mutableStateOf<String?>(null) }
+    val liked = remember { mutableStateMapOf<String, Boolean>() }
+
+    fun load(pg: Int) {
+        val it = items.getOrNull(pg) ?: return
+        val slot = slots[pg % 3]
+        if (slot.id == it.id && (slot.info != null || slot.job?.isActive == true)) return
+        slot.job?.cancel()
+        slot.id = it.id; slot.info = null; slot.ready = false
+        slot.exo.stop(); slot.exo.clearMediaItems()
+        // not tied to the swipe: keeps loading even if you swipe again meanwhile
+        slot.job = scope.launch {
+            val res = withContext(Dispatchers.IO) { runCatching { val i = Player.fetch(it.id); i to Player.source(i, it, 480) }.getOrNull() }
+            if (slot.id != it.id) return@launch
+            if (res == null) { slot.id = null; return@launch }
+            slot.info = res.first; slot.exo.setMediaSource(res.second); slot.exo.prepare()
+            if (pg == current) slot.exo.play()
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (items.isEmpty()) {
@@ -77,30 +127,45 @@ fun ShortsScreen() {
         } else {
             val pager = rememberPagerState { items.size }
             LaunchedEffect(pager.currentPage, items.size) {
+                current = pager.currentPage
                 if (pager.currentPage >= items.size - 4) st.load()
-                // prepare current, next and the one after; play only the current
-                for (off in 0..2) {
-                    val pg = pager.currentPage + off
-                    val it = items.getOrNull(pg) ?: continue
-                    val slot = slots[pg % 3]
-                    if (slot.id != it.id) {
-                        slot.id = it.id; slot.info = null
-                        slot.exo.stop(); slot.exo.clearMediaItems()
-                        val res = withContext(Dispatchers.IO) { runCatching { val i = Player.fetch(it.id); i to Player.source(i, it, 720) }.getOrNull() }
-                        if (res != null && slot.id == it.id) { slot.info = res.first; slot.exo.setMediaSource(res.second); slot.exo.prepare() }
-                    }
-                }
+                load(pager.currentPage); load(pager.currentPage + 1); load(pager.currentPage + 2)
                 slots.forEachIndexed { idx, sl ->
-                    if (idx == pager.currentPage % 3) { sl.exo.seekTo(0); sl.exo.play() } else sl.exo.pause()
+                    if (idx == pager.currentPage % 3) { if (sl.info != null) { sl.exo.seekTo(0); sl.exo.play() } } else sl.exo.pause()
                 }
             }
             VerticalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { items[it].id }) { page ->
                 val s = items[page]
                 val slot = slots[page % 3]
                 val active = pager.currentPage == page
-                Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) {
-                    if (slot.exo.isPlaying) slot.exo.pause() else slot.exo.play()
-                }) {
+                var heart by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+                var heartKey by remember { mutableIntStateOf(0) }
+                var hold2x by remember { mutableStateOf(false) }
+                var holdEnded by remember { mutableLongStateOf(0L) }
+                LaunchedEffect(heartKey) { if (heart != null) { kotlinx.coroutines.delay(800); heart = null } }
+                Box(Modifier.fillMaxSize()
+                    // press and hold: 2x speed
+                    .pointerInput(slot) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var timedOut = true
+                            withTimeoutOrNull(450) { waitForUpOrCancellation(); timedOut = false }
+                            if (timedOut && currentEvent.changes.none { it.isConsumed }) {
+                                hold2x = true; slot.exo.setPlaybackSpeed(2f)
+                                waitForUpOrCancellation()
+                                slot.exo.setPlaybackSpeed(1f); hold2x = false; holdEnded = System.currentTimeMillis()
+                            }
+                        }
+                    }
+                    // tap: pause/play, double-tap: like (with heart)
+                    .pointerInput(slot, s.id) {
+                        detectTapGestures(
+                            onTap = { if (System.currentTimeMillis() - holdEnded > 300) { if (slot.exo.isPlaying) slot.exo.pause() else slot.exo.play() } },
+                            onDoubleTap = { o ->
+                                heart = o; heartKey++
+                                if (liked[s.id] != true) { liked[s.id] = true; ioAction(ctx, "Liked") { YT.like(s.id, "like") } }
+                            })
+                    }) {
                     AsyncImage(s.thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { c ->
                         (LayoutInflater.from(c).inflate(R.layout.texture_player, null) as PlayerView).apply { setBackgroundColor(0) }
@@ -121,13 +186,29 @@ fun ShortsScreen() {
                     }
                     Column(Modifier.align(Alignment.BottomEnd).padding(end = 6.dp, bottom = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ShortAction(Icons.Filled.ThumbUp, ci?.likeCount?.takeIf { it >= 0 }?.let { fmtCount(it) } ?: "Like") {
-                            ioAction(ctx, "Liked") { YT.like(s.id, "like") } }
+                        val isLiked = liked[s.id] == true
+                        ShortAction(Icons.Filled.ThumbUp, ci?.likeCount?.takeIf { it >= 0 }?.let { fmtCount(it + if (isLiked) 1 else 0) } ?: "Like",
+                            tint = if (isLiked) Accent else Color.White) {
+                            val on = !isLiked; liked[s.id] = on
+                            ioAction(ctx, if (on) "Liked" else "Like removed") { YT.like(s.id, if (on) "like" else "removelike") }
+                        }
                         ShortAction(Ic.ThumbDown, "Dislike") { ioAction(ctx, "Disliked") { YT.like(s.id, "dislike") } }
                         ShortAction(Ic.Comment, "Comments") { comments = s.id }
                         ShortAction(Icons.Filled.Share, "Share") { share(ctx, s.id) }
                     }
-                    if (active && ci == null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp), color = Color.White, strokeWidth = 2.dp)
+                    if (active && !slot.ready) CircularProgressIndicator(Modifier.align(Alignment.Center).size(32.dp), color = Color.White, strokeWidth = 2.dp)
+                    heart?.let { o ->
+                        val d = androidx.compose.ui.platform.LocalDensity.current
+                        Icon(Icons.Filled.Favorite, null, tint = Accent, modifier = Modifier
+                            .offset { androidx.compose.ui.unit.IntOffset((o.x - with(d) { 45.dp.toPx() }).toInt(), (o.y - with(d) { 45.dp.toPx() }).toInt()) }
+                            .size(90.dp))
+                    }
+                    if (hold2x) Row(Modifier.align(Alignment.TopCenter).padding(top = 90.dp)
+                        .background(Color(0x99000000), androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("2x", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Icon(Ic.Forward, null, tint = Color.White, modifier = Modifier.size(16.dp).padding(start = 4.dp))
+                    }
                 }
             }
         }
@@ -140,10 +221,10 @@ fun ShortsScreen() {
 }
 
 @Composable
-private fun ShortAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun ShortAction(icon: ImageVector, label: String, tint: Color = Color.White, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
         Box(Modifier.size(40.dp).background(Color(0x33000000), CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, label, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(icon, label, tint = tint, modifier = Modifier.size(22.dp))
         }
         Text(label, color = Color.White, fontSize = 11.sp)
     }

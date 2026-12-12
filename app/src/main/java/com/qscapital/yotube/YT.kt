@@ -133,6 +133,11 @@ object YT {
             JSONArray().put(JSONObject().put("addedVideoId", videoId).put("action", "ACTION_ADD_VIDEO"))))
     }
 
+    private fun isAd(o: JSONObject): Boolean {
+        val t = o.toString()
+        return t.contains("\"Sponsored\"") || t.contains("\"Ad\"") || t.contains("AD_BADGE") || t.contains("adSlot") || t.contains("\"isAd\":true")
+    }
+
     private fun notInterestedToken(o: Any?): String? {
         when (o) {
             is JSONObject -> {
@@ -206,7 +211,13 @@ object YT {
         "videoWithContextRenderer", "lockupViewModel", "reelItemRenderer", "shortsLockupViewModel",
         "channelRenderer", "gridChannelRenderer", "gridPlaylistRenderer", "playlistRenderer",
     )
-    private val skipKeys = setOf("frameworkUpdates", "responseContext", "topbar", "trackingParams", "microformat")
+    private val skipKeys = setOf("frameworkUpdates", "responseContext", "topbar", "trackingParams", "microformat",
+        // ads and sponsored blocks: never shown
+        "adSlotRenderer", "inFeedAdLayoutRenderer", "promotedSparklesWebRenderer", "promotedSparklesTextSearchRenderer",
+        "promotedVideoRenderer", "compactPromotedVideoRenderer", "displayAdRenderer", "searchPyvRenderer",
+        "adSlotAndLayoutRenderer", "statementBannerRenderer", "brandVideoSingletonRenderer", "brandVideoShelfRenderer",
+        "merchandiseShelfRenderer", "movieOfferModuleRenderer", "bannerPromoRenderer", "mealbarPromoRenderer",
+        "adBreakServiceRenderer", "playerLegacyDesktopWatchAdsRenderer", "companionSlotRenderer")
 
     fun parse(j: JSONObject): Page {
         val out = mutableListOf<Item>()
@@ -225,7 +236,8 @@ object YT {
                         val o = v as? JSONObject
                         if (o != null && k in itemKeys) {
                             val item = runCatching { item(k, o)?.copy(notInterested = notInterestedToken(o)) }.getOrNull()
-                            if (item != null && item.id.isNotEmpty() && seen.add(item.kind.name + item.id)) out += item
+                            if (item != null && item.id.isNotEmpty() && item.title.isNotBlank() && !isAd(o) &&
+                                seen.add(item.kind.name + item.id)) out += item
                         } else if (o != null && k == "chipCloudChipRenderer") {
                             val t = txt(o.optJSONObject("text"))
                             val tok = find(o, "continuationCommand")?.optString("token")

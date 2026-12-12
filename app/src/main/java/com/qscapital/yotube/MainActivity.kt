@@ -127,6 +127,20 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(inPip, newConfig)
         Ui.pip = inPip
+        if (!inPip && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) pipClosed()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (Ui.pip) pipClosed()
+    }
+
+    // Floating window outside the app closed (X or dragged away): stop the video but keep it in the
+    // notification; pressing play there continues as audio only.
+    private fun pipClosed() {
+        if (Player.current == null) return
+        Player.exo.pause()
+        Player.hidden = true; Player.expanded = false; Player.fullscreen = false
     }
 }
 

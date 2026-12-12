@@ -87,7 +87,10 @@ object Player {
         })
     }
 
+    // Start playing after ~0.6s of video is buffered (default waits 2.5s)
     fun newExo(ctx: Context): ExoPlayer = ExoPlayer.Builder(ctx)
+        .setLoadControl(androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(15_000, 50_000, 600, 1_500).build())
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         .setHandleAudioBecomingNoisy(true)
@@ -146,6 +149,7 @@ object Player {
                 val i = withContext(Dispatchers.IO) { fetch(item.id) }
                 info = i
                 val src = withContext(Dispatchers.IO) { source(i, item, quality) }
+                i.relatedItems.firstNotNullOfOrNull { r -> r.toItem()?.takeIf { it.kind == Kind.VIDEO } }?.let { prefetch(it.id) }
                 exo.setMediaSource(src); exo.prepare()
                 exo.setPlaybackSpeed(speed)
                 exo.repeatMode = if (loop) MPlayer.REPEAT_MODE_ONE else MPlayer.REPEAT_MODE_OFF
@@ -202,6 +206,14 @@ object Player {
 
     private val cache = object : LinkedHashMap<String, StreamInfo>(32, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, StreamInfo>?) = size > 30
+    }
+
+    private val inFlight = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Loads a video's details in the background so it starts instantly when tapped. */
+    fun prefetch(id: String) {
+        if (synchronized(cache) { cache.containsKey(id) } || !inFlight.add(id)) return
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { runCatching { fetch(id) }; inFlight.remove(id) }
     }
 
     /** Video details + stream links (cached for a few minutes so Shorts/next videos start instantly). */

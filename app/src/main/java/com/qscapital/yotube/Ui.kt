@@ -179,6 +179,9 @@ fun agoText(wrapper: org.schabi.newpipe.extractor.localization.DateWrapper?, tex
     return t
 }
 
+/** Joins parts so mixed Arabic / English text doesn't get scrambled. */
+fun metaLine(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString(" · ") { "\u2068$it\u2069" }
+
 fun toast(ctx: Context, s: String) = Toast.makeText(ctx, s, Toast.LENGTH_SHORT).show()
 
 fun share(ctx: Context, id: String) {
@@ -272,7 +275,8 @@ fun MoreMenu(v: Item) {
 }
 
 @Composable
-fun VideoCard(v: Item) {
+fun VideoCard(v: Item, prefetch: Boolean = false) {
+    if (prefetch) LaunchedEffect(v.id) { Player.prefetch(v.id) }
     Column(Modifier.fillMaxWidth().clickable { Player.open(v) }.padding(bottom = 18.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceVariant)) {
             AsyncImage(model = v.thumb, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -284,7 +288,7 @@ fun VideoCard(v: Item) {
                 Text(v.title, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(2.dp))
-                Text(listOf(v.channel, v.meta).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 12.sp,
+                Text(metaLine(v.channel, *v.meta.split(" · ").toTypedArray()), fontSize = 12.sp,
                     lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             MoreMenu(v)
@@ -301,7 +305,7 @@ fun CompactCard(v: Item, onClick: () -> Unit = { Player.open(v) }) {
         }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(v.title, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(listOf(v.channel, v.meta).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 12.sp,
+            Text(metaLine(v.channel, *v.meta.split(" · ").toTypedArray()), fontSize = 12.sp,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (v.kind == Kind.VIDEO) MoreMenu(v)
@@ -378,7 +382,7 @@ fun FeedList(
                     v.kind == Kind.CHANNEL -> ChannelRow(v)
                     v.kind == Kind.PLAYLIST -> CompactCard(v) { Nav.push(Route.ListPage(v.title, if (v.id.startsWith("VL")) v.id else "VL" + v.id)) }
                     compact -> CompactCard(v)
-                    else -> VideoCard(v)
+                    else -> VideoCard(v, prefetch = idx < 3)
                 }
                 if (idx == 1 && shorts.isNotEmpty() && !compact) ShortsShelf(shorts)
             }
