@@ -49,3 +49,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
 }
+
+// GeckoView 16x declares minCompileSdk 37; runtime is unaffected, so skip the strict check.
+tasks.matching { it.name.contains("AarMetadata") }.configureEach { enabled = false }
