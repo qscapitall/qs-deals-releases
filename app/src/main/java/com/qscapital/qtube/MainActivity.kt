@@ -205,20 +205,23 @@ class MainActivity : AppCompatActivity() {
 
     /** Native dialogs for page alerts, menus and file uploads. */
     inner class Prompts : PromptDelegate {
+        private val done = java.util.Collections.newSetFromMap(java.util.WeakHashMap<GeckoResult<PromptResponse>, Boolean>())
+        private fun finish(r: GeckoResult<PromptResponse>, v: PromptResponse) { if (done.add(r)) r.complete(v) }
+
         override fun onAlertPrompt(s: GeckoSession, p: AlertPrompt): GeckoResult<PromptResponse> {
             val r = GeckoResult<PromptResponse>()
             AlertDialog.Builder(this@MainActivity).setTitle(p.title).setMessage(p.message)
                 .setPositiveButton(android.R.string.ok) { _, _ -> }
-                .setOnDismissListener { if (!r.isDone) r.complete(p.dismiss()) }.show()
+                .setOnDismissListener { finish(r, p.dismiss()) }.show()
             return r
         }
 
         override fun onButtonPrompt(s: GeckoSession, p: ButtonPrompt): GeckoResult<PromptResponse> {
             val r = GeckoResult<PromptResponse>()
             AlertDialog.Builder(this@MainActivity).setTitle(p.title).setMessage(p.message)
-                .setPositiveButton(android.R.string.ok) { _, _ -> r.complete(p.confirm(ButtonPrompt.Type.POSITIVE)) }
-                .setNegativeButton(android.R.string.cancel) { _, _ -> r.complete(p.confirm(ButtonPrompt.Type.NEGATIVE)) }
-                .setOnDismissListener { if (!r.isDone) r.complete(p.dismiss()) }.show()
+                .setPositiveButton(android.R.string.ok) { _, _ -> finish(r, p.confirm(ButtonPrompt.Type.POSITIVE)) }
+                .setNegativeButton(android.R.string.cancel) { _, _ -> finish(r, p.confirm(ButtonPrompt.Type.NEGATIVE)) }
+                .setOnDismissListener { finish(r, p.dismiss()) }.show()
             return r
         }
 
@@ -226,8 +229,8 @@ class MainActivity : AppCompatActivity() {
             val r = GeckoResult<PromptResponse>()
             val input = EditText(this@MainActivity).apply { setText(p.defaultValue ?: "") }
             AlertDialog.Builder(this@MainActivity).setTitle(p.title).setMessage(p.message).setView(input)
-                .setPositiveButton(android.R.string.ok) { _, _ -> r.complete(p.confirm(input.text.toString())) }
-                .setOnDismissListener { if (!r.isDone) r.complete(p.dismiss()) }.show()
+                .setPositiveButton(android.R.string.ok) { _, _ -> finish(r, p.confirm(input.text.toString())) }
+                .setOnDismissListener { finish(r, p.dismiss()) }.show()
             return r
         }
 
@@ -240,8 +243,8 @@ class MainActivity : AppCompatActivity() {
             add(p.choices)
             val r = GeckoResult<PromptResponse>()
             AlertDialog.Builder(this@MainActivity).setTitle(p.title)
-                .setItems(flat.map { it.label }.toTypedArray()) { _, i -> r.complete(p.confirm(flat[i])) }
-                .setOnDismissListener { if (!r.isDone) r.complete(p.dismiss()) }.show()
+                .setItems(flat.map { it.label }.toTypedArray()) { _, i -> finish(r, p.confirm(flat[i])) }
+                .setOnDismissListener { finish(r, p.dismiss()) }.show()
             return r
         }
 
