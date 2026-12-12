@@ -104,7 +104,7 @@ fun ShortsScreen() {
                     AsyncImage(s.thumb, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     AndroidView(factory = { c ->
                         (LayoutInflater.from(c).inflate(R.layout.texture_player, null) as PlayerView).apply { setBackgroundColor(0) }
-                    }, update = { v -> if (slot.id == s.id) v.player = slot.exo }, modifier = Modifier.fillMaxSize())
+                    }, update = { v -> slot.info; v.player = if (slot.id == s.id) slot.exo else null }, modifier = Modifier.fillMaxSize())
                     val ci = if (slot.id == s.id) slot.info else null
                     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000))))
