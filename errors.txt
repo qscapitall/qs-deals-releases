@@ -1,0 +1,18 @@
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/qs-deals-releases/qs-deals-releases/app/src/main/java/com/qscapital/yotube/Player.kt:71:5 Platform declaration clash: The following declarations have the same JVM signature (setCaptions(Ljava/lang/String;)V):
+    fun `<set-captions>`(`<set-?>`: String?): Unit defined in com.qscapital.yotube.Player
+    fun setCaptions(lang: String?): Unit defined in com.qscapital.yotube.Player
+e: file:///home/runner/work/qs-deals-releases/qs-deals-releases/app/src/main/java/com/qscapital/yotube/Player.kt:111:5 Platform declaration clash: The following declarations have the same JVM signature (setCaptions(Ljava/lang/String;)V):
+    fun `<set-captions>`(`<set-?>`: String?): Unit defined in com.qscapital.yotube.Player
+    fun setCaptions(lang: String?): Unit defined in com.qscapital.yotube.Player
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797081525387.json
+
+--
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+--
+BUILD FAILED in 23s
+37 actionable tasks: 1 executed, 36 up-to-date
