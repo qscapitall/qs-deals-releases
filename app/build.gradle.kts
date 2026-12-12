@@ -41,7 +41,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 
 dependencies {
@@ -52,3 +51,5 @@ dependencies {
 
 // GeckoView 16x declares minCompileSdk 37; runtime is unaffected, so skip the strict check.
 tasks.matching { it.name.contains("AarMetadata") }.configureEach { enabled = false }
+
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
