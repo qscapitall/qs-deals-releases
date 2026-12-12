@@ -1,7 +1,6 @@
 package com.qscapital.ytplus
 
 import android.graphics.Color as AColor
-import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -59,7 +58,7 @@ fun InfoItem.toItem(): Item? {
         s.thumbnails.maxByOrNull { it.height }?.url ?: ytThumb(id), s.uploaderAvatars.firstOrNull()?.url, fmtDuration(s.duration))
 }
 
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun PlayerSurface(modifier: Modifier, controls: Boolean, onFullscreen: (Boolean) -> Unit) {
     AndroidView(

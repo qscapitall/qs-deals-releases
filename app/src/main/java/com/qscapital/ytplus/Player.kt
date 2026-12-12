@@ -157,7 +157,7 @@ object Player {
 
     private fun pickAudio(list: List<AudioStream>): AudioStream? {
         val ok = list.filter { it.itagItem != null && it.isUrl }
-        val orig = ok.filter { it.audioTrackType == null || it.audioTrackType.name == "ORIGINAL" }.ifEmpty { ok }
+        val orig = ok.filter { it.audioTrackType == null || it.audioTrackType?.name == "ORIGINAL" }.ifEmpty { ok }
         return orig.filter { it.format == MediaFormat.M4A }.maxByOrNull { it.averageBitrate }
             ?: orig.maxByOrNull { it.averageBitrate }
     }
