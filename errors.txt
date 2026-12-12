@@ -1,0 +1,18 @@
+> Task :app:compileReleaseKotlin FAILED
+e: file:///home/runner/work/qs-deals-releases/qs-deals-releases/app/src/main/java/com/qscapital/qtube/MainActivity.kt:212:48 Unresolved reference 'isDone' on receiver of type 'GeckoResult<GeckoSession.PromptDelegate.PromptResponse>'.
+e: file:///home/runner/work/qs-deals-releases/qs-deals-releases/app/src/main/java/com/qscapital/qtube/MainActivity.kt:221:48 Unresolved reference 'isDone' on receiver of type 'GeckoResult<GeckoSession.PromptDelegate.PromptResponse>'.
+e: file:///home/runner/work/qs-deals-releases/qs-deals-releases/app/src/main/java/com/qscapital/qtube/MainActivity.kt:230:48 Unresolved reference 'isDone' on receiver of type 'GeckoResult<GeckoSession.PromptDelegate.PromptResponse>'.
+e: file:///home/runner/work/qs-deals-releases/qs-deals-releases/app/src/main/java/com/qscapital/qtube/MainActivity.kt:244:48 Unresolved reference 'isDone' on receiver of type 'GeckoResult<GeckoSession.PromptDelegate.PromptResponse>'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797069494529.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/qs-deals-releases/qs-deals-releases/build/reports/problems/problems-report.html
+
+--
+* What went wrong:
+Execution failed for task ':app:compileReleaseKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
+   > Compilation error. See log for more details
+
+--
+BUILD FAILED in 17s
+35 actionable tasks: 1 executed, 34 up-to-date
