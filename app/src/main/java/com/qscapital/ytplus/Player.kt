@@ -95,7 +95,7 @@ object Player {
 
     fun retry() { val c = current ?: return; current = null; open(c) }
 
-    fun setQuality(q: Int) {
+    fun changeQuality(q: Int) {
         quality = q; Prefs.quality = q
         val i = info ?: return; val item = current ?: return
         val pos = exo.currentPosition

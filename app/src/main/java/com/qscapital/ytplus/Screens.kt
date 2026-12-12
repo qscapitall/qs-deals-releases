@@ -113,7 +113,7 @@ fun YouScreen() {
             Column {
                 listOf(2160, 1440, 1080, 720, 480, 360, 240, 144).forEach { q ->
                     Text("${q}p", fontSize = 16.sp, fontWeight = if (q == Player.quality) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.fillMaxWidth().clickable { Player.setQuality(q); qOpen = false }.padding(vertical = 10.dp))
+                        modifier = Modifier.fillMaxWidth().clickable { Player.changeQuality(q); qOpen = false }.padding(vertical = 10.dp))
                 }
             }
         })

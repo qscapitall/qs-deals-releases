@@ -200,7 +200,7 @@ private fun WatchDetails(item: Item) {
                         DropdownMenu(expanded = qMenu, onDismissRequest = { qMenu = false }) {
                             Player.qualities().forEach { q ->
                                 DropdownMenuItem(text = { Text("${q}p", fontWeight = if (q == Player.quality) FontWeight.Bold else FontWeight.Normal) },
-                                    onClick = { qMenu = false; Player.setQuality(q) })
+                                    onClick = { qMenu = false; Player.changeQuality(q) })
                             }
                         }
                     }
