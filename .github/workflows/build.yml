@@ -39,10 +39,11 @@ jobs:
           git config user.name "github-actions" && git config user.email "actions@github.com"
           git add . && git commit -qm "log ${{ github.run_number }}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" qtube-log
-      - name: Commit APK to qtube-apk branch
+      - name: Publish APK as release (pre-release, never marked latest)
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir /tmp/out && cp app/build/outputs/apk/release/app-release.apk /tmp/out/QTube.apk
-          cd /tmp/out && git init -q -b qtube-apk
-          git config user.name "github-actions" && git config user.email "actions@github.com"
-          git add . && git commit -qm "APK build ${{ github.run_number }}"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" qtube-apk
+          cp app/build/outputs/apk/release/app-release.apk QTube.apk
+          ls -lh QTube.apk
+          gh release delete qtube -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create qtube QTube.apk -R ${{ github.repository }} --target qtube \
+            --title "QTube (build ${{ github.run_number }})" --notes "YouTube without ads." --prerelease --latest=false
