@@ -108,7 +108,7 @@ object Player {
     fun changeSpeed(v: Float) { speed = v; exo.setPlaybackSpeed(v) }
     fun toggleAutoplay() { autoplay = !autoplay; Prefs.autoplay = autoplay }
 
-    fun setCaptions(lang: String?) {
+    fun selectCaptions(lang: String?) {
         captions = lang
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, lang == null)
@@ -149,7 +149,7 @@ object Player {
                 exo.setMediaSource(src); exo.prepare()
                 exo.setPlaybackSpeed(speed)
                 exo.repeatMode = if (loop) MPlayer.REPEAT_MODE_ONE else MPlayer.REPEAT_MODE_OFF
-                setCaptions(captions?.takeIf { l -> captionOptions().any { it.first == l } })
+                selectCaptions(captions?.takeIf { l -> captionOptions().any { it.first == l } })
                 exo.play()
             } catch (e: CancellationException) { throw e
             } catch (e: Exception) { error = e.message ?: "Can't play this video"

@@ -312,7 +312,7 @@ private fun Controls(item: Item, full: Boolean, onFullscreen: (Boolean) -> Unit,
                 val caps = Player.captionOptions()
                 if (caps.isNotEmpty()) IconButton(onClick = {
                     poke++
-                    Player.setCaptions(if (Player.captions != null) null else (caps.firstOrNull { it.first.startsWith("en") } ?: caps.first()).first)
+                    Player.selectCaptions(if (Player.captions != null) null else (caps.firstOrNull { it.first.startsWith("en") } ?: caps.first()).first)
                 }) { Icon(Ic.CC, "Captions", tint = if (Player.captions != null) Color.White else Color(0xB3FFFFFF)) }
                 IconButton(onClick = { settings = true; poke++ }) { Icon(Icons.Filled.Settings, "Settings", tint = Color.White) }
             }
@@ -452,8 +452,8 @@ private fun SettingsSheet(onDismiss: () -> Unit) {
                 "s" -> listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { v ->
                     Pick(if (v == 1f) "Normal" else "${v}x", v == Player.speed) { Player.changeSpeed(v); onDismiss() } }
                 "c" -> {
-                    Pick("Off", Player.captions == null) { Player.setCaptions(null); onDismiss() }
-                    Player.captionOptions().forEach { (tag, name) -> Pick(name, tag == Player.captions) { Player.setCaptions(tag); onDismiss() } }
+                    Pick("Off", Player.captions == null) { Player.selectCaptions(null); onDismiss() }
+                    Player.captionOptions().forEach { (tag, name) -> Pick(name, tag == Player.captions) { Player.selectCaptions(tag); onDismiss() } }
                 }
                 "z" -> listOf(0 to "Off", 15 to "15 minutes", 30 to "30 minutes", 45 to "45 minutes", 60 to "1 hour", -1 to "End of video").forEach { (mins, l) ->
                     Pick(l, false) { Player.sleep(mins); onDismiss() } }
