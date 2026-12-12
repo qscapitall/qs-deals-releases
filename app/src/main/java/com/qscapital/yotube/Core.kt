@@ -30,6 +30,7 @@ class App : Application() {
         Prefs.init(this)
         YT.cookie = Prefs.cookie
         Player.init(this)
+        Downloads.init(this)
     }
 }
 
@@ -59,6 +60,7 @@ class NpDownloader : Downloader() {
 
 object Prefs {
     private lateinit var ctx: Context
+    val appCtx: Context get() = ctx
     fun init(c: Context) { ctx = c.applicationContext }
     private val sp get() = ctx.getSharedPreferences("ytplus", Context.MODE_PRIVATE)
     var cookie: String?
@@ -82,6 +84,8 @@ object Ui {
     var account by mutableStateOf<Triple<String, String?, String>?>(null)
     var pip by mutableStateOf(false)
     var shortsStart by mutableStateOf<Item?>(null)
+    var saveTarget by mutableStateOf<String?>(null)      // video id for the "Save to playlist" sheet
+    var downloadTarget by mutableStateOf<Item?>(null)    // video for the download quality sheet
 
     fun setCookie(c: String?) {
         Prefs.cookie = c

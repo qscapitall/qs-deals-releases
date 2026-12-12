@@ -14,7 +14,10 @@ data class Item(
     val kind: Kind, val id: String, val title: String,
     val channel: String = "", val channelId: String? = null, val meta: String = "",
     val thumb: String = "", val avatar: String? = null, val duration: String? = null,
+    val notInterested: String? = null,
 )
+
+data class PlaylistOption(val id: String, val title: String, val contains: Boolean)
 
 data class Page(val items: List<Item>, val cont: String?, val chips: List<Pair<String, String>> = emptyList())
 data class ChannelHeader(val name: String, val avatar: String?, val banner: String?, val meta: String)
@@ -130,6 +133,58 @@ object YT {
             JSONArray().put(JSONObject().put("addedVideoId", videoId).put("action", "ACTION_ADD_VIDEO"))))
     }
 
+    private fun notInterestedToken(o: Any?): String? {
+        when (o) {
+            is JSONObject -> {
+                val label = txt(o.optJSONObject("text")).ifEmpty { o.optJSONObject("title")?.optString("content") ?: "" }
+                if (label.equals("Not interested", true)) str(o, "feedbackToken")?.let { return it }
+                val ks = o.keys(); while (ks.hasNext()) { val r = notInterestedToken(o.opt(ks.next())); if (r != null) return r }
+            }
+            is JSONArray -> for (i in 0 until o.length()) { val r = notInterestedToken(o.opt(i)); if (r != null) return r }
+        }
+        return null
+    }
+
+    fun notInterested(token: String) {
+        post("feedback", JSONObject().put("feedbackTokens", JSONArray().put(token))
+            .put("isFeedbackTokenUnencrypted", false).put("shouldMerge", false))
+    }
+
+    /** Your playlists, and whether this video is already in each. */
+    fun playlistsFor(videoId: String): List<PlaylistOption> {
+        val j = post("playlist/get_add_to_playlist", JSONObject().put("videoIds", JSONArray().put(videoId)).put("excludeWatchLater", false))
+        val out = mutableListOf<PlaylistOption>()
+        fun walk(x: Any?) {
+            when (x) {
+                is JSONObject -> {
+                    x.optJSONObject("playlistAddToOptionRenderer")?.let { r ->
+                        out += PlaylistOption(r.optString("playlistId"), txt(r.optJSONObject("title")), r.optString("containsSelectedVideos") == "ALL")
+                    }
+                    val ks = x.keys(); while (ks.hasNext()) { val k = ks.next(); if (k != "playlistAddToOptionRenderer") walk(x.opt(k)) }
+                }
+                is JSONArray -> for (i in 0 until x.length()) walk(x.opt(i))
+            }
+        }
+        walk(j)
+        if (out.isEmpty()) {
+            out += PlaylistOption("WL", "Watch later", false)
+            browse("FEplaylist_aggregation").items.filter { it.kind == Kind.PLAYLIST }
+                .forEach { out += PlaylistOption(it.id.removePrefix("VL"), it.title, false) }
+        }
+        return out.filter { it.id.isNotEmpty() }.distinctBy { it.id }
+    }
+
+    fun setInPlaylist(playlistId: String, videoId: String, add: Boolean) {
+        val a = if (add) JSONObject().put("addedVideoId", videoId).put("action", "ACTION_ADD_VIDEO")
+                else JSONObject().put("removedVideoId", videoId).put("action", "ACTION_REMOVE_VIDEO_BY_VIDEO_ID")
+        post("browse/edit_playlist", JSONObject().put("playlistId", playlistId).put("actions", JSONArray().put(a)))
+    }
+
+    /** privacy: PRIVATE, UNLISTED or PUBLIC */
+    fun createPlaylist(title: String, privacy: String, videoId: String) {
+        post("playlist/create", JSONObject().put("title", title).put("privacyStatus", privacy).put("videoIds", JSONArray().put(videoId)))
+    }
+
     fun account(): Triple<String, String?, String>? {
         val h = find(post("account/account_menu", JSONObject()), "activeAccountHeaderRenderer") ?: return null
         return Triple(txt(h.optJSONObject("accountName")), h.optJSONObject("accountPhoto")?.let { thumb(it) },
@@ -169,7 +224,7 @@ object YT {
                         val v = x.opt(k)
                         val o = v as? JSONObject
                         if (o != null && k in itemKeys) {
-                            val item = runCatching { item(k, o) }.getOrNull()
+                            val item = runCatching { item(k, o)?.copy(notInterested = notInterestedToken(o)) }.getOrNull()
                             if (item != null && item.id.isNotEmpty() && seen.add(item.kind.name + item.id)) out += item
                         } else if (o != null && k == "chipCloudChipRenderer") {
                             val t = txt(o.optJSONObject("text"))
@@ -295,6 +350,18 @@ object YT {
             is JSONArray -> for (i in 0 until o.length()) { val r = firstThumb(o.opt(i)); if (r.isNotEmpty()) return r }
         }
         return ""
+    }
+
+    /** First string value stored under [key] anywhere inside [o]. */
+    fun str(o: Any?, key: String): String? {
+        when (o) {
+            is JSONObject -> {
+                (o.opt(key) as? String)?.takeIf { it.isNotEmpty() }?.let { return it }
+                val ks = o.keys(); while (ks.hasNext()) { val r = str(o.opt(ks.next()), key); if (r != null) return r }
+            }
+            is JSONArray -> for (i in 0 until o.length()) { val r = str(o.opt(i), key); if (r != null) return r }
+        }
+        return null
     }
 
     fun find(o: Any?, key: String): JSONObject? {

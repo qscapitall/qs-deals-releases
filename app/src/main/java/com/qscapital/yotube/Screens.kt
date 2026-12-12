@@ -118,7 +118,12 @@ fun YouScreen() {
             Spacer(Modifier.weight(1f))
             IconButton(onClick = { Nav.push(Route.Search(null)) }) { Icon(Icons.Filled.Search, "Search") }
         }
-        if (!YT.signedIn) { SignInPrompt("Sign in to see your history, playlists and likes"); return@Column }
+        if (!YT.signedIn) {
+            SignInPrompt("Sign in to see your history, playlists and likes")
+            MenuRow(Ic.Download, "Downloads") { Nav.push(Route.Downloads) }
+            MenuRow(Ic.Download, "Check for updates") { Updater.check(ctx, manual = true) }
+            return@Column
+        }
         val hist = Feeds.get("hist$v") { c -> if (c == null) YT.browse("FEhistory") else YT.browse("", cont = c) }
         val pls = Feeds.get("pls$v") { c -> if (c == null) YT.browse("FEplaylist_aggregation") else YT.browse("", cont = c) }
         LaunchedEffect(hist, pls) { if (!hist.started) hist.load(); if (!pls.started) pls.load() }
@@ -152,15 +157,13 @@ fun YouScreen() {
                 }
             }
             item { Spacer(Modifier.height(8.dp)) }
-            item { MenuRow(Ic.Download, "Downloads") {
-                runCatching { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.qscapital.downloader")!!) }
-                    .onFailure { toast(ctx, "Install Downloader Master to see downloads") }
-            } }
+            item { MenuRow(Ic.Download, "Downloads") { Nav.push(Route.Downloads) } }
             item { MenuRow(Ic.WatchLater, "Watch later") { Nav.push(Route.ListPage("Watch later", "VLWL")) } }
             item { MenuRow(Icons.Filled.ThumbUp, "Liked videos") { Nav.push(Route.ListPage("Liked videos", "VLLL")) } }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant) }
             item { MenuRow(Ic.Tune, "Default video quality: ${Player.quality}p") { qOpen = true } }
             item { MenuRow(Ic.Autoplay, "Autoplay next video: " + if (Player.autoplay) "On" else "Off") { Player.toggleAutoplay() } }
+            item { MenuRow(Ic.Download, "Check for updates") { Updater.check(ctx, manual = true) } }
             item { MenuRow(Icons.AutoMirrored.Filled.ArrowBack, "Sign out") { Ui.setCookie(null) } }
         }
     }
@@ -315,7 +318,7 @@ fun ChannelScreen(r: Route.Channel) {
 }
 
 @Composable
-fun SubscribeButton(channelId: String?, modifier: Modifier = Modifier) {
+fun SubscribeButton(channelId: String?, modifier: Modifier = Modifier, compact: Boolean = false) {
     val ctx = LocalContext.current
     var subbed by remember(channelId) { mutableStateOf(false) }
     Button(onClick = {
@@ -323,10 +326,10 @@ fun SubscribeButton(channelId: String?, modifier: Modifier = Modifier) {
         val on = !subbed
         if (YT.signedIn) subbed = on
         ioAction(ctx, if (on) "Subscribed" else "Unsubscribed") { YT.subscribe(channelId, on) }
-    }, modifier = modifier.height(36.dp), contentPadding = PaddingValues(horizontal = 16.dp),
+    }, modifier = modifier.height(if (compact) 28.dp else 34.dp), contentPadding = PaddingValues(horizontal = if (compact) 10.dp else 14.dp),
         colors = if (subbed) ButtonDefaults.buttonColors(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface)
         else ButtonDefaults.buttonColors(MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.surface)) {
-        Text(if (subbed) "Subscribed" else "Subscribe", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(if (subbed) "Subscribed" else "Subscribe", fontSize = if (compact) 12.sp else 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 

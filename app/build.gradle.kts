@@ -12,8 +12,10 @@ android {
         applicationId = "com.qscapital.yotube"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Each GitHub build gets a higher number, so the app can update itself
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = 100 + run
+        versionName = "1.$run"
     }
 
     signingConfigs {

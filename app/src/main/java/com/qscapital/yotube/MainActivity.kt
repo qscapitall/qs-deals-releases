@@ -50,11 +50,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { YtTheme { Root(::setFullscreen) } }
+        setContent {
+            // Whole app 10% smaller (closer to YouTube's sizes)
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * 0.9f, d.fontScale)
+            ) { YtTheme { Root(::setFullscreen) } }
+        }
         onBackPressedDispatcher.addCallback(this) { if (!handleBack()) moveTaskToBack(true) }
         if (Build.VERSION.SDK_INT >= 33)
             registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
         handleIntent(intent)
+        Updater.check(this, manual = false)
     }
 
     override fun onStart() {
@@ -146,11 +153,15 @@ fun Root(onFullscreen: (Boolean) -> Unit) {
                         is Route.Search -> SearchScreen(r)
                         is Route.Channel -> ChannelScreen(r)
                         is Route.ListPage -> ListScreen(r)
+                        Route.Downloads -> DownloadsScreen()
                     }
                 }
             }
             if (!Player.fullscreen) BottomBar(barH)
         }
+        UpdateDialog()
+        Ui.saveTarget?.let { SaveSheet(it) { Ui.saveTarget = null } }
+        Ui.downloadTarget?.let { DownloadSheet(it) { Ui.downloadTarget = null } }
         val onShorts = Nav.tab == Route.Shorts && Nav.stack.isEmpty()
         if (Player.current != null && !(onShorts && !Player.expanded && !Player.fullscreen))
             PlayerLayer(maxWidth, maxHeight, barH + navInset, onFullscreen)

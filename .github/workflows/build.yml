@@ -31,5 +31,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk YoTube.apk
           ls -lh YoTube.apk
           gh release delete yotube -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create yotube YoTube.apk -R ${{ github.repository }} --target yotube \
-            --title "YoTube (build ${{ github.run_number }})" --notes "YoTube app." --prerelease --latest=false
+          cp branding/YoTube-logo.png .
+          printf 'versionCode=%s\n\n**YoTube v1.%s**\n\nDownload **YoTube.apk** below and open it on your Android phone.\nAlready installed? YoTube updates itself: open the app and tap **Update** when asked.\n' "$((100 + ${{ github.run_number }}))" "${{ github.run_number }}" > notes.md
+          gh release create yotube YoTube.apk YoTube-logo.png -R ${{ github.repository }} --target yotube \
+            --title "YoTube v1.${{ github.run_number }}" --notes-file notes.md --prerelease --latest=false

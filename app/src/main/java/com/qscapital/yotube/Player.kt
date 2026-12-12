@@ -157,6 +157,22 @@ object Player {
         }
     }
 
+    /** Plays a downloaded video from the phone (no internet needed). */
+    fun openOffline(e: DlEntry) {
+        job?.cancel(); hidden = false
+        current = Item(Kind.VIDEO, e.id, e.title, e.channel, thumb = Uri.fromFile(e.thumb).toString())
+        info = null; error = null; loading = false; expanded = true
+        val meta = MediaMetadata.Builder().setTitle(e.title).setArtist(e.channel).build()
+        val f = androidx.media3.datasource.DefaultDataSource.Factory(Prefs.appCtx)
+        val parts = listOfNotNull(e.video, e.audio).mapIndexed { idx, file ->
+            ProgressiveMediaSource.Factory(f).createMediaSource(MediaItem.Builder().setUri(Uri.fromFile(file))
+                .setMediaId(e.id + "#" + idx).apply { if (idx == 0) setMediaMetadata(meta) }.build())
+        }
+        if (parts.isEmpty()) { error = "File missing"; return }
+        exo.setMediaSource(if (parts.size == 1) parts[0] else MergingMediaSource(true, *parts.toTypedArray()))
+        exo.prepare(); exo.setPlaybackSpeed(speed); exo.play()
+    }
+
     fun retry() { val c = current ?: return; current = null; open(c) }
 
     fun changeQuality(q: Int) {
@@ -184,7 +200,17 @@ object Player {
     fun qualities(): List<Int> = info?.videoOnlyStreams?.map { it.height }?.filter { it in 144..2160 }
         ?.distinct()?.sortedDescending() ?: emptyList()
 
-    fun fetch(id: String): StreamInfo = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$id")
+    private val cache = object : LinkedHashMap<String, StreamInfo>(32, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, StreamInfo>?) = size > 30
+    }
+
+    /** Video details + stream links (cached for a few minutes so Shorts/next videos start instantly). */
+    fun fetch(id: String): StreamInfo {
+        synchronized(cache) { cache[id] }?.let { return it }
+        val i = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$id")
+        synchronized(cache) { cache[id] = i }
+        return i
+    }
 
     fun source(i: StreamInfo, item: Item, q: Int): MediaSource {
         val thumb = item.thumb.ifEmpty { ytThumb(item.id) }

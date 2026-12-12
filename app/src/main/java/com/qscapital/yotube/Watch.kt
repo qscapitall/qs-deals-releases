@@ -89,7 +89,7 @@ fun InfoItem.toItem(): Item? {
     val id = idFromUrl(s.url) ?: return null
     val views = if (s.viewCount >= 0) fmtCount(s.viewCount) + " views" else ""
     return Item(if (s.isShortFormContent) Kind.SHORT else Kind.VIDEO, id, s.name, s.uploaderName ?: "",
-        channelIdFromUrl(s.uploaderUrl), listOf(views, s.textualUploadDate ?: "").filter { it.isNotEmpty() }.joinToString(" · "),
+        channelIdFromUrl(s.uploaderUrl), listOf(views, agoText(s.uploadDate, s.textualUploadDate)).filter { it.isNotEmpty() }.joinToString(" · "),
         s.thumbnails.maxByOrNull { it.height }?.url ?: ytThumb(id), s.uploaderAvatars.firstOrNull()?.url, fmtDuration(s.duration))
 }
 
@@ -490,11 +490,11 @@ private fun WatchDetails(item: Item) {
     var comments by remember(item.id) { mutableStateOf(false) }
     var liked by remember(item.id) { mutableStateOf(false) }
     var disliked by remember(item.id) { mutableStateOf(false) }
-    var topComment by remember(item.id) { mutableStateOf<CommentsInfoItem?>(null) }
+    var topComment by remember(item.id) { mutableStateOf<Comment?>(null) }
+    var commentCount by remember(item.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(item.id) {
-        topComment = withContext(Dispatchers.IO) {
-            runCatching { CommentsInfo.getInfo("https://www.youtube.com/watch?v=${item.id}").relatedItems.filterIsInstance<CommentsInfoItem>().firstOrNull() }.getOrNull()
-        }
+        val p = withContext(Dispatchers.IO) { runCatching { Comments.first(item.id) }.getOrNull() }
+        topComment = p?.items?.firstOrNull(); commentCount = p?.count
     }
     val related = remember(i) { i?.relatedItems?.mapNotNull { it.toItem() } ?: emptyList() }
     val channelId = channelIdFromUrl(i?.uploaderUrl) ?: item.channelId
@@ -508,7 +508,7 @@ private fun WatchDetails(item: Item) {
                 Spacer(Modifier.height(6.dp))
                 val views = i?.viewCount?.takeIf { it >= 0 }?.let { fmtCount(it) + " views" } ?: ""
                 val tag = i?.tags?.firstOrNull()?.let { "#" + it.replace(" ", "") } ?: ""
-                Text(listOf(views, i?.textualUploadDate ?: "", tag).filter { it.isNotEmpty() }.joinToString(" · ") + "  ...more",
+                Text(listOf(views, agoText(i?.uploadDate, i?.textualUploadDate), tag).filter { it.isNotEmpty() }.joinToString(" · ") + "  ...more",
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (descOpen && i != null) {
                     Spacer(Modifier.height(10.dp))
@@ -552,16 +552,19 @@ private fun WatchDetails(item: Item) {
                     }
                 }
                 item { Pill(Icons.Filled.Share, "Share") { share(ctx, item.id) } }
-                item { Pill(Ic.Download, "Download") { download(ctx, item.id) } }
-                item { Pill(Ic.WatchLater, "Save") { ioAction(ctx, "Saved to Watch later") { YT.watchLater(item.id) } } }
+                item { Pill(Ic.Download, "Download") { Ui.downloadTarget = item } }
+                item { Pill(Ic.Playlist, "Save") { if (YT.signedIn) Ui.saveTarget = item.id else toast(ctx, "Sign in first (You tab)") } }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant).clickable { comments = true }.padding(12.dp)) {
-                Text("Comments", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Row {
+                    Text("Comments", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    commentCount?.let { Text("  $it", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
                 val c = topComment
                 if (c != null) Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(c.uploaderAvatars.firstOrNull()?.url, 24.dp)
-                    Text(HtmlCompat.fromHtml(c.commentText?.content ?: "", HtmlCompat.FROM_HTML_MODE_COMPACT).toString(),
+                    Avatar(c.avatar, 24.dp)
+                    Text(c.text,
                         fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
                 } else Text("Tap to read comments", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -570,7 +573,7 @@ private fun WatchDetails(item: Item) {
         items(related, key = { "r" + it.kind.name + it.id }) { VideoCard(it) }
     }
 
-    if (comments) ModalBottomSheet(onDismissRequest = { comments = false }) { CommentsList("https://www.youtube.com/watch?v=${item.id}") }
+    if (comments) ModalBottomSheet(onDismissRequest = { comments = false }) { CommentsPanel(item.id) }
 }
 
 @Composable

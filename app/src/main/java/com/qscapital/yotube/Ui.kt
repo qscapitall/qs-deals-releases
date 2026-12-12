@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -60,7 +61,10 @@ fun YtTheme(content: @Composable () -> Unit) {
         primary = Color(0xFF0F0F0F), onPrimary = Color.White, secondaryContainer = Color(0xFFF2F2F2),
         outlineVariant = Color(0xFFE5E5E5),
     )
-    MaterialTheme(colorScheme = cs, content = content)
+    MaterialTheme(colorScheme = cs) {
+        // Text and icons follow the theme (white in dark mode, black in light mode)
+        CompositionLocalProvider(LocalContentColor provides cs.onBackground) { content() }
+    }
 }
 
 val Accent = Color(0xFFE53935)
@@ -107,6 +111,7 @@ sealed interface Route {
     data class Search(val q: String?) : Route
     data class Channel(val id: String) : Route
     data class ListPage(val title: String, val browseId: String) : Route
+    data object Downloads : Route
 }
 
 object Nav {
@@ -148,6 +153,30 @@ object Feeds {
     private val map = HashMap<String, FeedState>()
     fun get(key: String, loader: (String?) -> Page) = map.getOrPut(key) { FeedState(loader) }
     fun clear() = map.clear()
+    fun removeEverywhere(id: String) = map.values.forEach { st -> st.items.removeAll { it.id == id } }
+}
+
+/** "5 seconds ago", "2 days ago"... */
+fun ago(date: java.time.OffsetDateTime?): String? {
+    date ?: return null
+    val s = java.time.Duration.between(date, java.time.OffsetDateTime.now()).seconds.coerceAtLeast(1)
+    fun f(n: Long, u: String) = "$n $u${if (n == 1L) "" else "s"} ago"
+    return when {
+        s < 60 -> f(s, "second"); s < 3600 -> f(s / 60, "minute"); s < 86400 -> f(s / 3600, "hour")
+        s < 7 * 86400 -> f(s / 86400, "day"); s < 30 * 86400 -> f(s / (7 * 86400), "week")
+        s < 365 * 86400 -> f(s / (30 * 86400), "month"); else -> f(s / (365 * 86400), "year")
+    }
+}
+
+/** Turns any date text (ISO or YouTube's own) into "x ago". */
+fun agoText(wrapper: org.schabi.newpipe.extractor.localization.DateWrapper?, textual: String?): String {
+    ago(runCatching { wrapper?.offsetDateTime() }.getOrNull())?.let { return it }
+    val t = textual ?: return ""
+    if (Regex("^\\d{4}-\\d{2}-\\d{2}").containsMatchIn(t)) {
+        runCatching { return ago(java.time.OffsetDateTime.parse(t)) ?: "" }
+        runCatching { return ago(java.time.LocalDate.parse(t.take(10)).atStartOfDay().atOffset(java.time.ZoneOffset.UTC)) ?: "" }
+    }
+    return t
 }
 
 fun toast(ctx: Context, s: String) = Toast.makeText(ctx, s, Toast.LENGTH_SHORT).show()
@@ -222,16 +251,22 @@ fun MoreMenu(v: Item) {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(34.dp)) {
             Icon(Icons.Filled.MoreVert, "More", Modifier.size(18.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Save to Watch later") }, leadingIcon = { Icon(Ic.WatchLater, null) },
-                onClick = { open = false; ioAction(ctx, "Saved to Watch later") { YT.watchLater(v.id) } })
+            DropdownMenuItem(text = { Text("Save to playlist") }, leadingIcon = { Icon(Ic.Playlist, null) },
+                onClick = { open = false; if (YT.signedIn) Ui.saveTarget = v.id else toast(ctx, "Sign in first (You tab)") })
+            if (v.notInterested != null) DropdownMenuItem(text = { Text("Not interested") }, leadingIcon = { Icon(Icons.Filled.Close, null) },
+                onClick = {
+                    open = false
+                    Feeds.removeEverywhere(v.id)
+                    ioAction(ctx, "Got it. We'll show fewer videos like this") { YT.notInterested(v.notInterested) }
+                })
+            DropdownMenuItem(text = { Text("Download") }, leadingIcon = { Icon(Ic.Download, null) },
+                onClick = { open = false; Ui.downloadTarget = v })
             DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(Icons.Filled.Share, null) },
                 onClick = { open = false; share(ctx, v.id) })
-            DropdownMenuItem(text = { Text("Download") }, leadingIcon = { Icon(Ic.Download, null) },
-                onClick = { open = false; download(ctx, v.id) })
         }
     }
 }
