@@ -27,6 +27,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         NewPipe.init(NpDownloader(), Localization("en", "US"), ContentCountry("US"))
+        PoToken.init(this)
+        org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor.setPoTokenProvider(PoToken)
         Prefs.init(this)
         YT.cookie = Prefs.cookie
         Player.init(this)

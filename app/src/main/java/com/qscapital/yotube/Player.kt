@@ -219,7 +219,13 @@ object Player {
     /** Video details + stream links (cached for a few minutes so Shorts/next videos start instantly). */
     fun fetch(id: String): StreamInfo {
         synchronized(cache) { cache[id] }?.let { return it }
-        val i = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$id")
+        val url = "https://www.youtube.com/watch?v=$id"
+        val i = try { StreamInfo.getInfo(ServiceList.YouTube, url) } catch (e: Exception) {
+            // YouTube's bot check: wait a moment and try once more with a fresh identity
+            YoutubeParsingHelper.resetClientVersion()
+            Thread.sleep(800)
+            StreamInfo.getInfo(ServiceList.YouTube, url)
+        }
         synchronized(cache) { cache[id] = i }
         return i
     }

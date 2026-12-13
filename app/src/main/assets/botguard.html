@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><script>
+// Runs YouTube's browser check (BotGuard) and mints proof tokens.
+// Approach follows the open-source BgUtils project (MIT).
+var vmFns = null;
+function startVm(data) {
+  var js = data.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue;
+  if (!js) throw new Error('no interpreter');
+  new Function(js)();
+  var vm = window[data.globalName];
+  if (!vm || !vm.a) throw new Error('vm missing');
+  vm.a(data.program, function (asyncSnap, shutdown, passEvent, checkCam) {
+    vmFns = { snap: asyncSnap };
+  }, true, undefined, function () {}, [[], []]);
+  return new Promise(function (ok, fail) {
+    var n = 0;
+    var t = setInterval(function () {
+      if (vmFns && vmFns.snap) { clearInterval(t); ok(); }
+      else if (++n > 10000) { clearInterval(t); fail('vm did not start'); }
+    }, 1);
+  });
+}
+function runBotGuard(data) {
+  var signal = [];
+  return startVm(data).then(function () {
+    return new Promise(function (ok) {
+      vmFns.snap(function (resp) { ok(resp); }, [undefined, undefined, signal, undefined]);
+    });
+  }).then(function (resp) { return { signal: signal, response: resp }; });
+}
+function mint(signal, integrity, idBytes) {
+  var getMinter = signal[0];
+  if (!getMinter) throw new Error('no minter');
+  var m = getMinter(integrity);
+  if (!(m instanceof Function)) throw new Error('bad minter');
+  var r = m(idBytes);
+  if (!(r instanceof Uint8Array)) throw new Error('bad token');
+  return r;
+}
+</script></head><body></body></html>
