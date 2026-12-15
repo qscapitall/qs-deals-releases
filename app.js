@@ -7800,7 +7800,12 @@ const cbSet = () => ({...CB_DEF, ...(S.set.cbs || {})});
 const QCX = () => (window.QSDesk && QSDesk.qc) || (window.QCWEB && QCWEB.ok ? QCWEB : null);
 const skipPlat = () => QCX() ? 'qc' : window.QSDesk && QSDesk.skip ? 'pc' : APP && APP.skipGo && typeof Team !== 'undefined' && Team.on && Team.teamId ? 'remote' : APP && APP.skipGo ? 'android' : null;
 const skipOk = () => !!skipPlat();
-const skipWait = ms => new Promise(r => setTimeout(r, ms));
+/* 9.20 skip trace keeps running when the tab is in the background: waits run on a worker clock (not slowed by Chrome), and a lock keeps the tab from being frozen */
+const WTIME = (() => { try { const w = new Worker(URL.createObjectURL(new Blob(['const t={};onmessage=e=>{const [id,ms]=e.data;if(ms<0){clearTimeout(t[id]);return;}t[id]=setTimeout(()=>{delete t[id];postMessage(id);},ms);}'], {type: 'text/javascript'}))), cb = {}; let n = 0;
+  w.onmessage = e => { const f = cb[e.data]; delete cb[e.data]; if (f) f(); }; return {set(f, ms) { const id = ++n; cb[id] = f; w.postMessage([id, Math.max(0, ms | 0)]); return id; }}; } catch (e) { return null; } })();
+const skipWait = ms => new Promise(r => { if (WTIME) WTIME.set(r, ms); else setTimeout(r, ms); });
+function skKeepAwake(on) { try { if (on) { if (SK._lockEnd) return; if (navigator.locks) navigator.locks.request('qs-skip-running', () => new Promise(res => { SK._lockEnd = res; })).catch(() => {}); }
+  else if (SK._lockEnd) { SK._lockEnd(); SK._lockEnd = null; } } catch (e) {} }
 function skipParse(v) { try { let x = JSON.parse(v); if (typeof x === 'string') x = JSON.parse(x); return x || {}; } catch (e) { return {s: 'err'}; } }
 const CB_DIRS = new Set(['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW', 'NORTH', 'SOUTH', 'EAST', 'WEST']);
 const CB_SUF = new Set(['JR', 'SR', 'II', 'III', 'IV', 'ETAL', 'ET', 'AL', 'UX', 'MD', 'DDS', 'TR', 'TRUSTEE', 'EST', 'ESTATE', 'OF', 'HEIRS']);
@@ -8311,7 +8316,7 @@ function skStart() {
 }
 async function skLoop() {
   const j = SK.job; if (!j || SK.run) return; if (SKIP.busy) return toast('A skip trace is already running');
-  SK.run = true; SK.vpnStop = false; SK.downStop = false; j.paused = false; j.running = true; SKIP.stop = false; SKIP.busy = true; SK.t0 = Date.now(); SK.d0 = j.rows.filter(x => x.s !== 'q').length; skRender(); audit('leads', `Started skip trace: ${j.file}`);
+  SK.run = true; skKeepAwake(true); SK.vpnStop = false; SK.downStop = false; j.paused = false; j.running = true; SKIP.stop = false; SKIP.busy = true; SK.t0 = Date.now(); SK.d0 = j.rows.filter(x => x.s !== 'q').length; skRender(); audit('leads', `Started skip trace: ${j.file}`);
   try { while (!SKIP.stop) {
     let k = j.rows.findIndex(r => r.s === 'q'); if (k < 0) break;
     if (cbSet().order === 'random') { const qs = []; j.rows.forEach((r, x) => { if (r.s === 'q') qs.push(x); }); k = qs[Math.floor(Math.random() * qs.length)]; } const r = j.rows[k]; SK.cur = r.in.owner || [r.in.first, r.in.last].filter(Boolean).join(' ') || fmtPh(dig10(r.in.phone)); SKIP.skipOne = false; skPaint();
@@ -8323,7 +8328,7 @@ async function skLoop() {
     if (res.s === 'check' || res.s === 'blocked') { if (SKIP.skipOne) { r.s = 'skip'; } else break; } else { r.s = res.s; r.phones = res.phones; r.name = res.name; r.addr = res.addr; r.conf = res.conf; r.people = res.people;
       if (res.s === 'ok' && r.in.lead) { const l = LL.byId.get(r.in.lead); if (l) { const add = res.phones.filter(p => !(l.ph || []).some(q => q.d === p.d)); l.ph = [...(l.ph || []), ...add.map(p => ({d: p.d, s: 'u', a: 0, o: '', ...(p.lt ? {lt: p.lt} : {}), src: 'skip'}))]; leadSave(l, true); } } }
     j.i = j.rows.filter(x => x.s !== 'q').length; j.el = (j.el || 0) + 0; skJobSave(); skPaint();
-  } } finally { SK.run = false; SKIP.busy = false; j.paused = j.rows.some(r => r.s === 'q'); if (!j.paused && SK.job === j) setTimeout(() => skFinish(j), 0); j.running = j.paused && !SKIP.stop && !SK.vpnStop && !SK.downStop ? j.running : false; if (SKIP.stop) j.running = false; j.i = j.rows.filter(x => x.s !== 'q').length; skJobSave(); skipAlarm(false); }
+  } } finally { SK.run = false; skKeepAwake(false); SKIP.busy = false; j.paused = j.rows.some(r => r.s === 'q'); if (!j.paused && SK.job === j) setTimeout(() => skFinish(j), 0); j.running = j.paused && !SKIP.stop && !SK.vpnStop && !SK.downStop ? j.running : false; if (SKIP.stop) j.running = false; j.i = j.rows.filter(x => x.s !== 'q').length; skJobSave(); skipAlarm(false); }
   if (!j.paused) { j.done = Date.now(); skJobSave(); try { if (APP && APP.notify) APP.notify('Skip trace finished', `${j.file}: phones for ${j.rows.filter(r => r.s === 'ok').length} owners`); else if (document.hidden && window.Notification) new Notification('Skip trace finished', {body: j.file}); } catch (e) {} SK.tab = 'results'; }
   if (S.ui.tab === 'skip') skRender();
 }
