@@ -1294,7 +1294,7 @@ async function sigImage() {
 function buildPdf(sig) { if (deny('docs')) return; LOIK.i = 0;
   const {jsPDF} = window.jspdf, doc = new jsPDF({unit:'pt', format:'letter'});
   const W = 612, H = 792, M = 72, CW = W - M * 2, F1 = 'times', FS = 11.5, LH = FS * 1.42;
-  const agent = S.of.agent || '[Name]', addr = S.p.address || '[Property address]', me = S.of.me, llc = llcName(), owner = isOwner(), buyer = llc || me || 'Buyer', kind = S.of.type;
+  const agent = String(S.of.agent || '').trim() || '[Name]', addr = S.p.address || '[Property address]', me = S.of.me, llc = llcName(), owner = isOwner(), buyer = llc || me || 'Buyer', kind = S.of.type;
   const date = new Date().toLocaleDateString('en-US', {month:'long', day:'numeric', year:'numeric'});
   const ink = [20, 20, 22], soft = [95, 95, 100], gold = [120, 90, 40], rule = [205, 196, 178], pc = v => (v * 100).toFixed(v * 100 % 1 ? 2 : 0) + '%';
   let y, page = 1;
@@ -1348,7 +1348,7 @@ function buildPdf(sig) { if (deny('docs')) return; LOIK.i = 0;
 }
 const pdfName = () => 'LOI - ' + clean(S.p.address || 'Property').replace(/[^\w\s,.-]/g, '').slice(0, 60) + '.pdf';
 function emailText() {
-  const o = isOwner(), T = terms(S.of.type), agent = S.of.agent || '[Name]', addr = S.p.address || '[Property address]';
+  const o = isOwner(), T = terms(S.of.type), agent = String(S.of.agent || '').trim() || '[Name]', addr = S.p.address || '[Property address]';
   return {subject:`Letter of Intent - ${addr}`, body:`Hey ${agent},
 
 ${typeof LOIC !== 'undefined' && LOIC && LOIC.note ? LOIC.note.trim() + '\n\n' : ''}I hope you're doing well. Thanks again for taking the time to speak with me ${o ? 'about your property at' : 'regarding'} ${addr}.
