@@ -10117,10 +10117,7 @@ async function loiComposer(host) {
     </div><div class="loic-p" id="lc-pv"><div class="mu">Loading preview…</div></div></div></div>`;
   if (!host) { document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on')); }
   const q = s => ov.querySelector(s); let pt = 0;
-  const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { q('#lc-pv').classList.add('upd'); try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-    const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, box = q('#lc-pv'), w = box.clientWidth - 24, dpr = Math.min(devicePixelRatio || 1, 2), frag = document.createDocumentFragment();
-    for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
-    box.innerHTML = ''; box.append(frag); box.classList.remove('upd'); } catch (e) { q('#lc-pv').innerHTML = '<div class="mu">Preview could not load. Download still works.</div>'; } }, 250); };
+  const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { const box = q('#lc-pv'); box.classList.add('upd'); await loiDrawPreview(box); box.classList.remove('upd'); }, 250); };
   const reBody = () => { const e2 = emailText(); if (!LOIC.bodyEd) { LOIC.body = e2.body; q('#lc-body').value = e2.body; } else { const rows = terms(S.of.type).rows, map = Object.fromEntries(rows.map(([k, v]) => [k, v])); const nb = LOIC.body.split('\n').map(ln => { const m = ln.match(/^- ([^:]+):/); return m && map[m[1]] != null ? `- ${m[1]}: ${map[m[1]]}` : ln; }).join('\n'); if (nb !== LOIC.body) { const ta = q('#lc-body'), ps = ta.selectionStart; LOIC.body = nb; ta.value = nb; try { ta.setSelectionRange(ps, ps); } catch (x) {} } } if (!LOIC.subEd) { LOIC.subject = e2.subject; q('#lc-sub').value = e2.subject; } };
   loiSmart(q('#lc-ag'), q('#lc-to'), () => { LOIC.to = S.of.email || ''; reBody(); preview(); });
   q('#lc-sub').oninput = e => { LOIC.subject = e.target.value; LOIC.subEd = true; };
@@ -10163,17 +10160,27 @@ function loiSmart(nameEl, mailEl, onChange) {
   nameEl.oninput = () => { S.of.agent = nameEl.value; autoName = false; const c = byName(nameEl.value); if (c && c.email && (autoMail || !mailEl.value)) { mailEl.value = c.email; S.of.email = c.email; autoMail = true; } save(); onChange && onChange(); };
 }
 function loiLists() { return `<datalist id="lc-em-list">${CONTACTS.filter(c => c.email).map(c => `<option value="${esc(c.email)}">${esc(c.name || '')}</option>`).join('')}</datalist><datalist id="lc-nm-list">${CONTACTS.filter(c => c.name).map(c => `<option value="${esc(c.name)}">${esc(c.email || '')}</option>`).join('')}</datalist>`; }
-async function loiDrawPreview(box) { try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-  const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, w = Math.max(280, box.clientWidth - 24), dpr = Math.min(devicePixelRatio || 1, 2), frag = document.createDocumentFragment();
-  for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
-  box.innerHTML = ''; box.append(frag); } catch (e) { box.innerHTML = '<div class="mu">Preview will show once the address and your name are in.</div>'; } }
+var LOIZ = 1;
+function loiZoomBar(box) {
+  let bar = box.querySelector(':scope>.lz-bar'), pages = box.querySelector(':scope>.lz-pages');
+  if (!bar) { box.innerHTML = ''; bar = document.createElement('div'); bar.className = 'lz-bar'; bar.innerHTML = `<button data-lz="-" title="Zoom out">−</button><span class="lz-v">${Math.round(LOIZ * 100)}%</span><button data-lz="+" title="Zoom in">+</button><button data-lz="fit" title="Fit">Fit</button>`; pages = document.createElement('div'); pages.className = 'lz-pages'; box.append(bar, pages);
+    const set = z => { LOIZ = Math.max(.5, Math.min(3, Math.round(z * 100) / 100)); bar.querySelector('.lz-v').textContent = Math.round(LOIZ * 100) + '%'; pages.querySelectorAll('canvas').forEach(c => c.style.width = (c._bw * LOIZ) + 'px'); clearTimeout(box._zr); box._zr = setTimeout(() => { if (box._redraw) box._redraw(); }, 350); };
+    bar.querySelectorAll('[data-lz]').forEach(b => b.onclick = () => set(b.dataset.lz === 'fit' ? 1 : LOIZ + (b.dataset.lz === '+' ? .25 : -.25)));
+    pages.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); set(LOIZ * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, {passive: false});
+    let pd = 0; pages.addEventListener('touchmove', e => { if (e.touches.length !== 2) return; e.preventDefault(); const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pd) set(LOIZ * d / pd); pd = d; }, {passive: false}); pages.addEventListener('touchend', () => { pd = 0; }); }
+  return pages;
+}
+async function loiDrawPreview(box) { const pages = loiZoomBar(box); box._redraw = () => loiDrawPreview(box); try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+  const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, bw = Math.max(260, Math.min(520, box.clientWidth - 28)), w = bw * LOIZ, dpr = Math.min((devicePixelRatio || 1) * Math.max(1, LOIZ), 3), frag = document.createDocumentFragment();
+  for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c._bw = bw; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
+  const sx = pages.scrollLeft, sy = pages.scrollTop; pages.innerHTML = ''; pages.append(frag); pages.scrollLeft = sx; pages.scrollTop = sy; } catch (e) { pages.innerHTML = '<div class="mu">Preview will show once the address and your name are in.</div>'; } }
 function loiWizard(host) {
   if (deny('docs')) return; if (typeof LOIC === 'undefined' || !LOIC) LOIC = {note: ''};
   const st = LOIW.step, steps = ['LOI type', 'Property', 'Send to', 'Offer', 'Review & send'];
   if (st >= 4) { LOIK.ed = {}; return loiComposer(host).then(() => { const h = host.querySelector('.loic-h'); if (h && !h.querySelector('#lw-back')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'lw-back'; b.innerHTML = lu('chevron-left') + 'Edit answers'; b.onclick = () => { LOIW.step = 3; loiWizard(host); }; h.insertBefore(b, h.querySelector('#lc-dl')); } }); }
   const keys = (LOI_KEYS[S.of.type] || []).filter(k => F[k]), ow = isOwner();
   let body = '';
-  if (st === 0) body = `<h2>What kind of LOI is this?</h2><p class="lw-tip">Tap once to see that LOI on the right. Tap it again to fill in the details.</p><div class="lw-types">${LOI_TYPES.map(([k, t, d]) => `<button data-lwt="${k}" class="${S.of.type === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
+  if (st === 0) body = `<h2>What kind of LOI is this?</h2><p class="lw-tip">Tap once to see that LOI on the right. Double-tap it to fill in the details.</p><div class="lw-types">${LOI_TYPES.map(([k, t, d]) => `<button data-lwt="${k}" class="${S.of.type === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
   else if (st === 1) body = `<h2>Which property?</h2><label><span>Property address</span><input id="lw-addr" value="${esc(S.p.address || '')}" placeholder="12030 Winthrop St, Detroit, MI 48227"></label><label><span>Asking / list price</span><div class="lc-in"><i>$</i><input id="lw-ask" inputmode="decimal" value="${S.p.asking ? Math.round(S.p.asking).toLocaleString('en-US') : ''}" placeholder="0"></div></label>`;
   else if (st === 2) body = `<h2>Who are you sending it to?</h2><div class="lw-seg">${[['realtor', 'The listing agent'], ['owner', 'The owner']].map(([k, t]) => `<button data-lwr="${k}" class="${(S.of.recip || 'realtor') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label><span>${ow ? 'Owner' : 'Agent'} email</span><input id="lw-em" list="lc-em-list" value="${esc(S.of.email || '')}" placeholder="name@realty.com" autocomplete="off"></label>
@@ -10193,7 +10200,7 @@ function loiWizard(host) {
   host.querySelectorAll('[data-lws]').forEach(b => b.onclick = () => goTo(+b.dataset.lws));
   if (q('#lw-prev')) q('#lw-prev').onclick = () => goTo(st - 1);
   q('#lw-next').onclick = () => { if (st === 1 && !S.p.address) { q('#lw-addr').focus(); return toast('Add the property address'); } if (st === 2 && !S.of.me) { q('#lw-me').focus(); return toast('Add your name'); } goTo(st + 1); };
-  host.querySelectorAll('[data-lwt]').forEach(b => b.onclick = () => { const t = b.dataset.lwt; if (S.of.type === t && b.classList.contains('on')) return goTo(1); S.of.type = t; save(); try { renderOffer(); } catch (e) {} host.querySelectorAll('[data-lwt]').forEach(x => x.classList.toggle('on', x === b)); live(); });
+  host.querySelectorAll('[data-lwt]').forEach(b => { b.onclick = () => { const t = b.dataset.lwt; if (S.of.type === t) return; S.of.type = t; save(); try { renderOffer(); } catch (e) {} host.querySelectorAll('[data-lwt]').forEach(x => x.classList.toggle('on', x === b)); live(); }; b.ondblclick = () => { S.of.type = b.dataset.lwt; save(); goTo(1); }; });
   if (q('#lw-addr')) { q('#lw-addr').oninput = e => { S.p.address = e.target.value; save(); live(); }; q('#lw-addr').focus(); }
   if (q('#lw-ask')) q('#lw-ask').oninput = e => { const v = parseFloat(e.target.value.replace(/[$,\s]/g, '')); S.p.asking = isNaN(v) ? null : v; save(); live(); };
   host.querySelectorAll('[data-lwr]').forEach(b => b.onclick = () => { S.of.recip = b.dataset.lwr; save(); try { renderOffer(); } catch (e) {} loiWizard(host); });

@@ -1102,3 +1102,12 @@ html:not(.dark) .loic-box{background:#fff}
 .loic.page .loic-b{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
 .loic.page .loic-p canvas{max-width:520px}
 @media (max-width:900px){.loic.page .loic-b{grid-template-columns:minmax(0,1fr)}}
+/* 9.18 zoomable LOI preview */
+.loic-p{position:relative;display:flex!important;flex-direction:column;align-items:stretch!important;padding:0!important;overflow:hidden!important}
+.lz-bar{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-bottom:1px solid rgba(127,127,127,.18);background:rgba(127,127,127,.06);flex:none}
+.lz-bar button{border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;font:inherit;font-weight:700;min-width:34px;height:30px;border-radius:8px;cursor:pointer;padding:0 10px}.lz-bar button:hover{border-color:#2f7cf6;color:#4f93ff}
+.lz-v{font-size:12.5px;font-weight:600;min-width:46px;text-align:center;opacity:.8}
+.lz-pages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;align-items:center;gap:12px;overscroll-behavior:contain;touch-action:pan-x pan-y}
+.lz-pages canvas{background:#fff;border-radius:6px;box-shadow:0 2px 14px rgba(0,0,0,.25);flex:none;max-width:none!important;transition:width .12s}
+.loic.page .loic-p canvas{max-width:none!important}
+@media (max-width:900px){.loic-p{min-height:70vh}}
