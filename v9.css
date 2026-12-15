@@ -1075,3 +1075,27 @@ html:not(.dark) .loic-box{background:#fff}
 .loic-f .lc-pr input{background:rgba(236,72,153,.09)!important;border-color:rgba(236,72,153,.4)!important;font-weight:600}
 @media (max-width:900px){.loic.page{padding:0}.loic.page .loic-box{height:auto;border-radius:0}}
 #tabbar [data-go="loi"]{order:8!important}
+/* 9.17 LOI wizard */
+.lw-steps{display:flex;gap:4px;flex-wrap:wrap;flex:2;justify-content:flex-end}
+.lw-steps button{border:0;background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:600;opacity:.55;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;cursor:pointer}
+.lw-steps button i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:rgba(127,127,127,.2)}
+.lw-steps button.on{opacity:1;background:rgba(47,124,246,.14);color:#4f93ff}.lw-steps button.on i{background:#2f7cf6;color:#fff}
+.lw-steps button.done{opacity:.85}.lw-steps button.done i{background:#22c55e;color:#fff}
+.lw-f{gap:14px!important;padding:24px 28px!important}
+.lw-f h2{margin:0 0 6px;font-size:22px}
+.lw-f label{display:flex;flex-direction:column;gap:6px}.lw-f label>span{font-size:12.5px;font-weight:600;opacity:.8}
+.lw-f input,.lw-f textarea,.lw-f select{width:100%;border:1px solid rgba(47,124,246,.35);border-radius:12px;background:rgba(47,124,246,.08);color:inherit;font:inherit;font-size:15px;padding:11px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
+.lw-f select option{color:#111;background:#fff}
+.lw-f input:focus,.lw-f textarea:focus,.lw-f select:focus{border-color:#2f7cf6;box-shadow:0 0 0 3px rgba(47,124,246,.28)}
+.lw-f .lc-in{border:1px solid rgba(34,197,94,.4);background:rgba(34,197,94,.09);border-radius:12px;padding:0 12px}.lw-f .lc-in input{border:0;background:transparent;box-shadow:none;font-weight:700}.lw-f .lc-in i{font-style:normal;opacity:.6;white-space:nowrap}
+.lw-f .lc-grid{gap:14px!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}
+.lw-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.lw-types button{text-align:left;border:1.5px solid rgba(127,127,127,.28);background:rgba(127,127,127,.06);color:inherit;font:inherit;border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:all .15s}
+.lw-types button b{font-size:16px}.lw-types button small{opacity:.65;font-size:12.5px}
+.lw-types button:hover{border-color:#2f7cf6;transform:translateY(-2px)}.lw-types button.on{border-color:#2f7cf6;background:rgba(47,124,246,.14)}
+.lw-seg{display:flex;gap:8px}.lw-seg button{flex:1;border:1.5px solid rgba(127,127,127,.28);background:transparent;color:inherit;font:inherit;font-weight:600;border-radius:12px;padding:12px;cursor:pointer}.lw-seg button.on{border-color:#22c55e;background:rgba(34,197,94,.14)}
+.lw-tip{margin:0;font-size:12.5px;opacity:.6}
+.lw-nav{display:flex;justify-content:space-between;margin-top:auto;padding-top:14px}.lw-nav .btn{width:auto;height:42px;padding:0 18px;display:inline-flex;align-items:center;gap:6px}.lw-nav .btn .lu{width:16px;height:16px}
+.lw-f>*:not(.lw-nav){animation:b9in .3s cubic-bezier(.2,.8,.2,1) both}
+#lw-back{height:38px;display:inline-flex;align-items:center;gap:4px;width:auto;padding:0 12px}#lw-back .lu{width:15px;height:15px}
+@media (max-width:900px){.lw-steps button{font-size:0;padding:4px}.lw-steps button i{font-size:12px}}

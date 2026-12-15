@@ -413,11 +413,12 @@ const NAVI = {};
 /* ---------- offer ---------- */
 const DEAL_NAME = {cash:'Cash', flip:'Fix & Flip cash', sf:'Seller Finance', subto:'Mortgage Takeover', hybrid:'Hybrid'};
 const isOwner = () => S.of.recip === 'owner';
-const closingTerm = () => isOwner() ? 'Buyer pays all closing costs' : 'Buyer pays all closing costs, excluding commission';
+const closingTerm = () => { const c = S.of.cc || 'buyer'; return c === 'seller' ? 'Seller pays all closing costs' : c === 'split' ? 'Buyer and Seller split closing costs 50/50' : c === 'customary' ? 'Each party pays its customary closing costs' : isOwner() ? 'Buyer pays all closing costs' : 'Buyer pays all closing costs, excluding commission'; };
+const loiEmd = () => usd(+S.of.emd > 0 ? +S.of.emd : 1000), loiCD = () => +S.of.cdays > 0 ? +S.of.cdays : 30, loiID = () => +S.of.idays > 0 ? +S.of.idays : 10;
 const llcName = () => S.of.useLlc && S.of.llc ? S.of.llc : '';
 function terms(type) {
   const pc = v => (v * 100).toFixed(v * 100 % 1 ? 2 : 0) + '%';
-  const base = [['Earnest Money Deposit', '$1,000, paid after the inspection period'], ['Inspection Period', '10 business days'], ['Closing Costs', closingTerm()], ['Closing', 'Within 30 days']];
+  const base = [['Earnest Money Deposit', loiEmd() + ', paid after the inspection period'], ['Inspection Period', loiID() + ' business days'], ['Closing Costs', closingTerm()], ['Closing', 'Within ' + loiCD() + ' days']];
   if (type === 'sf') { const r = sf(); return {r, P:r.P, rows:[['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)} (${pc(r.downPct)})`], ['Seller Financing', `${usd(r.carry)} at ${pc(r.rate)}`], ['Monthly Payment', usd(r.pay)], ['Balloon', `${r.years} years`], ...base]}; }
   if (type === 'subto') { const r = st(); return {r, P:r.P, rows:[['Purchase Price', usd(r.P)], ['Existing Mortgage', `Buyer takes over ${usd(r.piti)}/mo (approx. ${usd(r.bal)} balance)`], ['Down Payment', usd(r.down)], ...base]}; }
   if (type === 'hybrid') { const r = hy(); return {r, P:r.P, rows:[['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)} (${pc(r.downPct)})`], ['Existing Mortgage', `Buyer takes over ${usd(r.piti)}/mo (approx. ${usd(r.bal)} balance)`], ['Seller Financing', `${usd(r.carry)} at ${pc(r.rate)}, ${usd(r.pay)}/mo`], ['Balloon', `${r.years} years`], ...base]}; }
@@ -1308,29 +1309,29 @@ function buildPdf(sig) { if (deny('docs')) return; LOIK.i = 0;
     rows.forEach(([k, v], i) => { set(); const vl = doc.splitTextToSize(clean(v), CW - c1 - pad * 2), h = Math.max(rowH, vl.length * LH + 9); if (i % 2 === 0) { doc.setFillColor(248, 245, 238); doc.rect(M, ry, CW, h, 'F'); }
       doc.setDrawColor(...rule); doc.line(M, ry, W - M, ry); set('bold'); doc.text(clean(k), M + pad, ry + LH - 1); set(); doc.text(vl, M + c1 + pad, ry + LH - 1, {lineHeightFactor:1.42}); doc.line(M + c1, ry, M + c1, ry + h); ry += h; });
     doc.line(M, ry, W - M, ry); doc.line(M, top, M, ry); doc.line(W - M, top, W - M, ry); y = ry + LH + 6; };
-  const closingLine = 'On or before 30 days from the execution of a definitive purchase agreement.', inspLine = 'Buyer shall have 10 business days to perform inspections.';
+  const closingLine = 'On or before ' + loiCD() + ' days from the execution of a definitive purchase agreement.', inspLine = 'Buyer shall have ' + loiID() + ' business days to perform inspections.';
   const commission = h => { if (owner) return; section(h); para(kind === 'sf' ? 'Any agreed-upon real estate commission will remain payable by the seller in accordance with the existing listing or brokerage agreement. The buyer is not requesting a reduction in the agreed commission.' : 'The seller remains responsible for the agreed-upon real estate commission. The buyer does not request any reduction in commission, and it is understood that the commission can be paid from the proceeds of the down payment at closing.'); };
   const protection = () => { section('Seller Protection'); para('To provide additional security, we include a provision that in the event of non-payment, the seller has the ability to regain control of the property through a deed-in-lieu arrangement. Specifically, if payments are not made for an extended period (e.g., 60 days), ownership can be transferred back to the seller without the need for a lengthy foreclosure process.'); };
   const rationale = () => { section('Rationale for Structure'); para('We focus on acquiring turnkey rental properties that produce strong and stable cash flow, and this structure allows us to keep the overall payment within a range that supports long-term ownership and proper maintenance.'); para('For the seller, this can be advantageous because most investors submitting cash offers tend to significantly discount their price, while retail buyers are often limited or slower to transact in this segment. This approach provides a more flexible path to closing, and, where applicable, the opportunity to receive ongoing income.'); para('We are a serious buyer ready to move forward immediately.'); };
   let title = 'LETTER OF INTENT', intro, rows = null, after;
   if (kind === 'sf') { const r = sf(); title = 'LETTER OF INTENT TO PURCHASE REAL ESTATE';
     intro = `We are pleased to submit this Letter of Intent regarding the purchase of ${addr}. We would like to structure the purchase through seller financing, allowing the seller to receive monthly payments over an agreed period rather than receiving the entire purchase price at closing.`;
-    rows = [['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)} (${pc(r.downPct)})`], ['Amount Financed by Seller', usd(r.carry)], ['Interest Rate', pc(r.rate)], ['Monthly Payment', usd(r.pay)], ['Balloon Term', `${r.years} years`], ['Estimated Balloon Balance', r.bal > 0 ? usd(r.bal) : 'Paid in full'], ['Earnest Money Deposit', '$1,000']];
-    after = () => { section('Closing & Due Diligence'); para('The transaction would close within 30 days of execution of the definitive purchase agreement.'); para('The buyer will have 10 business days following execution of the purchase agreement to complete inspections and conduct any necessary due diligence.');
+    rows = [['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)} (${pc(r.downPct)})`], ['Amount Financed by Seller', usd(r.carry)], ['Interest Rate', pc(r.rate)], ['Monthly Payment', usd(r.pay)], ['Balloon Term', `${r.years} years`], ['Estimated Balloon Balance', r.bal > 0 ? usd(r.bal) : 'Paid in full'], ['Earnest Money Deposit', loiEmd()]];
+    after = () => { section('Closing & Due Diligence'); para('The transaction would close within ' + loiCD() + ' days of execution of the definitive purchase agreement.'); para('The buyer will have ' + loiID() + ' business days following execution of the purchase agreement to complete inspections and conduct any necessary due diligence.');
       section('Seller Financing Structure'); para('The seller would finance the balance of the purchase price, with the buyer making the agreed monthly payments directly to the seller.'); para("Title would transfer to the buyer at closing, with the seller's interest secured through the appropriate loan and security documents. The exact documentation and terms would be finalized by the parties and their respective closing professionals.");
       section('Default Protection'); para('The final purchase agreement and financing documents may include provisions designed to protect the seller in the event of a payment default. The parties can agree on appropriate remedies, including a potential deed-in-lieu arrangement following a defined period of non-payment, subject to applicable law and the final closing documents.');
       commission('Commissions'); section('Why Seller Financing'); para('Our goal is to acquire well-performing rental properties and structure transactions that create sustainable cash flow for the long term.'); para('Seller financing can provide the seller with a larger purchase price than a typical investor cash offer while also creating a predictable stream of monthly income. It can also provide a flexible alternative to relying on conventional financing or waiting for a traditional retail buyer.'); para('We are prepared to move forward promptly and are open to discussing reasonable adjustments to the structure that work for both parties.'); para(`Please let us know if ${owner ? 'you would' : 'the seller would'} be open to discussing these terms further.`); };
   } else if (kind === 'hybrid') { const r = hy();
     intro = `We're interested in the property at ${addr} and would like to submit an offer using a mortgage takeover (Subject-To) with a seller financing portion.`;
-    rows = [['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)} (${pc(r.downPct)})`], ['Existing Mortgage', `Approx. ${usd(r.bal)} balance; ${usd(r.piti)}/mo taken over by Buyer`], ['Seller Carryback', `${usd(r.carry)} at ${pc(r.rate)} interest`], ['Carryback Monthly', `${usd(r.pay)}/mo`], ['Carryback Balloon', `${r.years} years (approx. ${usd(r.bbal)} due)`], ['Earnest Money Deposit', '$1,000']];
+    rows = [['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)} (${pc(r.downPct)})`], ['Existing Mortgage', `Approx. ${usd(r.bal)} balance; ${usd(r.piti)}/mo taken over by Buyer`], ['Seller Carryback', `${usd(r.carry)} at ${pc(r.rate)} interest`], ['Carryback Monthly', `${usd(r.pay)}/mo`], ['Carryback Balloon', `${r.years} years (approx. ${usd(r.bbal)} due)`], ['Earnest Money Deposit', loiEmd()]];
     after = () => { labelLine('Mortgage Payments', 'Buyer takes over the existing mortgage payments.'); labelLine('Closing', closingLine); labelLine('Inspection Period', inspLine, 10); section('Transaction Structure'); para("In this structure, the buyer takes over the existing mortgage payments while the loan remains in the seller's name. Title transfers to the buyer at closing, and we begin making the monthly payments directly. The remaining equity is structured as seller financing, allowing the seller to receive additional monthly payments alongside the underlying mortgage."); protection(); commission('Commission Structure'); rationale(); para(`Please let me know if ${owner ? 'you are' : 'the Seller is'} interested in discussing the terms further.`); };
   } else if (kind === 'subto') { const r = st();
     intro = `We're interested in the property at ${addr} and would like to submit an offer using a mortgage takeover (Subject-To).`;
-    rows = [['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)}, paid to Seller at closing`], ['Existing Mortgage', `Approx. ${usd(r.bal)} balance; ${usd(r.piti)}/mo taken over by Buyer`], ['Earnest Money Deposit', '$1,000']];
+    rows = [['Purchase Price', usd(r.P)], ['Down Payment', `${usd(r.down)}, paid to Seller at closing`], ['Existing Mortgage', `Approx. ${usd(r.bal)} balance; ${usd(r.piti)}/mo taken over by Buyer`], ['Earnest Money Deposit', loiEmd()]];
     after = () => { labelLine('Mortgage Payments', 'Buyer takes over the existing mortgage payments.'); labelLine('Closing', closingLine); labelLine('Inspection Period', inspLine, 10); section('Transaction Structure'); para("In this structure, the buyer takes over the existing mortgage payments while the loan remains in the seller's name. Title transfers to the buyer at closing, and we begin making the monthly payments directly. The down payment pays the seller's equity at closing."); protection(); commission('Commission Structure'); rationale(); para(`Please let me know if ${owner ? 'you are' : 'the Seller is'} interested in discussing the terms further.`); };
   } else { const r = kind === 'flip' ? flip() : cash();
     intro = `This Letter of Intent ("LOI") sets forth the basic terms under which ${buyer} ("Buyer") proposes to purchase the real property located at ${addr} (the "Property"). This LOI is non-binding and is intended to serve as a basis for further negotiation and the preparation of a formal purchase agreement.`;
-    after = () => { labelLine('Offer Price', r.offer ? usd(r.offer) : '[Offer price]'); labelLine('Earnest Money Deposit', '$1,000'); labelLine('Closing Costs', closingTerm()); labelLine('Closing', closingLine); labelLine('Inspection Period', inspLine, 12); para('If the foregoing terms are acceptable, please let us know. We look forward to working with you toward a successful closing.'); };
+    after = () => { labelLine('Offer Price', r.offer ? usd(r.offer) : '[Offer price]'); labelLine('Earnest Money Deposit', loiEmd()); labelLine('Closing Costs', closingTerm()); labelLine('Closing', closingLine); labelLine('Inspection Period', inspLine, 12); para('If the foregoing terms are acceptable, please let us know. We look forward to working with you toward a successful closing.'); };
   }
   set('bold', title.length > 20 ? 17 : 20); doc.text(title, W / 2, 58, {align:'center', charSpace:1.1});
   set('italic', 11, soft); doc.text(clean(llc ? `${llc}  ·  ${me}` : me || 'Buyer'), W / 2, 75, {align:'center'});
@@ -1350,15 +1351,15 @@ function emailText() {
   const o = isOwner(), T = terms(S.of.type), agent = S.of.agent || '[Name]', addr = S.p.address || '[Property address]';
   return {subject:`Letter of Intent - ${addr}`, body:`Hey ${agent},
 
-I hope you're doing well. Thanks again for taking the time to speak with me ${o ? 'about your property at' : 'regarding'} ${addr}.
+${typeof LOIC !== 'undefined' && LOIC && LOIC.note ? LOIC.note.trim() + '\n\n' : ''}I hope you're doing well. Thanks again for taking the time to speak with me ${o ? 'about your property at' : 'regarding'} ${addr}.
 
 Please find attached our Letter of Intent (LOI) to purchase ${o ? 'your' : 'the'} property. Here is a quick summary of our offer:
 
 ${T.rows.map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 
-${o ? `We are ready to move quickly and can work around your timeline within the 30-day window. If you have any questions or would like to adjust any of the terms, I'm happy to jump on a call at any time.
+${o ? `We are ready to move quickly and can work around your timeline within the ${loiCD()}-day window. If you have any questions or would like to adjust any of the terms, I'm happy to jump on a call at any time.
 
-We look forward to hearing your thoughts and hopefully moving forward together.` : `We are ready to move quickly and can work around your client's timeline within the 30-day window. If your client has any questions or would like to adjust any of the terms, I'm happy to jump on a call at any time.
+We look forward to hearing your thoughts and hopefully moving forward together.` : `We are ready to move quickly and can work around your client's timeline within the ${loiCD()}-day window. If your client has any questions or would like to adjust any of the terms, I'm happy to jump on a call at any time.
 
 Please share this offer with your client at your earliest convenience. We look forward to hearing their thoughts and hopefully moving forward together.`}
 
@@ -10094,7 +10095,7 @@ var LOIC = null;
 function loiFmt(f, v) { if (v == null || v === '' || !isFinite(v)) return ''; return f.unit === '$' ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 100) / 100); }
 async function loiComposer(host) {
   if (host && !host.nodeType) host = null; if (deny('docs')) return; if (!host && !ready4Offer()) return;
-  const em = emailText(); LOIK.ed = {}; LOIC = {to: S.of.email || '', subject: em.subject, body: em.body, bodyEd: false, subEd: false};
+  const note0 = (typeof LOIC !== 'undefined' && LOIC && LOIC.note) || ''; LOIC = {note: note0}; const em = emailText(); LOIK.ed = {}; Object.assign(LOIC, {to: S.of.email || '', subject: em.subject, body: em.body, bodyEd: false, subEd: false});
   LOIK.collect = []; LOIK.i = 0; try { buildPdf(null); } catch (e) {} const paras = LOIK.collect; LOIK.collect = null;
   if (!host) document.querySelectorAll('.loic:not(.page)').forEach(x => x.remove());
   const keys = (LOI_KEYS[S.of.type] || []).filter(k => F[k]);
@@ -10104,8 +10105,8 @@ async function loiComposer(host) {
     ${host ? `<div class="lc-types">${TYPES.map(([k, t]) => `<button data-lct="${k}" class="${S.of.type === k ? 'on' : ''}">${t}</button>`).join('')}<span class="lc-sp"></span>${[['realtor', 'To a realtor'], ['owner', 'To the owner']].map(([k, t]) => `<button data-lcr="${k}" class="${(S.of.recip || 'realtor') === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
     <div class="loic-b"><div class="loic-f">${host ? `<details open class="lc-pr"><summary>Property</summary><label><span>Property address</span><input id="lc-addr" value="${esc(S.p.address || '')}" placeholder="123 Main St, Detroit, MI 48204"></label></details>` : ''}
       <details open class="lc-em"><summary>Email</summary>
-        <label><span>To</span><input id="lc-to" value="${esc(LOIC.to)}" placeholder="agent@email.com"></label>
-        <label><span>${isOwner() ? 'Owner name' : 'Agent name'}</span><input id="lc-ag" value="${esc(S.of.agent || '')}" placeholder="Name"></label>
+        <label><span>To</span><input id="lc-to" list="lc-em-list" autocomplete="off" value="${esc(LOIC.to)}" placeholder="agent@email.com"></label>
+        <label><span>${isOwner() ? 'Owner name' : 'Agent name'}</span><input id="lc-ag" list="lc-nm-list" autocomplete="off" value="${esc(S.of.agent || '')}" placeholder="Name"></label>${loiLists()}
         <label><span>Subject</span><input id="lc-sub" value="${esc(LOIC.subject)}"></label>
         <label><span>Message</span><textarea id="lc-body" rows="12">${esc(LOIC.body)}</textarea></label></details>
       <details open class="lc-tm"><summary>Offer terms</summary><div class="lc-grid">${keys.map(k => { const f = F[k]; return `<label><span>${esc(f.label || k)}</span><div class="lc-in">${f.unit === '$' ? '<i>$</i>' : ''}<input data-lck="${k}" inputmode="decimal" value="${esc(loiFmt(f, f.get()))}">${f.unit && f.unit !== '$' ? `<i>${esc(f.unit)}</i>` : ''}</div></label>`; }).join('')}</div></details>
@@ -10121,8 +10122,7 @@ async function loiComposer(host) {
     for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
     box.innerHTML = ''; box.append(frag); box.classList.remove('upd'); } catch (e) { q('#lc-pv').innerHTML = '<div class="mu">Preview could not load. Download still works.</div>'; } }, 250); };
   const reBody = () => { const e2 = emailText(); if (!LOIC.bodyEd) { LOIC.body = e2.body; q('#lc-body').value = e2.body; } else { const rows = terms(S.of.type).rows, map = Object.fromEntries(rows.map(([k, v]) => [k, v])); const nb = LOIC.body.split('\n').map(ln => { const m = ln.match(/^- ([^:]+):/); return m && map[m[1]] != null ? `- ${m[1]}: ${map[m[1]]}` : ln; }).join('\n'); if (nb !== LOIC.body) { const ta = q('#lc-body'), ps = ta.selectionStart; LOIC.body = nb; ta.value = nb; try { ta.setSelectionRange(ps, ps); } catch (x) {} } } if (!LOIC.subEd) { LOIC.subject = e2.subject; q('#lc-sub').value = e2.subject; } };
-  q('#lc-to').oninput = e => { LOIC.to = e.target.value.trim(); S.of.email = LOIC.to; save(); preview(); };
-  q('#lc-ag').oninput = e => { S.of.agent = e.target.value; save(); reBody(); preview(); };
+  loiSmart(q('#lc-ag'), q('#lc-to'), () => { LOIC.to = S.of.email || ''; reBody(); preview(); });
   q('#lc-sub').oninput = e => { LOIC.subject = e.target.value; LOIC.subEd = true; };
   q('#lc-body').oninput = e => { LOIC.body = e.target.value; LOIC.bodyEd = true; };
   q('#lc-me').oninput = e => { S.of.me = e.target.value; save(); preview(); };
@@ -10152,12 +10152,66 @@ async function loiComposer(host) {
   preview();
 }
 
+/* 9.17 LOI page: asks you step by step (type, property, who, offer + extras), live preview, then review & send */
+var LOIW = {step: 0};
+var LOI_TYPES = [['cash', 'Cash / DSCR', 'Straight purchase price, cash or DSCR loan'], ['flip', 'Fix & flip', 'Cash offer based on ARV and repairs'], ['sf', 'Seller finance', 'Down payment + monthly payments to the seller'], ['subto', 'Subject-to', 'Take over the existing mortgage'], ['hybrid', 'Hybrid', 'Take over the mortgage + seller carryback']];
+function loiGuessName(em) { const lp = String(em || '').split('@')[0].toLowerCase(); if (!lp || /^(info|sales|admin|office|contact|team|hello|support|listings?|realty|homes?|mail)$/.test(lp)) return ''; const t = lp.split(/[._\-+0-9]+/).filter(x => x.length > 1); return t.length ? t.slice(0, 2).map(x => x[0].toUpperCase() + x.slice(1)).join(' ') : ''; }
+function loiSmart(nameEl, mailEl, onChange) {
+  const byMail = v => CONTACTS.find(c => c.email && c.email.toLowerCase() === String(v).trim().toLowerCase()), byName = v => CONTACTS.find(c => c.name && c.name.toLowerCase() === String(v).trim().toLowerCase());
+  let autoName = !nameEl.value, autoMail = !mailEl.value;
+  mailEl.oninput = () => { S.of.email = mailEl.value.trim(); const c = byMail(mailEl.value); if (c && c.name && (autoName || !nameEl.value)) { nameEl.value = c.name; S.of.agent = c.name; autoName = true; } else if (autoName || !nameEl.value) { const g = loiGuessName(mailEl.value); if (g) { nameEl.value = g; S.of.agent = g; autoName = true; } } autoMail = false; save(); onChange && onChange(); };
+  nameEl.oninput = () => { S.of.agent = nameEl.value; autoName = false; const c = byName(nameEl.value); if (c && c.email && (autoMail || !mailEl.value)) { mailEl.value = c.email; S.of.email = c.email; autoMail = true; } save(); onChange && onChange(); };
+}
+function loiLists() { return `<datalist id="lc-em-list">${CONTACTS.filter(c => c.email).map(c => `<option value="${esc(c.email)}">${esc(c.name || '')}</option>`).join('')}</datalist><datalist id="lc-nm-list">${CONTACTS.filter(c => c.name).map(c => `<option value="${esc(c.name)}">${esc(c.email || '')}</option>`).join('')}</datalist>`; }
+async function loiDrawPreview(box) { try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+  const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, w = Math.max(280, box.clientWidth - 24), dpr = Math.min(devicePixelRatio || 1, 2), frag = document.createDocumentFragment();
+  for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
+  box.innerHTML = ''; box.append(frag); } catch (e) { box.innerHTML = '<div class="mu">Preview will show once the address and your name are in.</div>'; } }
+function loiWizard(host) {
+  if (deny('docs')) return; if (typeof LOIC === 'undefined' || !LOIC) LOIC = {note: ''};
+  const st = LOIW.step, steps = ['LOI type', 'Property', 'Send to', 'Offer', 'Review & send'];
+  if (st >= 4) { LOIK.ed = {}; return loiComposer(host).then(() => { const h = host.querySelector('.loic-h'); if (h && !h.querySelector('#lw-back')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'lw-back'; b.innerHTML = lu('chevron-left') + 'Edit answers'; b.onclick = () => { LOIW.step = 3; loiWizard(host); }; h.insertBefore(b, h.querySelector('#lc-dl')); } }); }
+  const keys = (LOI_KEYS[S.of.type] || []).filter(k => F[k]), ow = isOwner();
+  let body = '';
+  if (st === 0) body = `<h2>What kind of LOI is this?</h2><div class="lw-types">${LOI_TYPES.map(([k, t, d]) => `<button data-lwt="${k}" class="${S.of.type === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
+  else if (st === 1) body = `<h2>Which property?</h2><label><span>Property address</span><input id="lw-addr" value="${esc(S.p.address || '')}" placeholder="12030 Winthrop St, Detroit, MI 48227"></label><label><span>Asking / list price</span><div class="lc-in"><i>$</i><input id="lw-ask" inputmode="decimal" value="${S.p.asking ? Math.round(S.p.asking).toLocaleString('en-US') : ''}" placeholder="0"></div></label>`;
+  else if (st === 2) body = `<h2>Who are you sending it to?</h2><div class="lw-seg">${[['realtor', 'The listing agent'], ['owner', 'The owner']].map(([k, t]) => `<button data-lwr="${k}" class="${(S.of.recip || 'realtor') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <label><span>${ow ? 'Owner' : 'Agent'} email</span><input id="lw-em" list="lc-em-list" value="${esc(S.of.email || '')}" placeholder="name@realty.com" autocomplete="off"></label>
+    <label><span>${ow ? 'Owner' : 'Agent'} name</span><input id="lw-nm" list="lc-nm-list" value="${esc(S.of.agent || '')}" placeholder="Filled in from the email" autocomplete="off"></label>
+    <label><span>Your name</span><input id="lw-me" value="${esc(S.of.me || '')}" placeholder="Your name"></label>${loiLists()}<p class="lw-tip">Type the email and the name fills in by itself from your contacts or the email.</p>`;
+  else if (st === 3) body = `<h2>What's the offer?</h2><div class="lc-grid">${keys.map(k => { const f = F[k]; return `<label><span>${esc(f.label || k)}</span><div class="lc-in">${f.unit === '$' ? '<i>$</i>' : ''}<input data-lck="${k}" inputmode="decimal" value="${esc(loiFmt(f, f.get()))}">${f.unit && f.unit !== '$' ? `<i>${esc(f.unit)}</i>` : ''}</div></label>`; }).join('')}
+      <label><span>Earnest money</span><div class="lc-in"><i>$</i><input id="lw-emd" inputmode="decimal" value="${(+S.of.emd > 0 ? +S.of.emd : 1000).toLocaleString('en-US')}"></div></label>
+      <label><span>Close within</span><div class="lc-in"><input id="lw-cd" inputmode="numeric" value="${loiCD()}"><i>days</i></div></label>
+      <label><span>Inspection period</span><div class="lc-in"><input id="lw-id" inputmode="numeric" value="${loiID()}"><i>business days</i></div></label>
+      <label><span>Closing costs</span><select id="lw-cc">${[['buyer', ow ? 'Buyer pays all' : 'Buyer pays all, excluding commission'], ['seller', 'Seller pays all'], ['split', 'Split 50/50'], ['customary', 'Each pays customary costs']].map(([k, t]) => `<option value="${k}" ${(S.of.cc || 'buyer') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <label><span>Personal note to the ${ow ? 'owner' : 'agent'} (goes at the top of the email)</span><textarea id="lw-note" rows="3" placeholder="Great talking with you today…">${esc(LOIC.note || '')}</textarea></label>`;
+  host.className = 'loic page on';
+  host.innerHTML = `<div class="loic-box"><div class="loic-h"><b>${lu('file-text')}Letter of Intent</b><div class="lw-steps">${steps.map((t, i) => `<button data-lws="${i}" class="${i === st ? 'on' : i < st ? 'done' : ''}"><i>${i < st ? '✓' : i + 1}</i>${t}</button>`).join('')}</div></div>
+    <div class="loic-b"><div class="loic-f lw-f">${body}<div class="lw-nav">${st > 0 ? `<button class="btn" id="lw-prev">${lu('chevron-left')}Back</button>` : '<span></span>'}<button class="btn pri" id="lw-next">${st === 3 ? 'Review & send' : 'Next'}${lu('chevron-right')}</button></div></div><div class="loic-p" id="lw-pv"><div class="mu">Loading preview…</div></div></div></div>`;
+  const q = s2 => host.querySelector(s2), pv = q('#lw-pv'); let pt = 0; const live = () => { clearTimeout(pt); pt = setTimeout(() => { pv.classList.add('upd'); loiDrawPreview(pv).then(() => pv.classList.remove('upd')); }, 220); };
+  const goTo = n => { LOIW.step = Math.max(0, Math.min(4, n)); loiWizard(host); };
+  host.querySelectorAll('[data-lws]').forEach(b => b.onclick = () => goTo(+b.dataset.lws));
+  if (q('#lw-prev')) q('#lw-prev').onclick = () => goTo(st - 1);
+  q('#lw-next').onclick = () => { if (st === 1 && !S.p.address) { q('#lw-addr').focus(); return toast('Add the property address'); } if (st === 2 && !S.of.me) { q('#lw-me').focus(); return toast('Add your name'); } goTo(st + 1); };
+  host.querySelectorAll('[data-lwt]').forEach(b => b.onclick = () => { S.of.type = b.dataset.lwt; save(); try { renderOffer(); } catch (e) {} goTo(1); });
+  if (q('#lw-addr')) { q('#lw-addr').oninput = e => { S.p.address = e.target.value; save(); live(); }; q('#lw-addr').focus(); }
+  if (q('#lw-ask')) q('#lw-ask').oninput = e => { const v = parseFloat(e.target.value.replace(/[$,\s]/g, '')); S.p.asking = isNaN(v) ? null : v; save(); live(); };
+  host.querySelectorAll('[data-lwr]').forEach(b => b.onclick = () => { S.of.recip = b.dataset.lwr; save(); try { renderOffer(); } catch (e) {} loiWizard(host); });
+  if (q('#lw-em')) { loiSmart(q('#lw-nm'), q('#lw-em'), live); q('#lw-me').oninput = e => { S.of.me = e.target.value; save(); live(); }; if (!q('#lw-em').value) q('#lw-em').focus(); }
+  host.querySelectorAll('[data-lck]').forEach(inp => inp.oninput = () => { const k = inp.dataset.lck, f = F[k], raw = inp.value.replace(/[$,%\s]/g, ''); if (raw === '') { if (f.auto) f.auto(); else f.set(null); } else { const v = parseFloat(raw); if (isNaN(v)) return; f.set(v); } try { calcLink(k); } catch (e) {} save(); host.querySelectorAll('[data-lck]').forEach(o => { if (o !== inp) o.value = loiFmt(F[o.dataset.lck], F[o.dataset.lck].get()); }); live(); });
+  const num = (id, key) => { const el = q(id); if (el) el.oninput = () => { const v = parseFloat(el.value.replace(/[$,\s]/g, '')); S.of[key] = isNaN(v) ? null : v; save(); live(); }; };
+  num('#lw-emd', 'emd'); num('#lw-cd', 'cdays'); num('#lw-id', 'idays');
+  if (q('#lw-cc')) q('#lw-cc').onchange = e => { S.of.cc = e.target.value; save(); live(); };
+  if (q('#lw-note')) q('#lw-note').oninput = e => { LOIC.note = e.target.value; };
+  live();
+}
+
 /* 9.16 LOI page in the sidebar, under the calculators */
 (() => { try {
   const main = document.querySelector('#s-offer') && document.querySelector('#s-offer').parentElement; if (main && !document.getElementById('s-loi')) { const sc = document.createElement('section'); sc.className = 'screen'; sc.id = 's-loi'; sc.dataset.tab = 'loi'; sc.innerHTML = '<div class="loi-host"></div>'; main.append(sc); }
   const nav = document.getElementById('tabbar'), after = nav && nav.querySelector('[data-go="brrrr"]');
   if (nav && after && !nav.querySelector('[data-go="loi"]')) { const b = document.createElement('button'); b.className = 'dk'; b.dataset.go = 'loi'; b.innerHTML = `${lu('file-text')}<span>LOI</span>`; NAV_IC.loi = 'file-text'; b.title = 'Letter of Intent'; after.after(b); }
-  const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'loi') { const h = document.querySelector('#s-loi .loi-host'); if (h) loiComposer(h); } } catch (e) { console.error('loi page', e); } return r; };
+  const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'loi') { const h = document.querySelector('#s-loi .loi-host'); if (h) { LOIW.step = 0; LOIC = {note: ''}; loiWizard(h); } } } catch (e) { console.error('loi page', e); } return r; };
 } catch (e) { console.error('loi nav', e); } })();
 
 /* 9.10 reload keeps you where you were (screen + open lead) */
