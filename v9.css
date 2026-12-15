@@ -1062,3 +1062,15 @@ html:not(.dark) .loic-box{background:#fff}
 .loic-f label>span{opacity:.85!important}
 .loic-f input:focus,.loic-f textarea:focus{box-shadow:0 0 0 3px rgba(47,124,246,.3)!important}
 .loic-p.upd canvas{opacity:.75;transition:opacity .15s}
+/* 9.16 LOI page */
+#s-loi .loi-host{height:100%}
+.loic.page{position:static;inset:auto;z-index:auto;background:none;display:block;opacity:1;height:100%;padding:8px 12px 12px}
+.loic.page .loic-box{width:100%;height:calc(100vh - 110px);transform:none;max-width:none}
+.lc-types{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid rgba(127,127,127,.18);align-items:center}
+.lc-types button{border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:600;border-radius:999px;padding:7px 14px;cursor:pointer;transition:all .15s}
+.lc-types button:hover{border-color:#2f7cf6}.lc-types button.on{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+.lc-types .lc-sp{flex:1}
+.lc-types [data-lcr].on{background:#22c55e;border-color:#22c55e}
+.loic-f .lc-pr{border-color:rgba(236,72,153,.35);border-left-color:#ec4899;background:rgba(236,72,153,.05)}.loic-f .lc-pr summary{color:#f472b6}
+.loic-f .lc-pr input{background:rgba(236,72,153,.09)!important;border-color:rgba(236,72,153,.4)!important;font-weight:600}
+@media (max-width:900px){.loic.page{padding:0}.loic.page .loic-box{height:auto;border-radius:0}}

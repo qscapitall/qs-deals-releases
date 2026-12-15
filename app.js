@@ -10092,15 +10092,17 @@ function loiP(t, key) { if (key && /^(Date|To|Email|Property Address|Offer Price
 var LOI_KEYS = {cash: ['cash.offer'], flip: ['flip.offer'], sf: ['sf.price', 'sf.downPct', 'sf.rate', 'sf.pay', 'sf.balloon'], subto: ['st.price', 'st.down'], hybrid: ['hy.price', 'hy.downPct', 'hy.rate', 'hy.pay', 'hy.balloon']};
 var LOIC = null;
 function loiFmt(f, v) { if (v == null || v === '' || !isFinite(v)) return ''; return f.unit === '$' ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 100) / 100); }
-async function loiComposer() {
-  if (deny('docs')) return; if (!ready4Offer()) return;
+async function loiComposer(host) {
+  if (host && !host.nodeType) host = null; if (deny('docs')) return; if (!host && !ready4Offer()) return;
   const em = emailText(); LOIK.ed = {}; LOIC = {to: S.of.email || '', subject: em.subject, body: em.body, bodyEd: false, subEd: false};
   LOIK.collect = []; LOIK.i = 0; try { buildPdf(null); } catch (e) {} const paras = LOIK.collect; LOIK.collect = null;
-  document.querySelectorAll('.loic').forEach(x => x.remove());
+  if (!host) document.querySelectorAll('.loic:not(.page)').forEach(x => x.remove());
   const keys = (LOI_KEYS[S.of.type] || []).filter(k => F[k]);
-  const ov = document.createElement('div'); ov.className = 'loic';
-  ov.innerHTML = `<div class="loic-box"><div class="loic-h"><b>${lu('file-text')}Send LOI · ${esc(S.p.address || '')}</b><button class="btn" id="lc-dl">${lu('download')}Download LOI</button><button class="btn pri" id="lc-send">${lu('send')}Send</button><button class="lc-x" id="lc-x" title="Close">${lu('x')}</button></div>
-    <div class="loic-b"><div class="loic-f">
+  const ov = host || document.createElement('div'); ov.className = host ? 'loic page on' : 'loic';
+  const TYPES = [['cash', 'Cash / DSCR'], ['flip', 'Fix & flip'], ['sf', 'Seller finance'], ['subto', 'Subject-to'], ['hybrid', 'Hybrid']];
+  ov.innerHTML = `<div class="loic-box"><div class="loic-h"><b>${lu('file-text')}${host ? 'Letter of Intent' : 'Send LOI · ' + esc(S.p.address || '')}</b><button class="btn" id="lc-dl">${lu('download')}Download LOI</button><button class="btn pri" id="lc-send">${lu('send')}Send</button>${host ? '' : `<button class="lc-x" id="lc-x" title="Close">${lu('x')}</button>`}</div>
+    ${host ? `<div class="lc-types">${TYPES.map(([k, t]) => `<button data-lct="${k}" class="${S.of.type === k ? 'on' : ''}">${t}</button>`).join('')}<span class="lc-sp"></span>${[['realtor', 'To a realtor'], ['owner', 'To the owner']].map(([k, t]) => `<button data-lcr="${k}" class="${(S.of.recip || 'realtor') === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
+    <div class="loic-b"><div class="loic-f">${host ? `<details open class="lc-pr"><summary>Property</summary><label><span>Property address</span><input id="lc-addr" value="${esc(S.p.address || '')}" placeholder="123 Main St, Detroit, MI 48204"></label></details>` : ''}
       <details open class="lc-em"><summary>Email</summary>
         <label><span>To</span><input id="lc-to" value="${esc(LOIC.to)}" placeholder="agent@email.com"></label>
         <label><span>${isOwner() ? 'Owner name' : 'Agent name'}</span><input id="lc-ag" value="${esc(S.of.agent || '')}" placeholder="Name"></label>
@@ -10112,7 +10114,7 @@ async function loiComposer() {
         <label><span>Your name</span><input id="lc-me" value="${esc(S.of.me || '')}"></label>
         <button class="btn" id="lc-sig">${lu('pencil')}Change signature</button></details>
     </div><div class="loic-p" id="lc-pv"><div class="mu">Loading preview…</div></div></div></div>`;
-  document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+  if (!host) { document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on')); }
   const q = s => ov.querySelector(s); let pt = 0;
   const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { q('#lc-pv').classList.add('upd'); try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
     const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, box = q('#lc-pv'), w = box.clientWidth - 24, dpr = Math.min(devicePixelRatio || 1, 2), frag = document.createDocumentFragment();
@@ -10131,10 +10133,13 @@ async function loiComposer() {
   ov.querySelectorAll('[data-lcp]').forEach(t => t.oninput = () => { LOIK.ed[+t.dataset.lcp] = t.value; preview(); });
   q('#lc-sig').onclick = () => { openSig(); onCloseSheet = () => preview(); };
   const close = () => { ov.classList.remove('on'); LOIK.ed = null; setTimeout(() => ov.remove(), 250); };
-  q('#lc-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
+  if (!host) { q('#lc-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); }; }
+  else { ov.querySelectorAll('[data-lct]').forEach(b => b.onclick = () => { S.of.type = b.dataset.lct; save(); try { renderOffer(); } catch (e) {} loiComposer(host); });
+    ov.querySelectorAll('[data-lcr]').forEach(b => b.onclick = () => { S.of.recip = b.dataset.lcr; save(); try { renderOffer(); } catch (e) {} loiComposer(host); });
+    q('#lc-addr').oninput = e => { S.p.address = e.target.value; save(); reBody(); preview(); }; }
   const doc = async () => { LOIK.i = 0; return buildPdf(await sigImage()); };
   q('#lc-dl').onclick = async () => { const d = await doc(); if (APP) { const ok = APP.savePdf(d.output('datauristring').split(',')[1], pdfName()); toast(ok ? 'Saved to Downloads/QS Capital' : 'Could not save the PDF'); } else { d.save(pdfName()); toast('LOI downloaded'); } };
-  q('#lc-send').onclick = async () => {
+  q('#lc-send').onclick = async () => { if (!S.of.me || !S.p.address) { toast(!S.p.address ? 'Add the property address' : 'Add your name'); return; }
     const gm = `https://mail.google.com/mail/?view=cm&fs=1${LOIC.to ? '&to=' + encodeURIComponent(LOIC.to) : ''}&su=${encodeURIComponent(LOIC.subject)}&body=${encodeURIComponent(LOIC.body)}`;
     const w = APP ? null : window.open('about:blank', '_blank');
     if (LOIC.to && LOIC.to !== S.of.email) { S.of.email = LOIC.to; save(); }
@@ -10142,10 +10147,18 @@ async function loiComposer() {
     const cid = rememberRecipient(), k = ensureDeal('offer'); bump('offers'); major(); if (cid && NOTES[k] && !NOTES[k].contact) { NOTES[k].contact = cid; saveNotes(); } renderNotes();
     if (APP) { APP.savePdf(d.output('datauristring').split(',')[1], pdfName()); try { window.open(gm, '_blank'); } catch (e) { location.href = gm; } }
     else { d.save(pdfName()); if (w) w.location.href = gm; else window.open(gm, '_blank'); }
-    toast('Gmail opened in a new tab. Drag the downloaded LOI into the email'); close();
+    toast('Gmail opened in a new tab. Drag the downloaded LOI into the email'); if (!host) close();
   };
   preview();
 }
+
+/* 9.16 LOI page in the sidebar, under the calculators */
+(() => { try {
+  const main = document.querySelector('#s-offer') && document.querySelector('#s-offer').parentElement; if (main && !document.getElementById('s-loi')) { const sc = document.createElement('section'); sc.className = 'screen'; sc.id = 's-loi'; sc.dataset.tab = 'loi'; sc.innerHTML = '<div class="loi-host"></div>'; main.append(sc); }
+  const nav = document.getElementById('tabbar'), after = nav && nav.querySelector('[data-go="brrrr"]');
+  if (nav && after && !nav.querySelector('[data-go="loi"]')) { const b = document.createElement('button'); b.className = 'dk'; b.dataset.go = 'loi'; b.innerHTML = `${lu('file-signature') || lu('file-text')}<span>LOI</span>`; b.title = 'Letter of Intent'; after.after(b); }
+  const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'loi') { const h = document.querySelector('#s-loi .loi-host'); if (h) loiComposer(h); } } catch (e) { console.error('loi page', e); } return r; };
+} catch (e) { console.error('loi nav', e); } })();
 
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
