@@ -10156,7 +10156,7 @@ async function loiComposer(host) {
 (() => { try {
   const main = document.querySelector('#s-offer') && document.querySelector('#s-offer').parentElement; if (main && !document.getElementById('s-loi')) { const sc = document.createElement('section'); sc.className = 'screen'; sc.id = 's-loi'; sc.dataset.tab = 'loi'; sc.innerHTML = '<div class="loi-host"></div>'; main.append(sc); }
   const nav = document.getElementById('tabbar'), after = nav && nav.querySelector('[data-go="brrrr"]');
-  if (nav && after && !nav.querySelector('[data-go="loi"]')) { const b = document.createElement('button'); b.className = 'dk'; b.dataset.go = 'loi'; b.innerHTML = `${lu('file-signature') || lu('file-text')}<span>LOI</span>`; b.title = 'Letter of Intent'; after.after(b); }
+  if (nav && after && !nav.querySelector('[data-go="loi"]')) { const b = document.createElement('button'); b.className = 'dk'; b.dataset.go = 'loi'; b.innerHTML = `${lu('file-text')}<span>LOI</span>`; NAV_IC.loi = 'file-text'; b.title = 'Letter of Intent'; after.after(b); }
   const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'loi') { const h = document.querySelector('#s-loi .loi-host'); if (h) loiComposer(h); } } catch (e) { console.error('loi page', e); } return r; };
 } catch (e) { console.error('loi nav', e); } })();
 
