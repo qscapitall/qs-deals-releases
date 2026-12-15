@@ -1290,7 +1290,7 @@ async function sigImage() {
 }
 
 /* ---------- LOI PDF ---------- */
-function buildPdf(sig) { if (deny('docs')) return;
+function buildPdf(sig) { if (deny('docs')) return; LOIK.i = 0;
   const {jsPDF} = window.jspdf, doc = new jsPDF({unit:'pt', format:'letter'});
   const W = 612, H = 792, M = 72, CW = W - M * 2, F1 = 'times', FS = 11.5, LH = FS * 1.42;
   const agent = S.of.agent || '[Name]', addr = S.p.address || '[Property address]', me = S.of.me, llc = llcName(), owner = isOwner(), buyer = llc || me || 'Buyer', kind = S.of.type;
@@ -1301,9 +1301,9 @@ function buildPdf(sig) { if (deny('docs')) return;
   const set = (st = 'normal', sz = FS, col = ink) => { doc.setFont(F1, st); doc.setFontSize(sz); doc.setTextColor(...col); };
   const need = h => { if (y + h > H - 64) { footer(); doc.addPage(); page++; y = 72; set(); } };
   const justify = (line, x, yy) => { const w = line.trim().split(/\s+/); if (w.length < 2) return doc.text(line, x, yy); const tot = w.reduce((a, s) => a + doc.getTextWidth(s), 0), g = (CW - tot) / (w.length - 1); let cx = x; w.forEach(s => { doc.text(s, cx, yy); cx += doc.getTextWidth(s) + g; }); };
-  const para = (t, gap = 10) => { set(); const ls = doc.splitTextToSize(clean(t), CW); ls.forEach((l, i) => { need(LH); if (i < ls.length - 1) justify(l, M, y); else doc.text(l, M, y); y += LH; }); y += gap; };
+  const para = (t, gap = 10) => { t = loiP(t); set(); const ls = doc.splitTextToSize(clean(t), CW); ls.forEach((l, i) => { need(LH); if (i < ls.length - 1) justify(l, M, y); else doc.text(l, M, y); y += LH; }); y += gap; };
   const section = t => { need(LH * 3); y += 4; set('bold', 12); doc.text(t.toUpperCase(), M, y, {charSpace:.6}); const w = doc.getTextWidth(t.toUpperCase()) + t.length * .6; doc.setDrawColor(...ink); doc.setLineWidth(.7); doc.line(M, y + 2.5, M + w, y + 2.5); y += LH + 4; };
-  const labelLine = (k, v, gap = 6) => { set('bold'); const lab = k + ': ', lw = doc.getTextWidth(lab); set(); const first = doc.splitTextToSize(clean(v), CW - lw)[0] || ''; const rest = clean(v).slice(first.length).trim(), more = rest ? doc.splitTextToSize(rest, CW) : []; need(LH * (1 + more.length)); set('bold'); doc.text(lab, M, y); set(); doc.text(first, M + lw, y); more.forEach(l => { y += LH; doc.text(l, M, y); }); y += LH + gap; };
+  const labelLine = (k, v, gap = 6) => { v = loiP(v, k); set('bold'); const lab = k + ': ', lw = doc.getTextWidth(lab); set(); const first = doc.splitTextToSize(clean(v), CW - lw)[0] || ''; const rest = clean(v).slice(first.length).trim(), more = rest ? doc.splitTextToSize(rest, CW) : []; need(LH * (1 + more.length)); set('bold'); doc.text(lab, M, y); set(); doc.text(first, M + lw, y); more.forEach(l => { y += LH; doc.text(l, M, y); }); y += LH + gap; };
   const table = rows => { const c1 = CW * .44, pad = 10, rowH = LH + 9; need(rowH * 3); doc.setDrawColor(...rule); doc.setLineWidth(.7); const top = y - LH + 4; let ry = top;
     rows.forEach(([k, v], i) => { set(); const vl = doc.splitTextToSize(clean(v), CW - c1 - pad * 2), h = Math.max(rowH, vl.length * LH + 9); if (i % 2 === 0) { doc.setFillColor(248, 245, 238); doc.rect(M, ry, CW, h, 'F'); }
       doc.setDrawColor(...rule); doc.line(M, ry, W - M, ry); set('bold'); doc.text(clean(k), M + pad, ry + LH - 1); set(); doc.text(vl, M + c1 + pad, ry + LH - 1, {lineHeightFactor:1.42}); doc.line(M + c1, ry, M + c1, ry + h); ry += h; });
@@ -1384,7 +1384,7 @@ async function previewLoi() { if (deny('docs')) return;
   if (!ready4Offer()) return;
   const doc = buildPdf(await sigImage());
   openSheet(`<div class="grab"></div><div class="sh"><button class="x" data-close>Close</button><b>LOI preview</b><button class="x" id="pv-send">Send</button></div><div class="pv" id="pv"><div class="kp-hint">Loading…</div></div>`, true);
-  $('#pv-send').onclick = () => { closeSheet(); sendLoi(); };
+  $('#pv-send').onclick = () => { closeSheet(); loiComposer(); };
   try {
     const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
     const pdf = await lib.getDocument({data:new Uint8Array(doc.output('arraybuffer'))}).promise, box = $('#pv'); box.innerHTML = '';
@@ -5542,7 +5542,7 @@ document.addEventListener('click', e => {
   if (t.dataset.t) { S.of.type = t.dataset.t; save(); return renderOffer(); }
 });
 $('#note-q').addEventListener('input', renderNotes); $('#buyer-q').addEventListener('input', renderBuyers);
-$('#btn-send').onclick = sendLoi; $('#btn-preview').onclick = previewLoi; $('#btn-email').onclick = emailSheet;
+$('#btn-send').onclick = loiComposer; $('#btn-preview').onclick = previewLoi; $('#btn-email').onclick = loiComposer;
 
 /* boot */
 applyTheme(); renderAll(); renderNotes();
@@ -10084,6 +10084,66 @@ function leadTextBind(root, l) {
   const t = q('#ltx-msg'), a = q('#ltx-sms'); t.oninput = () => { st.msg = t.value; a.href = `sms:+1${st.d}?body=${encodeURIComponent(t.value)}`; };
   q('#ltx-cp').onclick = () => { copyText(t.value); toast('Text copied'); };
   const qbB = q('#ltx-qb'); if (qbB) qbB.onclick = async () => { qbB.disabled = true; try { await qbApi('send', {ph: st.d, text: t.value, name: l.owner || '', addr: leadAddr(l) || ''}); toast('Sent with QBlast'); st.msg = null; } catch (e) { toast(e.message); } qbB.disabled = false; };
+}
+
+/* 9.14 LOI composer: edit email, offer terms, letter wording and signature; Download or Send (Gmail in a new tab) */
+var LOIK = {i: 0, ed: null, collect: null};
+function loiP(t, key) { if (key && /^(Date|To|Email|Property Address|Offer Price)$/.test(key)) return t; const i = LOIK.i++; if (LOIK.collect) LOIK.collect.push({i, t, key: key || ''}); return LOIK.ed && LOIK.ed[i] != null ? LOIK.ed[i] : t; }
+var LOI_KEYS = {cash: ['cash.offer'], flip: ['flip.offer'], sf: ['sf.price', 'sf.downPct', 'sf.rate', 'sf.pay', 'sf.balloon'], subto: ['st.price', 'st.down'], hybrid: ['hy.price', 'hy.downPct', 'hy.rate', 'hy.pay', 'hy.balloon']};
+var LOIC = null;
+function loiFmt(f, v) { if (v == null || v === '' || !isFinite(v)) return ''; return f.unit === '$' ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 100) / 100); }
+async function loiComposer() {
+  if (deny('docs')) return; if (!ready4Offer()) return;
+  const em = emailText(); LOIK.ed = {}; LOIC = {to: S.of.email || '', subject: em.subject, body: em.body, bodyEd: false, subEd: false};
+  LOIK.collect = []; LOIK.i = 0; try { buildPdf(null); } catch (e) {} const paras = LOIK.collect; LOIK.collect = null;
+  document.querySelectorAll('.loic').forEach(x => x.remove());
+  const keys = (LOI_KEYS[S.of.type] || []).filter(k => F[k]);
+  const ov = document.createElement('div'); ov.className = 'loic';
+  ov.innerHTML = `<div class="loic-box"><div class="loic-h"><b>${lu('file-text')}Send LOI · ${esc(S.p.address || '')}</b><button class="btn" id="lc-dl">${lu('download')}Download LOI</button><button class="btn pri" id="lc-send">${lu('send')}Send</button><button class="lc-x" id="lc-x" title="Close">${lu('x')}</button></div>
+    <div class="loic-b"><div class="loic-f">
+      <details open><summary>Email</summary>
+        <label><span>To</span><input id="lc-to" value="${esc(LOIC.to)}" placeholder="agent@email.com"></label>
+        <label><span>${isOwner() ? 'Owner name' : 'Agent name'}</span><input id="lc-ag" value="${esc(S.of.agent || '')}" placeholder="Name"></label>
+        <label><span>Subject</span><input id="lc-sub" value="${esc(LOIC.subject)}"></label>
+        <label><span>Message</span><textarea id="lc-body" rows="12">${esc(LOIC.body)}</textarea></label></details>
+      <details open><summary>Offer terms</summary><div class="lc-grid">${keys.map(k => { const f = F[k]; return `<label><span>${esc(f.label || k)}</span><div class="lc-in">${f.unit === '$' ? '<i>$</i>' : ''}<input data-lck="${k}" inputmode="decimal" value="${esc(loiFmt(f, f.get()))}">${f.unit && f.unit !== '$' ? `<i>${esc(f.unit)}</i>` : ''}</div></label>`; }).join('')}</div></details>
+      <details><summary>Letter wording</summary>${paras.map(p => `<label><span>${esc(p.key || 'Paragraph ' + (p.i + 1))}</span><textarea data-lcp="${p.i}" rows="${Math.min(8, Math.max(2, Math.ceil(p.t.length / 90)))}">${esc(p.t)}</textarea></label>`).join('')}</details>
+      <details><summary>You and signature</summary>
+        <label><span>Your name</span><input id="lc-me" value="${esc(S.of.me || '')}"></label>
+        <button class="btn" id="lc-sig">${lu('pencil')}Change signature</button></details>
+    </div><div class="loic-p" id="lc-pv"><div class="mu">Loading preview…</div></div></div></div>`;
+  document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
+  const q = s => ov.querySelector(s); let pt = 0;
+  const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+    const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, box = q('#lc-pv'), w = box.clientWidth - 24, dpr = Math.min(devicePixelRatio || 1, 2), frag = document.createDocumentFragment();
+    for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
+    box.innerHTML = ''; box.append(frag); } catch (e) { q('#lc-pv').innerHTML = '<div class="mu">Preview could not load. Download still works.</div>'; } }, 450); };
+  const reBody = () => { const e2 = emailText(); if (!LOIC.bodyEd) { LOIC.body = e2.body; q('#lc-body').value = e2.body; } if (!LOIC.subEd) { LOIC.subject = e2.subject; q('#lc-sub').value = e2.subject; } };
+  q('#lc-to').oninput = e => { LOIC.to = e.target.value.trim(); };
+  q('#lc-ag').oninput = e => { S.of.agent = e.target.value; save(); reBody(); preview(); };
+  q('#lc-sub').oninput = e => { LOIC.subject = e.target.value; LOIC.subEd = true; };
+  q('#lc-body').oninput = e => { LOIC.body = e.target.value; LOIC.bodyEd = true; };
+  q('#lc-me').oninput = e => { S.of.me = e.target.value; save(); preview(); };
+  ov.querySelectorAll('[data-lck]').forEach(inp => inp.onchange = () => { const k = inp.dataset.lck, f = F[k], raw = inp.value.replace(/[$,%\s]/g, '');
+    if (raw === '') { if (f.auto) f.auto(); else f.set(null); } else { const v = parseFloat(raw); if (isNaN(v)) return toast('Numbers only'); f.set(v); }
+    try { calcLink(k); } catch (e) {} save(); inp.value = loiFmt(f, f.get()); ov.querySelectorAll('[data-lck]').forEach(o => { if (o !== inp) o.value = loiFmt(F[o.dataset.lck], F[o.dataset.lck].get()); }); reBody(); preview(); try { renderAll(); } catch (e) {} });
+  ov.querySelectorAll('[data-lcp]').forEach(t => t.oninput = () => { LOIK.ed[+t.dataset.lcp] = t.value; preview(); });
+  q('#lc-sig').onclick = () => { openSig(); onCloseSheet = () => preview(); };
+  const close = () => { ov.classList.remove('on'); LOIK.ed = null; setTimeout(() => ov.remove(), 250); };
+  q('#lc-x').onclick = close; ov.onclick = e => { if (e.target === ov) close(); };
+  const doc = async () => { LOIK.i = 0; return buildPdf(await sigImage()); };
+  q('#lc-dl').onclick = async () => { const d = await doc(); if (APP) { const ok = APP.savePdf(d.output('datauristring').split(',')[1], pdfName()); toast(ok ? 'Saved to Downloads/QS Capital' : 'Could not save the PDF'); } else { d.save(pdfName()); toast('LOI downloaded'); } };
+  q('#lc-send').onclick = async () => {
+    const gm = `https://mail.google.com/mail/?view=cm&fs=1${LOIC.to ? '&to=' + encodeURIComponent(LOIC.to) : ''}&su=${encodeURIComponent(LOIC.subject)}&body=${encodeURIComponent(LOIC.body)}`;
+    const w = APP ? null : window.open('about:blank', '_blank');
+    if (LOIC.to && LOIC.to !== S.of.email) { S.of.email = LOIC.to; save(); }
+    const d = await doc();
+    const cid = rememberRecipient(), k = ensureDeal('offer'); bump('offers'); major(); if (cid && NOTES[k] && !NOTES[k].contact) { NOTES[k].contact = cid; saveNotes(); } renderNotes();
+    if (APP) { APP.savePdf(d.output('datauristring').split(',')[1], pdfName()); try { window.open(gm, '_blank'); } catch (e) { location.href = gm; } }
+    else { d.save(pdfName()); if (w) w.location.href = gm; else window.open(gm, '_blank'); }
+    toast('Gmail opened in a new tab. Drag the downloaded LOI into the email'); close();
+  };
+  preview();
 }
 
 /* 9.10 reload keeps you where you were (screen + open lead) */
