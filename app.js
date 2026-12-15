@@ -10173,7 +10173,7 @@ function loiWizard(host) {
   if (st >= 4) { LOIK.ed = {}; return loiComposer(host).then(() => { const h = host.querySelector('.loic-h'); if (h && !h.querySelector('#lw-back')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'lw-back'; b.innerHTML = lu('chevron-left') + 'Edit answers'; b.onclick = () => { LOIW.step = 3; loiWizard(host); }; h.insertBefore(b, h.querySelector('#lc-dl')); } }); }
   const keys = (LOI_KEYS[S.of.type] || []).filter(k => F[k]), ow = isOwner();
   let body = '';
-  if (st === 0) body = `<h2>What kind of LOI is this?</h2><div class="lw-types">${LOI_TYPES.map(([k, t, d]) => `<button data-lwt="${k}" class="${S.of.type === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
+  if (st === 0) body = `<h2>What kind of LOI is this?</h2><p class="lw-tip">Tap once to see that LOI on the right. Tap it again to fill in the details.</p><div class="lw-types">${LOI_TYPES.map(([k, t, d]) => `<button data-lwt="${k}" class="${S.of.type === k ? 'on' : ''}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
   else if (st === 1) body = `<h2>Which property?</h2><label><span>Property address</span><input id="lw-addr" value="${esc(S.p.address || '')}" placeholder="12030 Winthrop St, Detroit, MI 48227"></label><label><span>Asking / list price</span><div class="lc-in"><i>$</i><input id="lw-ask" inputmode="decimal" value="${S.p.asking ? Math.round(S.p.asking).toLocaleString('en-US') : ''}" placeholder="0"></div></label>`;
   else if (st === 2) body = `<h2>Who are you sending it to?</h2><div class="lw-seg">${[['realtor', 'The listing agent'], ['owner', 'The owner']].map(([k, t]) => `<button data-lwr="${k}" class="${(S.of.recip || 'realtor') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <label><span>${ow ? 'Owner' : 'Agent'} email</span><input id="lw-em" list="lc-em-list" value="${esc(S.of.email || '')}" placeholder="name@realty.com" autocomplete="off"></label>
@@ -10193,7 +10193,7 @@ function loiWizard(host) {
   host.querySelectorAll('[data-lws]').forEach(b => b.onclick = () => goTo(+b.dataset.lws));
   if (q('#lw-prev')) q('#lw-prev').onclick = () => goTo(st - 1);
   q('#lw-next').onclick = () => { if (st === 1 && !S.p.address) { q('#lw-addr').focus(); return toast('Add the property address'); } if (st === 2 && !S.of.me) { q('#lw-me').focus(); return toast('Add your name'); } goTo(st + 1); };
-  host.querySelectorAll('[data-lwt]').forEach(b => b.onclick = () => { S.of.type = b.dataset.lwt; save(); try { renderOffer(); } catch (e) {} goTo(1); });
+  host.querySelectorAll('[data-lwt]').forEach(b => b.onclick = () => { const t = b.dataset.lwt; if (S.of.type === t && b.classList.contains('on')) return goTo(1); S.of.type = t; save(); try { renderOffer(); } catch (e) {} host.querySelectorAll('[data-lwt]').forEach(x => x.classList.toggle('on', x === b)); live(); });
   if (q('#lw-addr')) { q('#lw-addr').oninput = e => { S.p.address = e.target.value; save(); live(); }; q('#lw-addr').focus(); }
   if (q('#lw-ask')) q('#lw-ask').oninput = e => { const v = parseFloat(e.target.value.replace(/[$,\s]/g, '')); S.p.asking = isNaN(v) ? null : v; save(); live(); };
   host.querySelectorAll('[data-lwr]').forEach(b => b.onclick = () => { S.of.recip = b.dataset.lwr; save(); try { renderOffer(); } catch (e) {} loiWizard(host); });
