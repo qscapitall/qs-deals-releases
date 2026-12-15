@@ -1074,3 +1074,4 @@ html:not(.dark) .loic-box{background:#fff}
 .loic-f .lc-pr{border-color:rgba(236,72,153,.35);border-left-color:#ec4899;background:rgba(236,72,153,.05)}.loic-f .lc-pr summary{color:#f472b6}
 .loic-f .lc-pr input{background:rgba(236,72,153,.09)!important;border-color:rgba(236,72,153,.4)!important;font-weight:600}
 @media (max-width:900px){.loic.page{padding:0}.loic.page .loic-box{height:auto;border-radius:0}}
+#tabbar [data-go="loi"]{order:8!important}
