@@ -204,7 +204,7 @@ private fun FloatingOverlay(onDrag: (Offset) -> Unit, onDragEnd: () -> Unit) {
         IconButton(onClick = { Player.close() }, modifier = Modifier.align(Alignment.TopEnd).size(32.dp)) {
             Icon(Icons.Filled.Close, "Close video", tint = Color.White, modifier = Modifier.size(18.dp).background(Color(0x66000000), CircleShape).padding(2.dp))
         }
-        IconButton(onClick = { if (Player.exo.isPlaying) Player.exo.pause() else Player.exo.play() },
+        IconButton(onClick = { if (Player.exo.isPlaying) Player.exo.pause() else Player.playOrRecover() },
             modifier = Modifier.align(Alignment.Center).size(40.dp)) {
             Icon(if (Player.playing) Ic.Pause else Icons.Filled.PlayArrow, "Play/Pause", tint = Color.White,
                 modifier = Modifier.size(28.dp).background(Color(0x55000000), CircleShape).padding(3.dp))
@@ -321,7 +321,7 @@ private fun Controls(item: Item, full: Boolean, onFullscreen: (Boolean) -> Unit,
                 verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { seekBy(-10); poke++ }) { Icon(Ic.Replay, "Back 10 seconds", tint = Color.White, modifier = Modifier.size(30.dp)) }
                 Box(Modifier.size(60.dp).clip(CircleShape).background(Color(0x55000000))
-                    .clickable { if (Player.exo.isPlaying) Player.exo.pause() else { if (Player.exo.playbackState == androidx.media3.common.Player.STATE_ENDED) Player.exo.seekTo(0); Player.exo.play() }; poke++ },
+                    .clickable { if (Player.exo.isPlaying) Player.exo.pause() else Player.playOrRecover(); poke++ },
                     contentAlignment = Alignment.Center) {
                     if (Player.buffering || Player.loading) CircularProgressIndicator(Modifier.size(36.dp), color = Color.White, strokeWidth = 3.dp)
                     else Icon(if (Player.playing) Ic.Pause else Icons.Filled.PlayArrow, "Play/Pause", tint = Color.White, modifier = Modifier.size(36.dp))
@@ -362,7 +362,7 @@ private fun Controls(item: Item, full: Boolean, onFullscreen: (Boolean) -> Unit,
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Couldn't play this video", color = Color.White, fontWeight = FontWeight.Medium)
                 Text(e, color = Color(0xFFBBBBBB), fontSize = 12.sp, maxLines = 2)
-                TextButton(onClick = { Player.retry() }) { Text("Retry", color = Color.White) }
+                TextButton(onClick = { Player.playOrRecover() }) { Text("Retry", color = Color.White) }
             }
         }
     }

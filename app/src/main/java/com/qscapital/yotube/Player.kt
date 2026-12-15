@@ -72,6 +72,9 @@ object Player {
     var sleepEndsAt by mutableStateOf<Long?>(null)
     var sleepAtEnd by mutableStateOf(false)
     private var sleepJob: Job? = null
+    private var offline = false
+    private var tries = 0
+    private var recovering = false
     private var job: Job? = null
 
     fun init(ctx: Context) {
@@ -80,7 +83,9 @@ object Player {
         autoplay = Prefs.autoplay
         exo.addListener(object : MPlayer.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+            override fun onPlayerError(e: androidx.media3.common.PlaybackException) { recover(e) }
             override fun onPlaybackStateChanged(state: Int) {
+                if (state == MPlayer.STATE_READY && exo.currentPosition > 20_000) tries = 0
                 buffering = state == MPlayer.STATE_BUFFERING
                 if (state == MPlayer.STATE_ENDED) onEnded()
             }
@@ -97,6 +102,36 @@ object Player {
         .setWakeMode(C.WAKE_MODE_NETWORK)
         .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
         .build()
+
+    /** The stream broke (YouTube refused the next part): get fresh links and continue from the same second. */
+    fun recover(e: androidx.media3.common.PlaybackException? = null) {
+        val item = current ?: return
+        if (offline || recovering) return
+        if (tries >= 3) {
+            error = "Playback stopped" + (e?.let { ": " + it.errorCodeName + (it.cause?.message?.let { m -> " ($m)" } ?: "") } ?: "")
+            return
+        }
+        tries++; recovering = true; error = null
+        val pos = exo.currentPosition
+        synchronized(cache) { cache.remove(item.id) }
+        AppScope.launch {
+            try {
+                val i = withContext(Dispatchers.IO) { fetch(item.id) }
+                if (current?.id != item.id) return@launch
+                info = i
+                val src = withContext(Dispatchers.IO) { source(i, item, quality) }
+                exo.setMediaSource(src, pos); exo.prepare(); exo.play()
+            } catch (ex: CancellationException) { throw ex
+            } catch (ex: Exception) { error = "Playback stopped: ${ex.message}"
+            } finally { recovering = false }
+        }
+    }
+
+    /** Play button: if the player is stuck after an error, reload and continue. */
+    fun playOrRecover() {
+        if (exo.playerError != null || (exo.playbackState == MPlayer.STATE_IDLE && current != null)) { tries = 0; recover() }
+        else { if (exo.playbackState == MPlayer.STATE_ENDED) exo.seekTo(0); exo.play() }
+    }
 
     private fun onEnded() {
         if (sleepAtEnd) { sleepAtEnd = false; return }
@@ -139,7 +174,7 @@ object Player {
     }
 
     fun open(item: Item) {
-        hidden = false
+        hidden = false; offline = false; tries = 0
         if (current?.id == item.id && error == null) { expanded = true; return }
         current = item; info = null; error = null; expanded = true; loading = true
         exo.stop(); exo.clearMediaItems()
@@ -163,7 +198,7 @@ object Player {
 
     /** Plays a downloaded video from the phone (no internet needed). */
     fun openOffline(e: DlEntry) {
-        job?.cancel(); hidden = false
+        job?.cancel(); hidden = false; offline = true
         current = Item(Kind.VIDEO, e.id, e.title, e.channel, thumb = Uri.fromFile(e.thumb).toString())
         info = null; error = null; loading = false; expanded = true
         val meta = MediaMetadata.Builder().setTitle(e.title).setArtist(e.channel).build()
@@ -296,44 +331,64 @@ object Player {
     }
 }
 
-/** googlevideo requests the way YouTube's own players make them (POST + range parameter). */
+/** googlevideo requests the way YouTube's own players make them: POST + range parameter, in 2 MB pieces. */
 class YtDataSource(private val up: HttpDataSource) : DataSource {
     class Factory : DataSource.Factory {
         private val up = DefaultHttpDataSource.Factory().setUserAgent(Net.UA)
             .setAllowCrossProtocolRedirects(true).setKeepPostFor302Redirects(true)
-            .setConnectTimeoutMs(20_000).setReadTimeoutMs(20_000)
+            .setConnectTimeoutMs(15_000).setReadTimeoutMs(15_000)
         override fun createDataSource(): DataSource = YtDataSource(up.createDataSource())
     }
 
-    companion object { private val rn = AtomicInteger(0) }
+    companion object { private val rn = AtomicInteger(0); private const val CHUNK = 2L * 1024 * 1024 }
+
+    private var gv = false
+    private var base: DataSpec? = null
+    private var pos = 0L
+    private var end = -1L          // last byte wanted, -1 = until the end of the file
+    private var left = 0L          // bytes left in the current piece
+    private var opened = false
 
     override fun addTransferListener(transferListener: TransferListener) = up.addTransferListener(transferListener)
 
     override fun open(dataSpec: DataSpec): Long {
-        val url = dataSpec.uri.toString()
-        if (!url.contains("googlevideo.com")) return up.open(dataSpec)
-        val sb = StringBuilder(url)
-        if (dataSpec.position != 0L || dataSpec.length != C.LENGTH_UNSET.toLong()) {
-            sb.append("&range=").append(dataSpec.position).append('-')
-            if (dataSpec.length != C.LENGTH_UNSET.toLong()) sb.append(dataSpec.position + dataSpec.length - 1)
-        }
-        sb.append("&rn=").append(rn.incrementAndGet())
-        val headers = HashMap(dataSpec.httpRequestHeaders)
+        gv = dataSpec.uri.toString().contains("googlevideo.com")
+        if (!gv) return up.open(dataSpec)
+        base = dataSpec; pos = dataSpec.position
+        end = if (dataSpec.length != C.LENGTH_UNSET.toLong()) pos + dataSpec.length - 1 else -1
+        openPiece()
+        return if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else C.LENGTH_UNSET.toLong()
+    }
+
+    private fun openPiece() {
+        val spec = base!!
+        val url = spec.uri.toString()
+        val pieceEnd = if (end >= 0) minOf(pos + CHUNK - 1, end) else pos + CHUNK - 1
+        val u = "$url&range=$pos-$pieceEnd&rn=${rn.incrementAndGet()}"
+        val headers = HashMap(spec.httpRequestHeaders)
         if (YoutubeParsingHelper.isWebStreamingUrl(url)) {
             headers["Origin"] = "https://www.youtube.com"; headers["Referer"] = "https://www.youtube.com/"
         }
-        val spec = dataSpec.buildUpon().setUri(Uri.parse(sb.toString()))
-            .setPosition(0).setLength(C.LENGTH_UNSET.toLong())
+        up.open(spec.buildUpon().setUri(Uri.parse(u)).setPosition(0).setLength(C.LENGTH_UNSET.toLong())
             .setHttpMethod(DataSpec.HTTP_METHOD_POST).setHttpBody(byteArrayOf(0x78, 0))
-            .setHttpRequestHeaders(headers).build()
-        val n = up.open(spec)
-        return if (dataSpec.length != C.LENGTH_UNSET.toLong()) dataSpec.length else n
+            .setHttpRequestHeaders(headers).build())
+        opened = true
+        left = pieceEnd - pos + 1
     }
 
-    override fun read(buffer: ByteArray, offset: Int, length: Int) = up.read(buffer, offset, length)
-    override fun getUri(): Uri? = up.uri
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (!gv) return up.read(buffer, offset, length)
+        if (end >= 0 && pos > end) return C.RESULT_END_OF_INPUT
+        if (left <= 0) { up.close(); opened = false; openPiece() }
+        val n = up.read(buffer, offset, minOf(length.toLong(), left).toInt())
+        if (n == C.RESULT_END_OF_INPUT) return C.RESULT_END_OF_INPUT // file ended
+        pos += n; left -= n
+        return n
+    }
+
+    override fun getUri(): Uri? = if (gv) base?.uri else up.uri
     override fun getResponseHeaders(): Map<String, List<String>> = up.responseHeaders
-    override fun close() = up.close()
+    override fun close() { if (!gv || opened) up.close(); opened = false }
 }
 
 /** Background play + lock-screen / notification controls. */
