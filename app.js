@@ -10101,32 +10101,33 @@ async function loiComposer() {
   const ov = document.createElement('div'); ov.className = 'loic';
   ov.innerHTML = `<div class="loic-box"><div class="loic-h"><b>${lu('file-text')}Send LOI · ${esc(S.p.address || '')}</b><button class="btn" id="lc-dl">${lu('download')}Download LOI</button><button class="btn pri" id="lc-send">${lu('send')}Send</button><button class="lc-x" id="lc-x" title="Close">${lu('x')}</button></div>
     <div class="loic-b"><div class="loic-f">
-      <details open><summary>Email</summary>
+      <details open class="lc-em"><summary>Email</summary>
         <label><span>To</span><input id="lc-to" value="${esc(LOIC.to)}" placeholder="agent@email.com"></label>
         <label><span>${isOwner() ? 'Owner name' : 'Agent name'}</span><input id="lc-ag" value="${esc(S.of.agent || '')}" placeholder="Name"></label>
         <label><span>Subject</span><input id="lc-sub" value="${esc(LOIC.subject)}"></label>
         <label><span>Message</span><textarea id="lc-body" rows="12">${esc(LOIC.body)}</textarea></label></details>
-      <details open><summary>Offer terms</summary><div class="lc-grid">${keys.map(k => { const f = F[k]; return `<label><span>${esc(f.label || k)}</span><div class="lc-in">${f.unit === '$' ? '<i>$</i>' : ''}<input data-lck="${k}" inputmode="decimal" value="${esc(loiFmt(f, f.get()))}">${f.unit && f.unit !== '$' ? `<i>${esc(f.unit)}</i>` : ''}</div></label>`; }).join('')}</div></details>
-      <details><summary>Letter wording</summary>${paras.map(p => `<label><span>${esc(p.key || 'Paragraph ' + (p.i + 1))}</span><textarea data-lcp="${p.i}" rows="${Math.min(8, Math.max(2, Math.ceil(p.t.length / 90)))}">${esc(p.t)}</textarea></label>`).join('')}</details>
-      <details><summary>You and signature</summary>
+      <details open class="lc-tm"><summary>Offer terms</summary><div class="lc-grid">${keys.map(k => { const f = F[k]; return `<label><span>${esc(f.label || k)}</span><div class="lc-in">${f.unit === '$' ? '<i>$</i>' : ''}<input data-lck="${k}" inputmode="decimal" value="${esc(loiFmt(f, f.get()))}">${f.unit && f.unit !== '$' ? `<i>${esc(f.unit)}</i>` : ''}</div></label>`; }).join('')}</div></details>
+      <details class="lc-lw"><summary>Letter wording</summary>${paras.map(p => `<label><span>${esc(p.key || 'Paragraph ' + (p.i + 1))}</span><textarea data-lcp="${p.i}" rows="${Math.min(8, Math.max(2, Math.ceil(p.t.length / 90)))}">${esc(p.t)}</textarea></label>`).join('')}</details>
+      <details class="lc-me"><summary>You and signature</summary>
         <label><span>Your name</span><input id="lc-me" value="${esc(S.of.me || '')}"></label>
         <button class="btn" id="lc-sig">${lu('pencil')}Change signature</button></details>
     </div><div class="loic-p" id="lc-pv"><div class="mu">Loading preview…</div></div></div></div>`;
   document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
   const q = s => ov.querySelector(s); let pt = 0;
-  const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+  const preview = () => { clearTimeout(pt); pt = setTimeout(async () => { q('#lc-pv').classList.add('upd'); try { LOIK.i = 0; const doc = buildPdf(await sigImage()); const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
     const pdf = await lib.getDocument({data: new Uint8Array(doc.output('arraybuffer'))}).promise, box = q('#lc-pv'), w = box.clientWidth - 24, dpr = Math.min(devicePixelRatio || 1, 2), frag = document.createDocumentFragment();
     for (let n = 1; n <= pdf.numPages; n++) { const pg = await pdf.getPage(n), vp = pg.getViewport({scale: w / pg.getViewport({scale: 1}).width * dpr}), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = w + 'px'; await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; frag.append(c); }
-    box.innerHTML = ''; box.append(frag); } catch (e) { q('#lc-pv').innerHTML = '<div class="mu">Preview could not load. Download still works.</div>'; } }, 450); };
-  const reBody = () => { const e2 = emailText(); if (!LOIC.bodyEd) { LOIC.body = e2.body; q('#lc-body').value = e2.body; } if (!LOIC.subEd) { LOIC.subject = e2.subject; q('#lc-sub').value = e2.subject; } };
-  q('#lc-to').oninput = e => { LOIC.to = e.target.value.trim(); };
+    box.innerHTML = ''; box.append(frag); box.classList.remove('upd'); } catch (e) { q('#lc-pv').innerHTML = '<div class="mu">Preview could not load. Download still works.</div>'; } }, 250); };
+  const reBody = () => { const e2 = emailText(); if (!LOIC.bodyEd) { LOIC.body = e2.body; q('#lc-body').value = e2.body; } else { const rows = terms(S.of.type).rows, map = Object.fromEntries(rows.map(([k, v]) => [k, v])); const nb = LOIC.body.split('\n').map(ln => { const m = ln.match(/^- ([^:]+):/); return m && map[m[1]] != null ? `- ${m[1]}: ${map[m[1]]}` : ln; }).join('\n'); if (nb !== LOIC.body) { const ta = q('#lc-body'), ps = ta.selectionStart; LOIC.body = nb; ta.value = nb; try { ta.setSelectionRange(ps, ps); } catch (x) {} } } if (!LOIC.subEd) { LOIC.subject = e2.subject; q('#lc-sub').value = e2.subject; } };
+  q('#lc-to').oninput = e => { LOIC.to = e.target.value.trim(); S.of.email = LOIC.to; save(); preview(); };
   q('#lc-ag').oninput = e => { S.of.agent = e.target.value; save(); reBody(); preview(); };
   q('#lc-sub').oninput = e => { LOIC.subject = e.target.value; LOIC.subEd = true; };
   q('#lc-body').oninput = e => { LOIC.body = e.target.value; LOIC.bodyEd = true; };
   q('#lc-me').oninput = e => { S.of.me = e.target.value; save(); preview(); };
-  ov.querySelectorAll('[data-lck]').forEach(inp => inp.onchange = () => { const k = inp.dataset.lck, f = F[k], raw = inp.value.replace(/[$,%\s]/g, '');
-    if (raw === '') { if (f.auto) f.auto(); else f.set(null); } else { const v = parseFloat(raw); if (isNaN(v)) return toast('Numbers only'); f.set(v); }
-    try { calcLink(k); } catch (e) {} save(); inp.value = loiFmt(f, f.get()); ov.querySelectorAll('[data-lck]').forEach(o => { if (o !== inp) o.value = loiFmt(F[o.dataset.lck], F[o.dataset.lck].get()); }); reBody(); preview(); try { renderAll(); } catch (e) {} });
+  const applyK = (inp, fmt) => { const k = inp.dataset.lck, f = F[k], raw = inp.value.replace(/[$,%\s]/g, '');
+    if (raw === '') { if (f.auto) f.auto(); else f.set(null); } else { const v = parseFloat(raw); if (isNaN(v)) return; f.set(v); }
+    try { calcLink(k); } catch (e) {} save(); if (fmt) inp.value = loiFmt(f, f.get()); ov.querySelectorAll('[data-lck]').forEach(o => { if (o !== inp) o.value = loiFmt(F[o.dataset.lck], F[o.dataset.lck].get()); }); reBody(); preview(); clearTimeout(inp._r); inp._r = setTimeout(() => { try { renderAll(); } catch (e) {} }, 600); };
+  ov.querySelectorAll('[data-lck]').forEach(inp => { inp.oninput = () => applyK(inp, false); inp.onchange = () => applyK(inp, true); });
   ov.querySelectorAll('[data-lcp]').forEach(t => t.oninput = () => { LOIK.ed[+t.dataset.lcp] = t.value; preview(); });
   q('#lc-sig').onclick = () => { openSig(); onCloseSheet = () => preview(); };
   const close = () => { ov.classList.remove('on'); LOIK.ed = null; setTimeout(() => ov.remove(), 250); };
