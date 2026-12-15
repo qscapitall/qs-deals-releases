@@ -1099,3 +1099,6 @@ html:not(.dark) .loic-box{background:#fff}
 .lw-f>*:not(.lw-nav){animation:b9in .3s cubic-bezier(.2,.8,.2,1) both}
 #lw-back{height:38px;display:inline-flex;align-items:center;gap:4px;width:auto;padding:0 12px}#lw-back .lu{width:15px;height:15px}
 @media (max-width:900px){.lw-steps button{font-size:0;padding:4px}.lw-steps button i{font-size:12px}}
+.loic.page .loic-b{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
+.loic.page .loic-p canvas{max-width:520px}
+@media (max-width:900px){.loic.page .loic-b{grid-template-columns:minmax(0,1fr)}}
