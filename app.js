@@ -7929,6 +7929,7 @@ async function cbFetch(path) {
       const g = await cbDo('go', CB.base + path); if (g.s === 'vpn' || g.s === 'down') return g.s;
       if (g.ch) { CB.ready = false; if (!(await cbHuman())) return 'check'; CB.ready = true; a--; continue; }
       const w = 120 * a; cbTimer('rate', w * 1000); const e = Date.now() + w * 1000; while (Date.now() < e && !SKIP.stop) await skipWait(250); continue; }
+    if (r.s === 'timeout' && r.why) { CB.ready = false; if (++downs <= 3) { await skipWait(3000); continue; } return 'down'; }
     if (r.s === 'timeout' || r.s === 'net') { CB.ready = false; if (a >= 2) return 'vpn'; continue; }
     return [];
   }
@@ -8331,6 +8332,8 @@ async function skLoop() {
   } } finally { SK.run = false; skKeepAwake(false); SKIP.busy = false; j.paused = j.rows.some(r => r.s === 'q'); if (!j.paused && SK.job === j) setTimeout(() => skFinish(j), 0); j.running = j.paused && !SKIP.stop && !SK.vpnStop && !SK.downStop ? j.running : false; if (SKIP.stop) j.running = false; j.i = j.rows.filter(x => x.s !== 'q').length; skJobSave(); skipAlarm(false); }
   if (!j.paused) { j.done = Date.now(); skJobSave(); try { if (APP && APP.notify) APP.notify('Skip trace finished', `${j.file}: phones for ${j.rows.filter(r => r.s === 'ok').length} owners`); else if (document.hidden && window.Notification) new Notification('Skip trace finished', {body: j.file}); } catch (e) {} SK.tab = 'results'; }
   if (S.ui.tab === 'skip') skRender();
+  if (SK.downStop && !SKIP.stop && j.rows.some(r => r.s === 'q') && (SK.autoN = (SK.autoN || 0) + 1) <= 20) { toast('QConnect stopped answering. Trying again in 30 seconds…'); skipWait(30000).then(() => { if (!SK.run && !SKIP.stop && SK.job === j) { SK.downStop = false; skLoop(); } }); }
+  else if (!SK.downStop) SK.autoN = 0;
 }
 async function skVpnWait() { // VPN dropped mid-run: alert, wait for it to come back (up to 30 min), then continue by itself
   if (skipPlat() !== 'qc') return false; SK.vpnShown = false; skipAlarm(true, 'vpn'); cbTimer('vpn'); let ok = false; const end = Date.now() + 30 * 6e4;
