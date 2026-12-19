@@ -150,6 +150,13 @@ fun Root(onFullscreen: (Boolean) -> Unit) {
         if (YT.signedIn && Ui.account == null)
             Ui.account = withContext(Dispatchers.IO) { runCatching { YT.account() }.getOrNull() }
     }
+    // Keep the screen on while a video is playing (turns off normally when paused or finished)
+    val act = androidx.compose.ui.platform.LocalContext.current as android.app.Activity
+    val awake = Player.playing && Player.current != null && !Player.hidden
+    LaunchedEffect(awake) {
+        if (awake) act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else act.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
     if (Ui.pip) { VideoSurface(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black), zoom = false); return }
     val holder = rememberSaveableStateHolder()
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

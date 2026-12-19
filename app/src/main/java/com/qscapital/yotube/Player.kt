@@ -137,9 +137,18 @@ object Player {
         if (sleepAtEnd) { sleepAtEnd = false; return }
         if (loop) return
         if (!autoplay) return
-        val next = info?.relatedItems?.mapNotNull { it.toItem() }?.firstOrNull { it.kind == Kind.VIDEO } ?: return
+        val cur = current ?: return
         val keepExpanded = expanded
-        open(next); expanded = keepExpanded
+        val next = info?.relatedItems?.mapNotNull { it.toItem() }?.firstOrNull { it.kind == Kind.VIDEO && it.id != cur.id }
+        if (next != null) { open(next); expanded = keepExpanded; return }
+        // no suggestions came with the video: ask YouTube for "up next"
+        AppScope.launch {
+            val n = withContext(Dispatchers.IO) {
+                runCatching { YT.parse(YT.post("next", org.json.JSONObject().put("videoId", cur.id))).items
+                    .firstOrNull { it.kind == Kind.VIDEO && it.id != cur.id } }.getOrNull()
+            }
+            if (n != null && current?.id == cur.id) { open(n); expanded = keepExpanded }
+        }
     }
 
     fun toggleLoop() { loop = !loop; exo.repeatMode = if (loop) MPlayer.REPEAT_MODE_ONE else MPlayer.REPEAT_MODE_OFF }
