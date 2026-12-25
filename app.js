@@ -79,8 +79,8 @@ function sf() {
   const cfm = d.rent - pay - d.rent * (1 - RENT_KEEP) - d.tax - d.ins - d.hoa, cc = Pr * CREATIVE_CLOSE, entry = down + cc + d.fee + d.repairs;
   const coc = entry > 0 ? cfm * 12 / entry : 0;
   const arv = s.arv ?? d.L, appr = (s.appr ?? 3) / 100, req = (s.req ?? 25) / 100, val = arv * Math.pow(1 + appr, years), eqPct = val > 0 ? (val - bal) / val : 0;
-  const checks = [['Cash flow $200+/mo', cfm >= 200], ['Offer $500k or less', Pr <= 500000], ['CoC 12%+', coc >= .12], ['Down 15% or less', downPct <= .15],
-    ['Entry 15% or less of offer', Pr > 0 && entry / Pr <= .15], ['Rate 4% or less', rate <= .04], ['Balloon 5+ years', years >= 5]];
+  const checks = [['Cash flow $200+/mo', cfm >= 200, usd(cfm) + '/mo'], ['Offer $500k or less', Pr <= 500000, usd(Pr)], ['CoC 12%+', coc >= .12, pc1(coc)], ['Down 15% or less', downPct <= .15, pc1(downPct) + ' · ' + usd(down)],
+    ['Entry 15% or less of offer', Pr > 0 && entry / Pr <= .15, Pr > 0 ? pc1(entry / Pr) + ' · ' + usd(entry) : ''], ['Rate 4% or less', rate <= .04, pc1(rate)], ['Balloon 5+ years', years >= 5, years + ' yrs']];
   return {d, P:Pr, downPct, down, pay, rate, years, carry, bal, payoff, cfm, cc, entry, coc, arv, appr, req, val, eqPct, refiOk: eqPct >= req, checks,
     ready: Pr > 0 && d.rent > 0, target:.12, amber:.08};
 }
@@ -88,8 +88,8 @@ function st() {
   const d = P(), s = S.st, Pr = s.price ?? d.L, bal = s.bal || 0, piti = s.piti || 0, equity = Math.max(0, Pr - bal), down = s.down ?? equity;
   const cc = Pr * CREATIVE_CLOSE, entry = down + cc + d.fee + d.repairs, cfm = d.rent - d.rent * (1 - RENT_KEEP) - piti - d.hoa, coc = entry > 0 ? cfm * 12 / entry : 0;
   const eqPct = d.L > 0 ? Math.max(0, d.L - bal) / d.L : 0, rate = s.rate != null ? s.rate / 100 : null, maxRate = bal > 150000 ? .05 : .08;
-  const checks = [['Cash flow $150+/mo', cfm >= 150], ["Seller's equity 15% or less", eqPct <= .15], ['CoC 12%+', coc >= .12],
-    ['Down 15% or less', Pr > 0 && down / Pr <= .15], ['Entry 15% or less of offer', Pr > 0 && entry / Pr <= .15]];
+  const checks = [['Cash flow $150+/mo', cfm >= 150, usd(cfm) + '/mo'], ["Seller's equity 15% or less", eqPct <= .15, pc1(eqPct)], ['CoC 12%+', coc >= .12, pc1(coc)],
+    ['Down 15% or less', Pr > 0 && down / Pr <= .15, Pr > 0 ? pc1(down / Pr) + ' · ' + usd(down) : ''], ['Entry 15% or less of offer', Pr > 0 && entry / Pr <= .15, Pr > 0 ? pc1(entry / Pr) + ' · ' + usd(entry) : '']];
   if (rate != null) checks.push([`Rate ${maxRate * 100}% or less`, rate <= maxRate]);
   return {d, P:Pr, bal, piti, equity, down, cc, entry, cfm, coc, eqPct, rate, checks, ready: Pr > 0 && d.rent > 0 && bal > 0 && piti > 0, target:.12, amber:.08,
     netList: d.L * .93 - bal, netUs: Pr * .97 - bal};
@@ -100,8 +100,8 @@ function hy() {
   const autoPay = carry > 0 ? pmt(carry, i, 360) : 0, pay = s.pay ?? autoPay, bbal = balAt(carry, pay, i, years * 12);
   const cfm = d.rent - d.rent * (1 - RENT_KEEP) - piti - pay - d.hoa, cc = Pr * CREATIVE_CLOSE, entry = down + cc + d.fee + d.repairs, coc = entry > 0 ? cfm * 12 / entry : 0;
   const eqPct = d.L > 0 ? Math.max(0, d.L - bal) / d.L : 0;
-  const checks = [["Seller's equity 30%+", eqPct >= .3], ['Cash flow $200+/mo', cfm >= 200], ['Offer $500k or less', Pr <= 500000], ['CoC 12%+', coc >= .12],
-    ['Down 15% or less', downPct <= .15], ['Entry 15% or less of offer', Pr > 0 && entry / Pr <= .15], ['Rate 4% or less', rate <= .04], ['Balloon 5+ years', years >= 5]];
+  const checks = [["Seller's equity 30%+", eqPct >= .3, pc1(eqPct)], ['Cash flow $200+/mo', cfm >= 200, usd(cfm) + '/mo'], ['Offer $500k or less', Pr <= 500000, usd(Pr)], ['CoC 12%+', coc >= .12, pc1(coc)],
+    ['Down 15% or less', downPct <= .15, pc1(downPct) + ' · ' + usd(down)], ['Entry 15% or less of offer', Pr > 0 && entry / Pr <= .15, Pr > 0 ? pc1(entry / Pr) + ' · ' + usd(entry) : ''], ['Rate 4% or less', rate <= .04, pc1(rate)], ['Balloon 5+ years', years >= 5, years + ' yrs']];
   return {d, P:Pr, downPct, down, bal, piti, carry, rate, years, pay, autoPay, bbal, cfm, cc, entry, coc, eqPct, checks,
     ready: Pr > 0 && d.rent > 0 && bal > 0 && piti > 0, target:.12, amber:.08};
 }
@@ -184,7 +184,8 @@ function tile(key, label, value, sub, opts = {}) {
   return `<button class="tile ${opts.wide ? 'wide' : ''} ${opts.need ? 'need' : ''}" data-edit="${key}">${PEN}${inner}</button>`;
 }
 const li = (k, v, cls = '') => `<div class="li ${cls}${/assignment fee|fee earned|fees earned/i.test(k) ? ' money' : ''}"><span>${k}</span><span>${v}</span></div>`;
-const chk = list => list.map(([t, ok]) => `<div class="li chk"><span><i class="dot ${ok ? 'g' : 'r'}"></i>${esc(t)}</span><span class="${ok ? 'g-t' : 'r-t'}">${ok ? 'Yes' : 'No'}</span></div>`).join('');
+const chk = list => list.map(([t, ok, v]) => `<div class="li chk"><span><i class="dot ${ok ? 'g' : 'r'}"></i>${esc(t)}</span><span class="${ok ? 'g-t' : 'r-t'}">${v ? `<b class="chkv">${esc(v)}</b> · ` : ''}${ok ? 'Yes' : 'No'}</span></div>`).join('');
+function pc1(x) { return isFinite(x) ? (Math.round(x * 1000) / 10).toFixed(1).replace(/\.0$/, '') + '%' : ''; }
 const mv = (v, need) => v == null ? (need ? 'Enter' : '—') : usd(v);
 
 /* ---------- field registry (what each tile edits) ---------- */
