@@ -9491,16 +9491,22 @@ function v9CalcShell(id) {
   w.querySelector('.v9vc').append(sum); sum.classList.add('v9sum');
   sc.classList.add('v9calc'); return sc;
 }
+var PCT_BASE = {'sf.downPct': () => sf().P, 'hy.downPct': () => hy().P, 'st.down': () => st().P, 'cash.closePct': () => cash().offer, 'flip.closePct': () => flip().offer};
 function v9Fields(box) {
   if (!box) return;
   box.querySelectorAll('.tile').forEach(t => { const k = t.dataset.edit, f = k && F[k], lab = (t.querySelector('small') || {}).textContent || '', val = (t.querySelector('b') || {}).textContent || '', sub = (t.querySelector('em') || {}).textContent || '';
     const fld = document.createElement('label'); fld.className = 'fld v9f' + (t.classList.contains('need') ? ' need' : '') + (t.classList.contains('wide') ? ' wide' : '');
     if (!f) { fld.innerHTML = `<span>${esc(lab)}</span><div class="v9ro">${esc(val)}</div>${sub ? `<small>${esc(sub)}</small>` : ''}`; t.replaceWith(fld); return; }
-    const cur = f.get(), pre = f.unit === '$' ? '$' : '', suf = {'%':'%', yrs:'yrs', sqft:'sq ft'}[f.unit] || (/\/mo$/.test(val) ? '/mo' : '');
-    const show = cur == null || cur === '' ? '' : f.unit === '$' || f.unit === 'sqft' ? Math.round(cur).toLocaleString('en-US') : String(+(+cur).toFixed(3));
+    const pb = PCT_BASE[k], base = pb ? +pb() || 0 : 0, nat = f.unit, pm = pb ? ((S.ui.pm || {})[k] || nat) : nat, alt = pb && pm !== nat;
+    const toAlt = v => v == null || v === '' ? v : nat === '%' ? v / 100 * base : (base ? v / base * 100 : null), fromAlt = v => nat === '%' ? (base ? v / base * 100 : null) : v / 100 * base;
+    const cur0 = f.get(), cur = alt ? toAlt(cur0) : cur0, unitNow = alt ? (nat === '%' ? '$' : '%') : nat, pre = unitNow === '$' ? '$' : '', suf = {'%':'%', yrs:'yrs', sqft:'sq ft'}[unitNow] || (/\/mo$/.test(val) ? '/mo' : '');
+    const show = cur == null || cur === '' || !isFinite(cur) ? '' : unitNow === '$' || unitNow === 'sqft' ? Math.round(cur).toLocaleString('en-US') : String(+(+cur).toFixed(3));
     fld.innerHTML = `<span>${esc(lab)}</span><div class="v9in">${pre ? `<i class="pre">${pre}</i>` : ''}<input class="inp tn" inputmode="decimal" value="${esc(show)}" placeholder="${t.classList.contains('need') ? 'Required' : f.auto ? 'Auto' : ''}" style="${pre ? 'padding-left:28px;' : ''}${suf ? 'padding-right:' + (suf.length * 8 + 22) + 'px' : ''}">${suf ? `<i class="suf">${suf}</i>` : ''}${f.chips ? `<button type="button" class="v9more" title="Quick picks">${lu('sliders-horizontal')}</button>` : ''}</div>${sub ? `<small>${esc(sub)}</small>` : ''}`;
     const inp = fld.querySelector('input'); inp.oninput = () => { const v = inp.value.replace(/[^0-9.]/g, ''); if (v === '') { inp.value = ''; return; } const p = v.split('.'); inp.value = Number(p[0] || 0).toLocaleString('en-US') + (p.length > 1 ? '.' + p[1] : ''); };
-    const commit = () => { const raw = inp.value.replace(/[$,%\s]/g, ''); if (raw === show.replace(/,/g, '')) return; if (raw === '') { if (f.auto) f.auto(); else f.set(null); } else { const v = parseFloat(raw); if (isNaN(v)) { inp.value = show; return toast('Numbers only'); } f.set(v); } calcLink(k); save(); renderAll(); };
+    if (pb) { const seg = document.createElement('div'); seg.className = 'v9pm'; seg.innerHTML = ['%', '$'].map(u => `<button type="button" data-pmu="${u}" class="${unitNow === u ? 'on' : ''}">${u}</button>`).join(''); fld.querySelector('.v9in').append(seg);
+      seg.querySelectorAll('[data-pmu]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); S.ui.pm = S.ui.pm || {}; S.ui.pm[k] = b.dataset.pmu; save(); renderAll(); });
+      const eq = document.createElement('small'); eq.className = 'v9eq'; const v0 = f.get(); eq.textContent = v0 == null || !base ? '' : nat === '%' ? (alt ? `= ${(+v0).toFixed(2).replace(/\.?0+$/, '')}% of ${usd(base)}` : `= ${usd(v0 / 100 * base)}`) : `= ${(v0 / base * 100).toFixed(2).replace(/\.?0+$/, '')}% of ${usd(base)}`; if (eq.textContent) fld.append(eq); }
+    const commit = () => { const raw = inp.value.replace(/[$,%\s]/g, ''); if (raw === show.replace(/,/g, '')) return; if (raw === '') { if (f.auto) f.auto(); else f.set(null); } else { let v = parseFloat(raw); if (isNaN(v)) { inp.value = show; return toast('Numbers only'); } if (alt) { v = fromAlt(v); if (v == null || !isFinite(v)) { inp.value = show; return toast('Add the price first'); } } f.set(v); } calcLink(k); save(); renderAll(); };
     inp.onchange = commit; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
     const mb = fld.querySelector('.v9more'); if (mb) mb.onclick = e => { e.preventDefault(); openKeypad(k); };
     t.replaceWith(fld); });

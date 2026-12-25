@@ -1157,3 +1157,10 @@ html:not(.dark) .loic-box{background:#fff}
 .qn-att span{display:flex;flex-direction:column;min-width:0}.qn-att b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qn-att small{font-size:11px;opacity:.55}.qn-att i{font-style:normal;opacity:.5;margin-left:4px}.qn-att i:hover{opacity:1;color:#e5484d}
 .ql-r .li{display:flex;align-items:center;gap:10px}.ql-r .li>.lu{width:16px;height:16px;flex:none;opacity:.7}
 @media (max-width:900px){.qn{grid-template-columns:minmax(0,1fr);height:calc(100vh - 130px)}.qn.has .qn-side{display:none}.qn:not(.has) .qn-ed{display:none}.qn-back{display:grid}.qn-title{padding:14px 16px 4px;font-size:22px}.qn-meta,.qn-body,.qn-atts{padding-left:16px;padding-right:16px}}
+/* 9.21 % or $ entry */
+.v9in{position:relative}
+.v9pm{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;border:1px solid rgba(127,127,127,.3);border-radius:8px;overflow:hidden;z-index:2}
+.v9pm button{border:0;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;width:26px;height:24px;cursor:pointer;opacity:.6}
+.v9pm button.on{background:#2f7cf6;color:#fff;opacity:1}
+.v9in:has(.v9pm) .suf{right:66px!important}.v9in:has(.v9pm) input{padding-right:96px!important}
+.v9eq{display:block;font-size:12px;color:#22c55e;font-weight:600;margin-top:4px}
