@@ -41,6 +41,8 @@ async function tx(env, path, opt = {}) {
 const all = async (env, q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results || [];
 const one = (env, q, ...a) => env.DB.prepare(q).bind(...a).first();
 const run = (env, q, ...a) => env.DB.prepare(q).bind(...a).run();
+/* webhook path secret: the HOOK setting if there is one, otherwise made here once and kept in the database */
+async function hookKey(env) { if (env.HOOK) return env.HOOK; let h = await kvGet(env, 'hook', ''); if (!h) { h = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join(''); await kvSet(env, 'hook', h); } return h; }
 async function kvGet(env, k, d) { const r = await one(env, 'SELECT v FROM kv WHERE k=?', k); if (!r) return d; try { return JSON.parse(r.v); } catch (e) { return d; } }
 const kvSet = (env, k, v) => run(env, 'INSERT INTO kv(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, JSON.stringify(v));
 const note = (env, kind, title, body, link, uid) => run(env, 'INSERT INTO notes(at,kind,title,body,link,uid) VALUES(?,?,?,?,?,?)', now(), kind, String(title || '').slice(0, 140), String(body || '').slice(0, 600), link || '', uid || null);
@@ -188,7 +190,7 @@ async function api(env, me, path, b, url) {
     case 'balance': return await pollBal(env);
     case 'settings': if (b && b.set) { A(); const S = await sets(env); for (const k of Object.keys(DEF)) if (b.set[k] != null && isFinite(+b.set[k])) S[k] = +b.set[k]; if (b.set.sumTz) S.sumTz = String(b.set.sumTz).slice(0, 40); await kvSet(env, 'settings', S); return S; } return await sets(env);
     case 'setup': { A(); // messaging profile pointing its webhooks here, then pull the account's numbers
-      const hookUrl = new URL(url).origin + '/hook/' + env.HOOK; let prof = await kvGet(env, 'profile', null);
+      const hookUrl = new URL(url).origin + '/hook/' + await hookKey(env); let prof = await kvGet(env, 'profile', null);
       if (prof) { await tx(env, '/messaging_profiles/' + prof.id, {method: 'PATCH', body: {webhook_url: hookUrl}}); }
       else { const j = await tx(env, '/messaging_profiles', {method: 'POST', body: {name: 'QBlast (QS Deals)', webhook_url: hookUrl, whitelisted_destinations: ['US', 'CA']}}); prof = {id: j.data.id, name: j.data.name}; await kvSet(env, 'profile', prof); }
       const bal = await pollBal(env); const n = await syncNums(env, prof.id, b && b.attach); return {profile: prof, bal, nums: n};
@@ -332,7 +334,7 @@ export default {
     try {
       if (path === '' || path === 'ping') return J({ok: true, app: 'qblast', v: 1});
       if (path.startsWith('hook/')) {
-        if (path.slice(5) !== env.HOOK) return J({error: 'no'}, 404);
+        if (path.slice(5) !== await hookKey(env)) return J({error: 'no'}, 404);
         const raw = await req.text(); if (!await verifyHook(req, env, raw)) return J({error: 'bad signature'}, 401);
         let ev = {}; try { ev = JSON.parse(raw); } catch (e) {} ctx.waitUntil(hook(env, ev)); return J({ok: true});
       }
