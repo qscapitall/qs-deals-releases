@@ -7174,7 +7174,7 @@ async function qbOptSync() { // STOP replies go to the team opt-out list, so cal
 }
 function qbStop() { clearInterval(QB.timer); QB.timer = null; }
 function qbOpen() {
-  clearInterval(QB.waitUrl); if (!qbUrl()) { let n = 0; QB.waitUrl = setInterval(() => { if (S.ui.tab !== 'qblast' || ++n > 50) return clearInterval(QB.waitUrl); if (qbUrl()) { clearInterval(QB.waitUrl); qbOpen(); } }, 500); } /* after a refresh the team loads a moment later: open the real QBlast as soon as it does */
+  clearInterval(QB.waitUrl); if (!qbUrl()) { let n = 0; QB.waitUrl = setInterval(() => { if (S.ui.tab !== 'qblast' || ++n > 50) return clearInterval(QB.waitUrl); if (qbUrl()) { clearInterval(QB.waitUrl); QB.convs = []; QB.cur = null; QB.curData = null; try { qbAside.tried = 0; } catch (e) {} qbOpen(); } }, 500); } /* after a refresh the team loads a moment later: open the real QBlast as soon as it does */
   qbStop(); qbRender();
   if (qbUrl()) { qbRefresh(true); QB.timer = setInterval(() => { if (!document.hidden) qbRefresh(false); }, 15000); } else { QB.st = qbDemoApi('status', {}); qbRender(); }
 }
