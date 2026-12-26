@@ -10473,6 +10473,9 @@ async function qdFromFile(file) { const X = await loadXlsx(), wb = X.read(await 
 function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all'); else if (k === 'buyers') QD.queue = qdFromBuyers(); else QD.queue = (QD.fileQ || []).filter(x => !(c.skipCalled && QD.called[x.d]) && !isDnc(x.d)); }
 /* ---- dialing ---- */
 function qdCaller(d) { const ns = (qdCfg().nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = ns.find(n => n.slice(0, 3) === d.slice(0, 3)); return '+1' + (m || ns[(QD.rot = (QD.rot || 0) + 1) % ns.length]); }
+/* the microphone is on only while dialing or on a call: paused, stopped or idle = Chrome's mic light goes off */
+function qdMicIdle() { const busy = (QD.run && !QD.paused) || QD.cur || QD.wrap || QD.inc || QD.lines.some(x => !x.end); clearTimeout(QD.mrt); if (busy || !QD.mic) return;
+  QD.mrt = setTimeout(() => { const b2 = (QD.run && !QD.paused) || QD.cur || QD.wrap || QD.inc || QD.lines.some(x => !x.end); if (b2 || !QD.mic) return; try { QD.mic.getTracks().forEach(t => t.stop()); } catch (e) {} QD.mic = null; if (QD.lv) { cancelAnimationFrame(QD.lv.raf); QD.lv = null; } const e = $('#qd-lvl'); if (e) e.style.width = '0%'; }, 1500); }
 async function qdMic() { if (QD.mic && QD.mic.getAudioTracks().some(t => t.readyState === 'live')) return QD.mic; const id = qdCfg().micId; QD.mic = await navigator.mediaDevices.getUserMedia({audio: Object.assign({echoCancellation: true, noiseSuppression: false, autoGainControl: false, channelCount: 1, latency: 0}, id ? {deviceId: {exact: id}} : {})}).catch(() => navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true}})); return QD.mic; }
 async function qdStart() {
   if (!QD.queue.length) qdBuild(); if (!QD.queue.length) { qdPaint(); return toast('No numbers to call in this list'); }
@@ -10537,7 +10540,7 @@ function qdOnCall(call) {
     if (!QD.cur) { QD.cur = ln; ln.st = 'live'; ln.ta = Date.now(); ln.el.muted = false; try { if (call.remoteStream) ln.el.srcObject = call.remoteStream; } catch (e) {} clearTimeout(ln.tm);
       QD.lines.forEach(o => { if (o !== ln && !o.end) { o.st = 'dropped'; o.stopped = true; qdRequeue(o.it); try { o.call.hangup(); } catch (e) {} } }); QD.queue = QD.queue.filter(x => x.grp !== ln.it.grp);
       QD.stats.conn++; QD.held = false; QD.kp = false; QD.cbOpen = false; QD.tab = 'lead'; QD.noteDraft = '';
-      if (qdCfg().rec) qdRecStart(ln); qdAmdStart(ln); qdCoach(ln); qdRingStop(); qdPickup(); qdPaint(); qdSessSave(); }
+      if (qdCfg().rec) qdRecStart(ln); qdAmdStart(ln); qdCoach(ln); qdRingStop(); qdPickup(); try { qdLevel(); } catch (e) {} qdPaint(); qdSessSave(); }
     else if (QD.cur !== ln) { ln.st = 'dropped'; ln.stopped = true; try { call.hangup(); } catch (e) {} } }
   if (['hangup', 'destroy', 'purge'].includes(s) && !ln.end) { ln.end = true; clearTimeout(ln.tm); try { ln.el.remove(); } catch (e) {} try { (ln.ls || {getTracks: () => []}).getTracks().forEach(t => t.stop()); } catch (e) {}
     if (!ln.why) ln.why = qdWhy(call, ln); if (!ln.fast && !ln.stopped && !(ln.st === 'fail')) qdCount(ln);
@@ -10631,8 +10634,8 @@ function qdBindDial() { const q = s => $('#qd-l ' + s);
   if (q('#qd-dhang')) q('#qd-dhang').onclick = qdHang;
   q('#qd-dmute').onclick = qdMute;
   q('#qd-rsnd').onchange = e => { if ((qdCfg().ringSnd !== false) !== e.target.checked) qdSndToggle(); };
-  const sel = q('#qd-mics'); (async () => { try { await qdMic(); const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); sel.innerHTML = '<option value="">Default microphone</option>' + ds.map(d => `<option value="${esc(d.deviceId)}" ${qdCfg().micId === d.deviceId ? 'selected' : ''}>${esc(d.label || 'Microphone')}</option>`).join(''); qdLevel(); } catch (e) {} })();
-  sel.onchange = async () => { qdCfg().micId = sel.value; qdSaveCfg(); if (QD.cur) return toast('The new microphone is used from your next call'); try { (QD.mic || {getTracks: () => []}).getTracks().forEach(t => t.stop()); } catch (e) {} QD.mic = null; await qdMic().catch(() => {}); qdLevel(); toast('Microphone changed'); };
+  const sel = q('#qd-mics'); (async () => { try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); sel.innerHTML = '<option value="">Default microphone</option>' + ds.map((d, i) => `<option value="${esc(d.deviceId)}" ${qdCfg().micId === d.deviceId ? 'selected' : ''}>${esc(d.label || 'Microphone ' + (i + 1))}</option>`).join(''); if (QD.mic) qdLevel(); } catch (e) {} })();
+  sel.onchange = async () => { qdCfg().micId = sel.value; qdSaveCfg(); if (QD.cur) return toast('The new microphone is used from your next call'); try { (QD.mic || {getTracks: () => []}).getTracks().forEach(t => t.stop()); } catch (e) {} QD.mic = null; toast('Microphone changed. It turns on when you dial'); };
 }
 function qdLevel() { try { if (!QD.mic) return; if (QD.lv && QD.lv.src === QD.mic) return; if (QD.lv) cancelAnimationFrame(QD.lv.raf); const ac = qdAc(), an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(QD.mic).connect(an); const buf = new Uint8Array(an.fftSize);
   const lv = QD.lv = {src: QD.mic, an}; const step = () => { const e = $('#qd-lvl'); if (!e || QD.lv !== lv) return; an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); e.style.width = (QD.muted ? 0 : Math.min(100, m / 64 * 100)) + '%'; lv.raf = requestAnimationFrame(step); }; step(); } catch (e) {} }
@@ -10814,7 +10817,7 @@ function qdOuts() { return (typeof LOUT !== 'undefined' && LOUT.length ? LOUT : 
 function qdCenterKey() { if (QD.inc) return 'inc|' + QD.inc.id; const live = QD.cur || QD.wrap; if (live) return ['live', live.cid, QD.cur ? 1 : 0, live.st, live.machine ? 1 : 0, QD.muted, QD.held, QD.kp, QD.cbOpen, coachWant(), live.why || ''].join('|');
   return ['idle', QD.waitTill || 0, QD.alertHours || 0, QD.run, QD.paused, QD.alert, QD.resumed, QD.wrapT > 0, QD.lines.map(x => x.st).join(','), QD.lines.length ? QD.lines[0].cid : '', QD.queue.length === 0].join('|'); }
 function qdPaint() {
-  try { qdRingSync(); } catch (e) {}
+  try { qdRingSync(); qdMicIdle(); } catch (e) {}
   try { const dk = `${!!QD.cur}|${!!QD.wrap}`; if (QD.ltab === 'dial' && QD.keys && QD.keys.d !== dk) { QD.keys.d = dk; qdDialPaint(); } } catch (e) {}
   const p = $('#s-qdial .qd-pill'); if (p) p.outerHTML = qdStatePill(); const m = $('#qd-m'), r = $('#qd-r'), g = $('#qd-go'); if (!m) return;
   if (g && g.dataset.k !== `${QD.run}|${QD.paused}`) { g.dataset.k = `${QD.run}|${QD.paused}`; g.innerHTML = qdGoHtml();
