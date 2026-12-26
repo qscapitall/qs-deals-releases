@@ -7212,7 +7212,11 @@ function qbSetupView() {
   const pc = !!(window.QSDesk && QSDesk.cfDeploy);
   if (!Team.on || !Team.teamId) return qbEmpty('users', 'Join your team first', 'QBlast works for your team. Open More › Team and sign in, then set it up here.');
   if (!qbAdmin()) return qbEmpty('megaphone', 'QBlast is not set up', 'Ask your team Owner to set up QBlast from the Windows app.');
-  if (!pc) return qbEmpty('layout-grid', 'Set up QBlast on your PC', 'Open QS Deals on Windows, then QBlast › Set up. After that it works here on the phone too.');
+  if (!pc) return `<div class="qbsetup">${qbCard(`<h2>Connect your QBlast server</h2>
+    <p class="qbmuted">Your QBlast server runs in your free Cloudflare account. If it's already made (in the Windows app or by hand in Cloudflare), paste its address here. Your Telnyx key stays in Cloudflare and never comes to this page.</p>
+    <label class="qbf"><span>Server address</span><input id="qb-wurl" placeholder="https://qblast.yourname.workers.dev" value="${esc(QB.wurl || 'https://qblast.qsdeals.workers.dev')}" spellcheck="false"></label>
+    <label class="qbck"><input type="checkbox" id="qb-attach" checked> Use my Telnyx numbers for QBlast now</label>
+    <button class="btn pri" id="qb-webcon" style="width:100%;margin-top:12px">${lu('link')}Connect</button><div class="qbmuted" id="qb-prog" style="margin-top:8px"></div>`)}</div>`;
   return `<div class="qbsetup">${qbCard(`<h2>Set up QBlast · free server</h2>
     <p class="qbmuted">QBlast puts a small server in your own free Cloudflare account. It keeps your Telnyx key secret and receives replies and delivery reports. Cloudflare's free plan is enough, so the server costs $0. Telnyx still charges for each text and number, from your Telnyx balance.</p>
     <ol class="qbsteps">
@@ -7224,6 +7228,18 @@ function qbSetupView() {
     <label class="qbf"><span>Telnyx public key (optional)</span><input id="qb-tp" autocomplete="off" spellcheck="false"></label>
     <label class="qbck"><input type="checkbox" id="qb-attach" checked> Use my Telnyx numbers for QBlast now</label>
     <button class="btn pri" id="qb-setup" style="width:100%;margin-top:12px">${lu('rocket')}Set up QBlast</button><div class="qbmuted" id="qb-prog" style="margin-top:8px"></div>`)}</div>`;
+}
+async function qbWebConnect() {
+  const url = String(($('#qb-wurl') || {}).value || '').trim().replace(/\/+$/, ''), pr = $('#qb-prog'), say = t => { if (pr) pr.textContent = t; };
+  if (!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(url)) return toast('Paste the server address, like https://qblast.yourname.workers.dev'); QB.wurl = url;
+  if (QB.busy) return; QB.busy = true; say('Checking the server…');
+  try { let ok = false; for (let i = 0; i < 4 && !ok; i++) { try { const r = await fetch(url + '/ping'); const j = await r.json(); ok = !!(j && j.app === 'qblast'); } catch (e) {} if (!ok) await new Promise(x => setTimeout(x, 2000)); }
+    if (!ok) throw new Error('That server did not answer as QBlast. Check the address.');
+    await fbDb.collection('teams').doc(Team.teamId).update({blastUrl: url, blastBy: myName(), blastAt: TS()}); Team.team = {...Team.team, blastUrl: url};
+    say('Connecting Telnyx…'); const s = await qbApi('setup', {attach: !!($('#qb-attach') || {}).checked});
+    audit('access', 'Connected the QBlast server from the website'); toast(`QBlast ready · ${s.nums} number${s.nums === 1 ? '' : 's'} · balance ${qbMoney(s.bal.v)}`); QB.tab = 'dash'; qbOpen();
+  } catch (e) { say(e.message); toast(e.message); }
+  QB.busy = false;
 }
 async function qbDoSetup(update) {
   const cf = ($('#qb-cf') || {}).value, tk = ($('#qb-tk') || {}).value, tp = ($('#qb-tp') || {}).value, pr = $('#qb-prog');
@@ -7570,6 +7586,7 @@ async function qbClick(e) {
   const t = e.target.closest('button,a,[data-qbopen]'); if (!t) return; const d = t.dataset;
   if (d.qbopen) { e.preventDefault(); return openOut(d.qbopen); }
   if (t.id === 'qb-setup') return qbDoSetup(false);
+  if (t.id === 'qb-webcon') return qbWebConnect();
   if (d.qbtab) { QB.tab = d.qbtab; QB.camp = null; if (QB.tab !== 'camps') QB.wiz = null; if (QB.tab === 'camps') qbLoadCamps(); return qbRender(); }
   if ('qbnew' in d) return qbWizStart();
   if (d.qbcamp) { QB.tab = 'camps'; QB.camp = +d.qbcamp; qbRender(); return qbLoadCamps(); }
@@ -7655,7 +7672,7 @@ function qbNeedApi() {
     <div class="group"><div class="li"><span>Per text (all fees in)</span><span class="val">about $0.0075</span></div><div class="li"><span>Each number</span><span class="val">about $1.10 / month</span></div><div class="li"><span>Campaign registration (10DLC)</span><span class="val">$10 / month + $19.50 once</span></div><div class="li"><span>QBlast server (Cloudflare)</span><span class="val">$0</span></div></div>
     <p class="qbmuted">${adm ? (pc ? 'Set it up here in about 10 minutes.' : 'Set it up from the Windows app; after that it works on the phone too.') : 'Ask your team Owner to set it up.'}</p></div>
     <button class="btn pri" id="qbn-sign" style="width:100%">${lu('external-link')}Open Telnyx sign-up</button>
-    ${adm && pc ? `<button class="btn" id="qbn-setup" style="width:100%;margin-top:8px">${lu('rocket')}Set up QBlast now</button>` : ''}<button class="btn" data-close style="width:100%;margin-top:8px">Keep looking around</button>`);
+    ${adm ? `<button class="btn" id="qbn-setup" style="width:100%;margin-top:8px">${lu('rocket')}${pc ? 'Set up QBlast now' : 'Connect my QBlast server'}</button>` : ''}<button class="btn" data-close style="width:100%;margin-top:8px">Keep looking around</button>`);
   $('#qbn-sign').onclick = () => openOut('https://telnyx.com/sign-up');
   const su = $('#qbn-setup'); if (su) su.onclick = () => { closeSheet(); QB.tab = 'setup'; go('qblast'); qbRender(); };
 }
@@ -10652,7 +10669,7 @@ function qtxNotify(c) { try { const ac = qdAc(); [[880, 0], [1174.7, .12]].forEa
   const who = c ? (c.name || fmtPh(c.ph)) : 'Someone'; toast(`New text from ${who}`);
   try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('New text · QS Deals', {body: `${who}: ${String((c && c.last) || '').slice(0, 120)}`}); } catch (e) {} }
 function qtxPaint() { const host = $('#qd-rtx'), p = host || $('#qd-txp'); if (!p) return; if (host) { const d = $('#qd-txp'); if (d) { d.innerHTML = ''; d.hidden = true; } }
-  if (!qtxOn()) { p.innerHTML = `<div class="qd-txh"><b>${lu('message-square')}Texts</b></div><div class="qd-txe">${lu('message-square', 'big')}<p>Texting isn’t connected yet. Texts go through QBlast with your Telnyx number. Set it up once in QBlast (on the Windows app), then replies show here.</p><button class="btn pri" id="qtx-setup">Set up texting</button></div>`; $('#qtx-setup').onclick = () => { qtxClose(); go('qblast'); }; return; }
+  if (!qtxOn()) { p.innerHTML = `<div class="qd-txh"><b>${lu('message-square')}Texts</b></div><div class="qd-txe">${lu('message-square', 'big')}<p>Texting isn’t connected yet. Texts go through your QBlast server with your Telnyx number. Connect it once, then replies show here.</p><button class="btn pri" id="qtx-setup">Set up texting</button></div>`; $('#qtx-setup').onclick = () => { qtxClose(); QB.tab = 'setup'; go('qblast'); try { qbRender(); } catch (e) {} }; return; }
   if (QTX.compose) { p.innerHTML = `<div class="qd-txh"><button class="qd-lnk" id="qtx-back">${lu('chevron-left')}</button><b>New text</b></div><div class="qd-txc"><label class="qd-f"><span>To</span><input id="qtx-to" inputmode="tel" placeholder="(313) 555-0100" value="${esc(QTX.to || '')}"></label><label class="qd-f"><span>Message</span><textarea id="qtx-msg" rows="4" placeholder="Type your text">${esc(QTX.draft || '')}</textarea></label><button class="btn pri qd-big" id="qtx-send">${lu('send')}Send</button></div>`;
     $('#qtx-back').onclick = () => { QTX.compose = false; qtxPaint(); }; $('#qtx-to').oninput = e => { QTX.to = e.target.value; }; $('#qtx-msg').oninput = e => { QTX.draft = e.target.value; };
     $('#qtx-send').onclick = async () => { const d = dig10(QTX.to || ''), t = (QTX.draft || '').trim(); if (d.length !== 10) return toast('Type a 10-digit US number'); if (!t) return toast('Type a message'); if (isDnc(d)) return toast('That number is on your do-not-call list'); const b = $('#qtx-send'); b.disabled = true; try { await qbApi('send', {ph: d, text: t}); toast('Text sent'); QTX.draft = ''; QTX.to = ''; QTX.compose = false; QTX.cur = d; await qtxOpen(d); qtxLoad(true); } catch (e) { toast(e.message); b.disabled = false; } }; return; }
