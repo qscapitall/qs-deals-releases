@@ -1342,3 +1342,6 @@ html.dark .qgrp-menu{background:#151a22}
 .navr .navg{display:flex;opacity:.4}.navr .navg .lu{width:16px;height:16px}
 .navt{flex:1;display:flex;flex-direction:column}.navt small{font-size:12px;opacity:.6}
 .navr button{width:32px;height:32px;border-radius:8px;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}.navr button:disabled{opacity:.25;cursor:default}.navr button .lu{width:15px;height:15px}
+html.sbmin .tabbar button.qgrp{justify-content:center!important;padding:0!important;gap:0!important;position:relative}
+html.sbmin .tabbar button.qgrp>span{display:none!important}
+html.sbmin #tabbar .qgrp .qgrp-ch{right:-2px;opacity:.35}
