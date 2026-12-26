@@ -10502,7 +10502,7 @@ function qdWhy(call, ln) {
   if (sc === 403) return 'Telnyx refused the call (403 Forbidden)';
   if (sc) return `Telnyx: ${sc}${sr ? ' ' + sr : ''}`;
   if (c && c !== 'NORMAL_CLEARING') return 'Telnyx: ' + c.replace(/_/g, ' ').toLowerCase();
-  return ln.rang ? 'No answer' : 'Ended right away';
+  return ln.ta ? '' : ln.rang ? 'No answer' : 'Ended right away';
 }
 function qdOnCall(call) {
   const ln = qdLine(call); if (!ln) return; const s = call.state;
