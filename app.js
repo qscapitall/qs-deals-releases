@@ -10960,6 +10960,48 @@ document.addEventListener('keydown', e => {
   window.addEventListener('beforeunload', e => { try { qdSessSave(); if (QD.run) { clearTimeout(QD.ss); localStorage.setItem(qdSessKey(), JSON.stringify({srcK: QD.srcK, listId: QD.listId, fileName: QD.fileName || '', queue: QD.lines.filter(x => !x.end && x !== QD.cur).map(x => x.it).concat(QD.queue).slice(0, 5000), hist: QD.hist.slice(0, 200).map(h => ({t: h.t, it: h.it, o: h.o, note: h.note, dur: h.dur, why: h.why, rid: h.rid})), stats: QD.stats, run: true, at: Date.now()})); } } catch (er) {} if (QD.cur) { e.preventDefault(); e.returnValue = ''; } });
 })();
 
+/* 9.26 sidebar groups + your own order: Calling = Leads, QDialer, QBlast · LOI & Notes = LOI, Notes.
+   A group shows one icon; clicking it opens a small menu of its pages. Right-click the sidebar (or "Reorder sidebar" in a menu) to change the order. */
+var NAVG = {groups: {calling: {name: 'Calling', ic: 'phone-call', items: ['leads', 'qdial', 'qblast']}, docs: {name: 'LOI & Notes', ic: 'file-text', items: ['loi', 'qnotes']}},
+  def: ['home', 'g:calling', 'notes', 'skip', 'buyers', 'analyze', 'g:docs', 'more']};
+function navOrder() { let o = null; try { o = JSON.parse(localStorage.getItem(KEY + '.navOrder') || 'null'); } catch (e) {} if (!Array.isArray(o)) o = NAVG.def.slice(); NAVG.def.forEach(k => { if (!o.includes(k)) o.splice(Math.max(0, o.length - 1), 0, k); }); return o.filter(k => NAVG.def.includes(k)); }
+function navSave(o) { try { localStorage.setItem(KEY + '.navOrder', JSON.stringify(o)); } catch (e) {} try { const u = myUid(); if (u && fbDb) fbDb.collection('users').doc(u).set({navOrder: o}, {merge: true}); } catch (e) {} }
+function navApply() { const nav = document.getElementById('tabbar'); if (!nav) return false; const btn = k => nav.querySelector(`button[data-go="${k}"]:not(.sub)`);
+  if (!btn('leads') || !btn('qdial') || !btn('qblast') || !btn('loi') || !btn('qnotes')) return false;
+  NAV_IC.qdial = 'phone-outgoing'; const qd = btn('qdial'); const sv = qd.querySelector('svg'); if (sv && !qd.dataset.ic2) { sv.outerHTML = lu('phone-outgoing'); qd.dataset.ic2 = '1'; }
+  Object.entries(NAVG.groups).forEach(([g, d]) => { let gb = nav.querySelector(`[data-grp="${g}"]`);
+    if (!gb) { gb = document.createElement('button'); gb.className = 'dk qgrp'; gb.dataset.grp = g; gb.type = 'button'; gb.title = d.name; gb.innerHTML = `${lu(d.ic)}<span>${d.name}</span><i class="qgrp-ch">${lu('chevron-right')}</i>`; nav.append(gb);
+      gb.addEventListener('click', e => { e.stopPropagation(); navMenu(g, gb); }); }
+    d.items.forEach(k => { const b = btn(k); if (b) b.classList.add('qg-hid'); }); });
+  const o = navOrder(); o.forEach((k, i) => { const el = k.startsWith('g:') ? nav.querySelector(`[data-grp="${k.slice(2)}"]`) : btn(k); if (el) el.style.setProperty('order', String(10 + i), 'important'); });
+  const ai = o.indexOf('analyze'); nav.querySelectorAll('button.sub').forEach(b => b.style.setProperty('order', String(10 + ai), 'important'));
+  navMark(); return true; }
+function navMark() { const t = S.ui && S.ui.tab; Object.entries(NAVG.groups).forEach(([g, d]) => { const gb = document.querySelector(`#tabbar [data-grp="${g}"]`); if (!gb) return; const on = d.items.includes(t) || d.items.some(k => { const b = document.querySelector(`#tabbar button[data-go="${k}"]`); return b && b.classList.contains('on'); }); gb.classList.toggle('on', !!on);
+  const cur = on && d.items.find(k => k === t); const lb = gb.querySelector('span'); if (lb) lb.textContent = cur ? ((document.querySelector(`#tabbar button[data-go="${cur}"] span`) || {}).textContent || d.name) : d.name; }); }
+function navMenu(g, anchor) { navMenuClose(); const d = NAVG.groups[g], m = document.createElement('div'); m.className = 'qgrp-menu'; m.id = 'qgrp-menu';
+  m.innerHTML = `<div class="qgm-h">${esc(d.name)}</div>${d.items.map(k => { const b = document.querySelector(`#tabbar button[data-go="${k}"]`); if (!b) return ''; const sv = (b.querySelector('svg') || {}).outerHTML || ''; return `<button data-qgo="${k}" class="${S.ui.tab === k ? 'on' : ''}">${sv}<span>${esc((b.querySelector('span') || {}).textContent || k)}</span></button>`; }).join('')}<button class="qgm-ord" data-qord>${lu('list-ordered')}<span>Reorder sidebar</span></button>`;
+  document.body.append(m); const r = anchor.getBoundingClientRect(), wide = innerWidth > 760;
+  if (wide) { m.style.left = (r.right + 8) + 'px'; m.style.top = Math.min(r.top, innerHeight - m.offsetHeight - 10) + 'px'; } else { m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = (r.top - m.offsetHeight - 8) + 'px'; }
+  m.querySelectorAll('[data-qgo]').forEach(x => x.onclick = () => { navMenuClose(); const b = document.querySelector(`#tabbar button[data-go="${x.dataset.qgo}"]`); if (b) b.click(); else go(x.dataset.qgo); setTimeout(navMark, 50); });
+  m.querySelector('[data-qord]').onclick = () => { navMenuClose(); navReorder(); };
+  setTimeout(() => document.addEventListener('mousedown', navMenuOut, true), 0); }
+function navMenuOut(e) { if (!e.target.closest('#qgrp-menu') && !e.target.closest('.qgrp')) navMenuClose(); }
+function navMenuClose() { const m = $('#qgrp-menu'); if (m) m.remove(); document.removeEventListener('mousedown', navMenuOut, true); }
+function navLabel(k) { if (k.startsWith('g:')) { const d = NAVG.groups[k.slice(2)]; return {t: d.name, sub: d.items.map(x => ((document.querySelector(`#tabbar button[data-go="${x}"] span`) || {}).textContent || x)).join(', '), ic: lu(d.ic)}; }
+  const b = document.querySelector(`#tabbar button[data-go="${k}"]:not(.sub)`); return {t: b ? ((b.querySelector('span') || {}).textContent || k) : k, sub: '', ic: b ? ((b.querySelector('svg') || {}).outerHTML || '') : ''}; }
+function navReorder() { let o = navOrder(); const paint = () => { const box = $('#sheet .navord'); if (!box) return; box.innerHTML = o.map((k, i) => { const L = navLabel(k); return `<div class="navr" draggable="true" data-i="${i}"><span class="navg">${lu('grip-vertical')}</span>${L.ic}<span class="navt"><b>${esc(L.t)}</b>${L.sub ? `<small>${esc(L.sub)}</small>` : ''}</span><button data-up="${i}" ${i ? '' : 'disabled'} title="Move up">${lu('arrow-up')}</button><button data-dn="${i}" ${i < o.length - 1 ? '' : 'disabled'} title="Move down">${lu('arrow-down')}</button></div>`; }).join('');
+    const mv = (i, j) => { if (j < 0 || j >= o.length) return; const [x] = o.splice(i, 1); o.splice(j, 0, x); navSave(o); navApply(); paint(); };
+    box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mv(+b.dataset.up, +b.dataset.up - 1)); box.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mv(+b.dataset.dn, +b.dataset.dn + 1));
+    let from = -1; box.querySelectorAll('.navr').forEach(r => { r.ondragstart = e => { from = +r.dataset.i; r.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; }; r.ondragend = () => r.classList.remove('drag'); r.ondragover = e => { e.preventDefault(); r.classList.add('over'); }; r.ondragleave = () => r.classList.remove('over'); r.ondrop = e => { e.preventDefault(); r.classList.remove('over'); if (from > -1) mv(from, +r.dataset.i); from = -1; }; }); };
+  openSheet(`<div class="grab"></div><div class="sh"><button class="x" id="nr-reset">Reset</button><b>Sidebar order</b><button class="x" data-close>Done</button></div><div class="dsc"><div class="kp-hint" style="text-align:left;margin:0 4px 10px">Drag a row, or use the arrows. Saved right away.</div><div class="navord"></div></div>`, true);
+  $('#nr-reset').onclick = () => { o = NAVG.def.slice(); navSave(o); navApply(); paint(); }; paint(); }
+(() => { let n = 0; const t = setInterval(() => { if (navApply() || ++n > 60) { clearInterval(t); } }, 500);
+  const _gN = go; go = function (tab) { const r = _gN.apply(this, arguments); try { navMark(); navMenuClose(); } catch (e) {} return r; };
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('#tabbar') && innerWidth > 760) { e.preventDefault(); navReorder(); } });
+  /* the order follows you to other computers */
+  let k = 0; const t2 = setInterval(() => { const u = myUid(); if (!u && ++k < 60) return; clearInterval(t2); if (!u || !fbDb) return; fbDb.collection('users').doc(u).get().then(d => { const o = d.exists && d.data().navOrder; if (Array.isArray(o) && JSON.stringify(o) !== localStorage.getItem(KEY + '.navOrder')) { try { localStorage.setItem(KEY + '.navOrder', JSON.stringify(o)); } catch (e) {} navApply(); } }).catch(() => {}); }, 500);
+})();
+
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

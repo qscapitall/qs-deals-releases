@@ -1326,3 +1326,19 @@ html:not(.dark) .qd-txp{background:#fff}
 .qd-ear.sm{width:24px;height:24px;margin-left:6px}.qd-ear.sm .lu{width:13px;height:13px;margin:0!important}
 .qd-up{display:flex!important;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:10px;font-size:13.5px;font-weight:600;line-height:1}.qd-up .lu{width:16px;height:16px;flex:none}
 .qd-incd{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%;max-width:560px;margin:0 0 16px;text-align:left}.qd-incd>div{padding:8px 11px;border-radius:10px;background:var(--qf)}.qd-incd small{display:block;font-size:11px;opacity:.6;font-weight:600}.qd-incd b{font-size:13px}
+/* 9.26 sidebar groups */
+#tabbar .qg-hid{display:none!important}
+#tabbar .qgrp{position:relative}#tabbar .qgrp .qgrp-ch{position:absolute;right:8px;top:50%;transform:translateY(-50%);opacity:.45;display:flex}#tabbar .qgrp .qgrp-ch .lu{width:13px;height:13px}
+html.sbmin #tabbar .qgrp .qgrp-ch{right:2px}
+.qgrp-menu{position:fixed;z-index:9999;min-width:190px;padding:6px;border-radius:14px;border:1px solid rgba(127,127,127,.22);background:var(--card,#fff);box-shadow:0 14px 40px rgba(0,0,0,.28);animation:b9in .14s ease both}
+html.dark .qgrp-menu{background:#151a22}
+.qgrp-menu .qgm-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.5;padding:6px 10px 4px}
+.qgrp-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left}
+.qgrp-menu button svg{width:18px;height:18px;flex:none}.qgrp-menu button:hover{background:rgba(127,127,127,.12)}.qgrp-menu button.on{background:rgba(47,124,246,.14);color:#2f7cf6}
+.qgrp-menu .qgm-ord{border-top:1px solid rgba(127,127,127,.15);border-radius:0 0 9px 9px;margin-top:4px;font-size:12.5px;opacity:.7}
+.navord{display:flex;flex-direction:column;gap:6px}
+.navr{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(127,127,127,.22);border-radius:12px;background:rgba(127,127,127,.05);cursor:grab}
+.navr.drag{opacity:.4}.navr.over{border-color:#2f7cf6}.navr>svg{width:18px;height:18px;flex:none}
+.navr .navg{display:flex;opacity:.4}.navr .navg .lu{width:16px;height:16px}
+.navt{flex:1;display:flex;flex-direction:column}.navt small{font-size:12px;opacity:.6}
+.navr button{width:32px;height:32px;border-radius:8px;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}.navr button:disabled{opacity:.25;cursor:default}.navr button .lu{width:15px;height:15px}
