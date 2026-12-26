@@ -1325,3 +1325,4 @@ html:not(.dark) .qd-txp{background:#fff}
 .qd-wal.low{border-color:rgba(229,72,77,.4);background:var(--qrb)!important}.qd-wal.low>.lu,.qd-wal.low .qd-walb b{color:var(--qr)}.qd-walb{padding-left:10px;border-left:1px solid var(--qln)}
 .qd-ear.sm{width:24px;height:24px;margin-left:6px}.qd-ear.sm .lu{width:13px;height:13px;margin:0!important}
 .qd-up{display:flex!important;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:10px;font-size:13.5px;font-weight:600;line-height:1}.qd-up .lu{width:16px;height:16px;flex:none}
+.qd-incd{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;width:100%;max-width:560px;margin:0 0 16px;text-align:left}.qd-incd>div{padding:8px 11px;border-radius:10px;background:var(--qf)}.qd-incd small{display:block;font-size:11px;opacity:.6;font-weight:600}.qd-incd b{font-size:13px}

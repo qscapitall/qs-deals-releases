@@ -10643,8 +10643,7 @@ async function qdManual() {
   if (isDnc(d)) return toast('That number is on your do-not-call list');
   if (!(await qdConnect())) return toast(QD.err || 'Telnyx is not connected. Open Settings');
   try { await qdMic(); } catch (e) { return toast('Allow the microphone to call'); }
-  const l = (LL.all || []).find(x => (x.ph || []).some(p => p.d === d)), b = !l && (BUYERS || []).find(x => dig10(x.phone || '') === d);
-  const it = l ? {name: l.owner || 'Owner', d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id} : b ? {name: b.name || 'Buyer', d, addr: '', ref: {t: 'buyer', id: b.id}, grp: 'B' + b.id} : {name: fmtPh(d), d, addr: '', ref: null, grp: 'M' + d};
+  const it = qdFind(d) || {name: fmtPh(d), d, addr: '', ref: null, grp: 'M' + d};
   const ln = qdDial(it); clearTimeout(ln.tm); ln.tm = setTimeout(() => { if (!ln.end && QD.cur !== ln) { ln.st = 'na'; ln.why = 'No answer'; try { ln.call.hangup(); } catch (e) {} } }, 45000); ln.manual = true;
   QD.lines = [ln]; if (!QD.stats.t0) QD.stats.t0 = Date.now(); QD.dnum = ''; qdPaint(); qdDialPaint(); qdSessSave();
 }
@@ -10712,13 +10711,22 @@ function qdVmTextEdit() { const c = qdCfg(); openSheet(`<div class="grab"></div>
   <textarea class="inp" id="vt-msg" rows="5" style="width:100%">${esc(c.vmTextMsg || QD_VMTXT)}</textarea><button class="btn" id="vt-reset" style="margin-top:8px">Reset to the default</button></div>`, true);
   $('#vt-ok').onclick = () => { c.vmTextMsg = $('#vt-msg').value.trim() || QD_VMTXT; qdSaveCfg(); closeSheet(); toast('Saved'); };
   $('#vt-reset').onclick = () => { $('#vt-msg').value = QD_VMTXT; }; }
+/* who is this number? leads (every phone), buyers (all their phones), the CSV list loaded here, and earlier calls in QDialer */
+function qdFind(d) { d = dig10(d || ''); if (d.length !== 10) return null;
+  const l = (LL.all || []).find(x => !x.del && (x.ph || []).some(p => dig10(p.d) === d)); if (l) return {name: l.owner || 'Owner', d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id};
+  const bp = b => { const s = new Set(); [b.phone, ...(b.phones || [])].forEach(x => { const v = dig10(typeof x === 'object' ? x && (x.d || x.n) : x); if (v) s.add(v); }); ((b.skip || {}).phones || []).forEach(p => p && p.d && s.add(dig10(p.d))); return s; };
+  const b = (BUYERS || []).find(x => bp(x).has(d)); if (b) return {name: b.name || b.llc || 'Buyer', d, addr: (b.mail || '').split(',')[0], ref: {t: 'buyer', id: b.id}, grp: 'B' + b.id};
+  const q = [...(QD.fileQ || []), ...(QD.queue || [])].find(x => x.d === d) || ((QD.hist || []).find(h => h.it && h.it.d === d && !/^\(\d{3}\)/.test(h.it.name)) || {}).it; return q ? Object.assign({}, q) : null; }
+function qdIncHtml(it) { const l = qdLeadOf(it), nt = (l && l.notes) || {}, h = l && l.h && l.h.length ? l.h[l.h.length - 1] : null, ls = l && (LL.lists || []).find(x => x.id === l.l), qh = !l && (QD.hist || []).find(x => x.it && x.it.d === it.d);
+  const rows = [ls ? ['List', ls.name] : it.ref && it.ref.t === 'buyer' ? ['From', 'Your buyers'] : null, h ? ['Last call', (LOUT_NAME[h.o] || h.o) + ' · ' + fmtWhen(h.t) + (h.un ? ' · ' + h.un : '')] : qh ? ['Last call', qh.o + ' · ' + fmtWhen(qh.t)] : null, h && h.n ? ['Note', String(h.n).slice(0, 140)] : null, nt.ask ? ['Asking', nt.ask] : null, nt.mot ? ['Why selling', nt.mot] : null, l && l.cb ? ['Callback set', fmtWhen(l.cb)] : null].filter(Boolean);
+  return rows.length ? `<div class="qd-incd">${rows.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(String(v))}</b></div>`).join('')}</div>` : `<p class="qd-dcid">Not in your lists yet.</p>`; }
 /* ---- incoming calls to your Telnyx number ring here ---- */
 function qdIncoming(call) { const s = call.state, o = call.options || {};
   if (['hangup', 'destroy', 'purge'].includes(s)) { if (QD.inc && QD.inc.call === call) { const it = QD.inc.it; QD.inc = null; qdInRingStop(); QD.hist.unshift({t: Date.now(), it, o: 'Missed call'}); QD.keys.r = ''; toast('Missed call from ' + qdNm(it.name)); qdPaint(); qdSessSave(); } return; }
   if (!['ringing', 'new', 'early'].includes(s) || QD.inc) return;
   if (QD.cur || QD.wrap) { /* busy on a call: let it go to missed */ return; }
-  const d = dig10(o.remoteCallerNumber || o.callerNumber || o.remoteCallerName || ''), l = (LL.all || []).find(x => (x.ph || []).some(p => p.d === d)), b = !l && (BUYERS || []).find(x => dig10(x.phone || '') === d);
-  const it = l ? {name: l.owner || 'Owner', d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id} : b ? {name: b.name || 'Buyer', d, addr: '', ref: {t: 'buyer', id: b.id}, grp: 'B' + b.id} : {name: o.remoteCallerName && !/^\+?\d+$/.test(o.remoteCallerName) ? o.remoteCallerName : (d ? fmtPh(d) : 'Unknown caller'), d, addr: '', ref: null, grp: 'I' + d};
+  const d = dig10(o.remoteCallerNumber || o.callerNumber || o.remoteCallerName || ''), f = qdFind(d);
+  const it = f || {name: o.remoteCallerName && !/^\+?\d+$/.test(o.remoteCallerName) ? o.remoteCallerName : (d ? fmtPh(d) : 'Unknown caller'), d, addr: '', ref: null, grp: 'I' + d};
   QD.inc = {call, it, id: call.id || Date.now()}; qdInRingStart(); QD.keys.m = ''; qdPaint();
   try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('Incoming call · QS Deals', {body: qdNm(it.name) + (d ? ' · ' + fmtPh(d) : '')}); } catch (e) {}
   if (S.ui.tab !== 'qdial') toast('Incoming call from ' + qdNm(it.name) + '. Open QDialer to answer'); }
@@ -10818,7 +10826,7 @@ function qdPaint() {
   if (r) { const live = QD.cur || QD.wrap, rk = live ? `L|${live.cid}|${QD.tab}` : QD.rtab === 'texts' ? 'T' : `H|${QD.hist.length}|${QD.hist[0] ? QD.hist[0].t : 0}`; if (QD.keys.r !== rk) { QD.keys.r = rk; r.innerHTML = live ? qdSideHtml(live) : QD.rtab === 'texts' ? qdRtabs() + '<div class="qd-rtx" id="qd-rtx"></div>' : qdHistHtml(); live ? qdBindSide(live) : QD.rtab === 'texts' ? (qdBindRtabs(), qtxPaint(), qtxLoad(true)) : qdBindHist(); } }
 }
 function qdCenterHtml() {
-  if (QD.inc) { const it = QD.inc.it; return `<div class="qd-inc"><div class="qd-incr"><div class="qd-av">${esc(qdIni(qdNm(it.name)))}</div></div><small>Incoming call</small><h2>${esc(qdNm(it.name))}</h2><p>${esc(fmtPh(it.d))}${it.addr ? ' · ' + esc(it.addr) : ''}</p><div class="qd-row"><button class="btn qd-big qd-dcall" id="qd-ans">${lu('phone')}Answer</button><button class="btn qd-big qd-dhang" id="qd-dec">${lu('phone-off')}Decline</button></div></div>`; }
+  if (QD.inc) { const it = QD.inc.it; return `<div class="qd-inc"><div class="qd-incr"><div class="qd-av">${esc(qdIni(qdNm(it.name)))}</div></div><small>Incoming call</small><h2>${esc(qdNm(it.name))}</h2><p>${esc(fmtPh(it.d))}${it.addr ? ' · ' + esc(it.addr) : ''}</p>${qdIncHtml(it)}<div class="qd-row"><button class="btn qd-big qd-dcall" id="qd-ans">${lu('phone')}Answer</button><button class="btn qd-big qd-dhang" id="qd-dec">${lu('phone-off')}Decline</button></div></div>`; }
   const live = QD.cur || QD.wrap;
   if (live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur, outs = qdOuts();
     const state = on ? (live.st === 'vm' ? 'Leaving voicemail' : QD.held ? 'On hold' : live.machine ? 'Answering machine' : 'Connected') : 'Call ended';
