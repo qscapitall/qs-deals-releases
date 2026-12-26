@@ -10396,7 +10396,7 @@ function qdCfg() {
   const u = qdUid() || ''; if (QD.cfg && QD.cfgUid === u) return QD.cfg;
   let c = u ? qdRead(qdKey(u)) : null; const old = qdRead(qdKey('me')); if ((!c || !c.sipUser) && old && old.sipUser) c = Object.assign({}, old, c || {}, {sipUser: old.sipUser, sipPass: old.sipPass});
   QD.cfg = Object.assign(qdDef(), c || {}); QD.cfgUid = u;
-  QD.called = qdRead(KEY + '.qdcalled') || {};
+  QD.called = qdRead(KEY + '.qdcalled') || {}; if (!localStorage.getItem(KEY + '.qdv2')) { QD.called = {}; try { localStorage.setItem(KEY + '.qdcalled', '{}'); localStorage.setItem(KEY + '.qdv2', '1'); } catch (e) {} } /* the first test calls never rang: forget them */
   if (!u) { qdWaitUid(); return QD.cfg; }
   if (QD.cfg.sipUser) try { localStorage.setItem(qdKey(u), JSON.stringify(QD.cfg)); } catch (e) {}
   qdPull(u); return QD.cfg;
@@ -10607,7 +10607,9 @@ function qdSrcHtml() { const c = qdCfg(), lists = (LL.lists || []), k = QD.srcK 
 function qdGoHtml() { return QD.run ? `${QD.paused ? `<button class="btn pri qd-big" id="qd-resume">${lu('play')}Continue</button>` : `<button class="btn qd-big" id="qd-pause">${lu('pause')}Pause</button>`}<button class="btn qd-big qd-stop" id="qd-stop">${lu('square')}Stop</button>`
   : `<button class="btn pri qd-big" id="qd-start">${lu('phone-call')}Start dialing</button>`; }
 function qdBindSrc() { const sc = $('#s-qdial'), q = s => sc.querySelector(s), c = qdCfg();
-  if (!QD.built) { qdBuild(); QD.built = true; const e = q('#qd-qn'); if (e) e.textContent = QD.queue.length.toLocaleString('en-US'); }
+  if (!QD.built || (!QD.run && !QD.queue.length)) { qdBuild(); QD.built = true; const e = q('#qd-qn'); if (e) e.textContent = QD.queue.length.toLocaleString('en-US'); }
+  if (!QD.run && !QD.queue.length && (QD.srcK || 'leads') !== 'file') { clearInterval(QD.lw); let n = 0; QD.lw = setInterval(() => { /* leads and buyers load a moment after the page: fill the list when they arrive */
+    if (++n > 40 || QD.run || QD.queue.length || S.ui.tab !== 'qdial') return clearInterval(QD.lw); qdBuild(); if (QD.queue.length) { clearInterval(QD.lw); qdPaint(); } }, 750); }
   sc.querySelectorAll('[data-qdsrc]').forEach(b => b.onclick = () => { if (QD.run) return toast('Stop dialing first'); QD.srcK = b.dataset.qdsrc; qdBuild(); qdRender(); qdSessSave(); });
   if (q('#qd-list')) q('#qd-list').onchange = e => { QD.listId = e.target.value; qdBuild(); qdRender(); qdSessSave(); };
   if (q('#qd-file')) q('#qd-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { QD.fileQ = await qdFromFile(f); QD.fileName = f.name; qdBuild(); qdRender(); qdSessSave(); toast(QD.queue.length + ' numbers loaded'); } catch (er) { toast('Could not read that file'); } };
@@ -10729,6 +10731,11 @@ function qdBindSetup() { const sc = $('#s-qdial'), q = s => sc.querySelector(s),
     mr.onstop = () => { st.getTracks().forEach(t => t.stop()); QD.vmRec = null; qdSaveVm(new Blob(ch, {type: mr.mimeType || 'audio/webm'}), (Date.now() - t0) / 1000); }; mr.start(); QD.vmRec = mr; setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 40000); qdRender(); toast('Recording… press Stop when done'); } catch (e) { toast('Allow the microphone'); } };
   q('#qd-vmfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const a = new Audio(URL.createObjectURL(f)); a.onloadedmetadata = () => qdSaveVm(f, a.duration || 0); a.onerror = () => qdSaveVm(f, 0); };
 }
+/* ?qddemo in the address: a fake call to check the screen without dialing anyone */
+if (/qddemo/.test(location.search)) window.qdDemo = (k = 'live') => { const l = (LL.all || []).find(x => x.ph && x.ph.length) || null, it = l ? {name: l.owner || 'Owner', d: l.ph[0].d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id} : {name: 'Test Person', d: '3135550100', addr: '1 Main St', ref: null, grp: 'X'};
+  const call = {id: 'demo' + Date.now(), state: 'active', hangup() { this.state = 'hangup'; qdOnCall(this); }, muteAudio() {}, unmuteAudio() {}, hold: async () => {}, unhold: async () => {}, dtmf() {}};
+  if (k === 'lines') { QD.lines = [0, 1, 2].map(i => ({it: {...it, name: it.name + ' ' + (i + 1)}, st: i ? 'ring' : 'dial', t0: Date.now(), end: false, cid: 'd' + i, call: {id: 'd' + i, hangup() {}}})); QD.keys = {}; return qdPaint(); }
+  const ln = {it, st: 'live', t0: Date.now(), ta: Date.now(), end: false, el: new Audio(), call, cid: call.id}; QD.lines = [ln]; QD.cur = ln; QD.keys = {}; qdPaint(); };
 /* keyboard, only on the QDialer screen and not while typing */
 document.addEventListener('keydown', e => {
   if (S.ui.tab !== 'qdial' || !$('#qd-m') || e.ctrlKey || e.metaKey || e.altKey) return;
