@@ -10591,7 +10591,7 @@ function qdLeadOf(it) { return it && it.ref && it.ref.t === 'lead' && LL.byId ? 
 function qdCoach(ln) { try { if (!coachWant()) return; const rs = ln.el.srcObject || ln.call.remoteStream; const ac = new (window.AudioContext || window.webkitAudioContext)(); coachStart(qdLeadOf(ln.it), QD.mic, rs || null, ac); } catch (e) { console.error('qd coach', e); } }
 function qdCoachToggle() { if (!coachCan()) return toast('The AI call helper works in the QS Deals Windows app'); const on = !coachWant(); lsSet('.coach', on); if (on && QD.cur) qdCoach(QD.cur); if (!on) try { coachStop(); } catch (e) {} toast(on ? 'AI call helper is on' : 'AI call helper is off'); qdPaint(); }
 /* ---- voicemail drop: play your recording into the live call, then hang up and log Voicemail ---- */
-async function qdVmAudio() { const v = qdCfg().vm; if (!v) return null; if (QD.vm && QD.vm.id === v.id) return QD.vm; const d = await tcol('leadChunks').doc('__qd_vm_' + v.id).get(); if (!d.exists) return null; QD.vm = {id: v.id, url: d.data().data}; return QD.vm; }
+async function qdVmAudio(key = 'vm') { const v = qdCfg()[key], ck = key === 'vm' ? 'vm' : 'vmInA'; if (!v) return null; if (QD[ck] && QD[ck].id === v.id) return QD[ck]; const d = await tcol('leadChunks').doc('__qd_vm_' + v.id).get(); if (!d.exists) return null; QD[ck] = {id: v.id, url: d.data().data}; return QD[ck]; }
 async function qdDrop() {
   const ln = QD.cur; if (!ln || ln.st === 'vm') return; const vm = await qdVmAudio().catch(() => null); if (!vm) { if (ln.machine) qdOutcome('vm', 0, 'Answering machine'); return toast('Record your voicemail in Settings first'); }
   try { const ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await (await fetch(vm.url)).arrayBuffer()), dst = ac.createMediaStreamDestination(), src = ac.createBufferSource(); src.buffer = buf; src.connect(dst);
@@ -10737,6 +10737,7 @@ function qdIncoming(call) { const s = call.state, o = call.options || {};
   const d = dig10(o.remoteCallerNumber || o.callerNumber || o.remoteCallerName || ''), f = qdFind(d);
   const it = f || {name: o.remoteCallerName && !/^\+?\d+$/.test(o.remoteCallerName) ? o.remoteCallerName : (d ? fmtPh(d) : 'Unknown caller'), d, addr: '', ref: null, grp: 'I' + d};
   QD.inc = {call, it, id: call.id || Date.now()}; qdInRingStart(); QD.keys.m = ''; qdPaint();
+  { const c = qdCfg(), inc = QD.inc; if (c.vmIn && c.vmInOn !== false) { inc.vmAt = Date.now() + (+c.vmInSec || 25) * 1000; setTimeout(() => { if (QD.inc === inc) qdVmAnswer(inc); }, (+c.vmInSec || 25) * 1000); } }
   try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('Incoming call · QS Deals', {body: qdNm(it.name) + (d ? ' · ' + fmtPh(d) : '')}); } catch (e) {}
   try { qdIncPopSync(); } catch (e) {} }
 async function qdAnswer() { const inc = QD.inc; if (!inc) return; try { await qdMic(); } catch (e) { return toast('Allow the microphone to answer'); }
@@ -10933,12 +10934,17 @@ function qdSetupHtml() { const c = qdCfg();
     <label class="qd-f"><span>SIP password</span><span class="qd-pw"><input id="qd-p" type="password" value="${esc(c.sipPass)}" autocomplete="new-password"><button class="qd-lnk" id="qd-pwv" title="Show">${lu('eye')}</button></span></label>
     <label class="qd-f"><span>Your Telnyx numbers (caller ID). One per line; the one with the lead's area code is used first.</span><textarea id="qd-n" rows="3">${esc((c.nums || []).map(fmtPh).join('\n'))}</textarea></label>
     <button class="btn pri qd-big" id="qd-save">${lu('check')}Save and connect</button>${QD.err ? `<p class="qd-err">${esc(QD.err)}</p>` : QD.ready ? `<p class="qd-ok">${lu('circle-check')}Connected to Telnyx</p>` : ''}</div>
-    <div class="qd-card"><h3>${lu('voicemail')}Your voicemail</h3><p class="mu">Record it once. Voicemail drop (or the answering machine setting) plays it into the voicemail and hangs up.</p>
+    <div class="qd-card"><h3>${lu('voicemail')}Voicemail drop</h3><p class="mu">Plays into the voicemail when YOUR call reaches someone's voicemail (Voicemail button, or the answering machine setting), then hangs up.</p>
       ${c.vm ? `<p>${lu('voicemail')} Saved · ${Math.round(c.vm.dur || 0)}s <button class="btn sm" id="qd-vmplay">${lu('play')}Play</button></p>` : ''}
       <div class="qd-row"><button class="btn" id="qd-vmrec">${lu('mic')}${QD.vmRec ? 'Stop recording' : c.vm ? 'Record again' : 'Record voicemail'}</button><label class="btn" style="cursor:pointer">${lu('upload')}Upload audio<input type="file" id="qd-vmfile" accept="audio/*" hidden></label></div></div>
+    <div class="qd-card"><h3>${lu('phone-incoming')}Missed-call greeting</h3><p class="mu">When someone calls YOU and you don't pick up, they hear this and can leave a message (up to 2 minutes). Messages show in call history with a play button. Works while this website is open.</p>
+      ${c.vmIn ? `<p>${lu('voicemail')} Saved · ${Math.round(c.vmIn.dur || 0)}s <button class="btn sm" id="qd-viplay">${lu('play')}Play</button></p>
+      <label class="qd-chk"><input type="checkbox" id="qd-vion" ${c.vmInOn !== false ? 'checked' : ''}> Answer missed calls with this greeting</label>
+      <label class="qd-f"><span>Ring for this long before the greeting</span><select id="qd-visec">${[15, 20, 25, 30, 40].map(s => `<option value="${s}" ${(+c.vmInSec || 25) === s ? 'selected' : ''}>${s} seconds</option>`).join('')}</select></label>` : ''}
+      <div class="qd-row"><button class="btn" id="qd-virec">${lu('mic')}${QD.viRec ? 'Stop recording' : c.vmIn ? 'Record again' : 'Record greeting'}</button><label class="btn" style="cursor:pointer">${lu('upload')}Upload audio<input type="file" id="qd-vifile" accept="audio/*" hidden></label></div></div>
     ${c.sipUser && c.sipPass ? `<button class="btn qd-big" id="qd-back">Back to the dialer</button>` : ''}</div>`; }
-async function qdSaveVm(blob, dur) { if (blob.size > 650000) return toast('Voicemail is too long. Keep it under 40 seconds'); const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
-  const id = uid(); await tcol('leadChunks').doc('__qd_vm_' + id).set({listId: '__qd', lb: qdUid(), leads: [], data, at: Date.now()}); const old = qdCfg().vm; qdCfg().vm = {id, dur}; qdSaveCfg(); QD.vm = null; if (old) try { tcol('leadChunks').doc('__qd_vm_' + old.id).delete(); } catch (e) {} toast('Voicemail saved'); qdRender(); }
+async function qdSaveVm(blob, dur, key = 'vm') { if (blob.size > 650000) return toast('Voicemail is too long. Keep it under 40 seconds'); const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+  const id = uid(); await tcol('leadChunks').doc('__qd_vm_' + id).set({listId: '__qd', lb: qdUid(), leads: [], data, at: Date.now()}); const old = qdCfg()[key]; qdCfg()[key] = {id, dur}; if (key === 'vmIn' && qdCfg().vmInOn == null) qdCfg().vmInOn = true; qdSaveCfg(); QD[key === 'vm' ? 'vm' : 'vmInA'] = null; if (old) try { tcol('leadChunks').doc('__qd_vm_' + old.id).delete(); } catch (e) {} toast(key === 'vm' ? 'Voicemail saved' : 'Missed-call greeting saved'); qdRender(); }
 function qdBindSetup() { const sc = $('#s-qdial'), q = s => sc.querySelector(s), c = qdCfg();
   q('#qd-pwv').onclick = e => { e.preventDefault(); const i = q('#qd-p'); i.type = i.type === 'password' ? 'text' : 'password'; };
   q('#qd-save').onclick = async () => { c.sipUser = q('#qd-u').value.trim(); c.sipPass = q('#qd-p').value.trim(); c.nums = q('#qd-n').value.split(/[\n,;]+/).map(dig10).filter(x => x.length === 10); if (!c.sipUser || !c.sipPass) return toast('Add the SIP username and password');
@@ -10948,6 +10954,12 @@ function qdBindSetup() { const sc = $('#s-qdial'), q = s => sc.querySelector(s),
   q('#qd-vmrec').onclick = async () => { if (QD.vmRec) { QD.vmRec.stop(); return; } try { const st = await navigator.mediaDevices.getUserMedia({audio: true}), mr = new MediaRecorder(st), ch = [], t0 = Date.now(); mr.ondataavailable = e => e.data.size && ch.push(e.data);
     mr.onstop = () => { st.getTracks().forEach(t => t.stop()); QD.vmRec = null; qdSaveVm(new Blob(ch, {type: mr.mimeType || 'audio/webm'}), (Date.now() - t0) / 1000); }; mr.start(); QD.vmRec = mr; setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 40000); qdRender(); toast('Recording… press Stop when done'); } catch (e) { toast('Allow the microphone'); } };
   q('#qd-vmfile').onchange = e => { const f = e.target.files[0]; if (!f) return; const a = new Audio(URL.createObjectURL(f)); a.onloadedmetadata = () => qdSaveVm(f, a.duration || 0); a.onerror = () => qdSaveVm(f, 0); };
+  if (q('#qd-viplay')) q('#qd-viplay').onclick = async () => { const v = await qdVmAudio('vmIn'); if (v) new Audio(v.url).play(); };
+  if (q('#qd-vion')) q('#qd-vion').onchange = e => { c.vmInOn = e.target.checked; qdSaveCfg(); };
+  if (q('#qd-visec')) q('#qd-visec').onchange = e => { c.vmInSec = +e.target.value; qdSaveCfg(); };
+  q('#qd-virec').onclick = async () => { if (QD.viRec) { QD.viRec.stop(); return; } try { const st = await navigator.mediaDevices.getUserMedia({audio: true}), mr = new MediaRecorder(st), ch = [], t0 = Date.now(); mr.ondataavailable = e => e.data.size && ch.push(e.data);
+    mr.onstop = () => { st.getTracks().forEach(t => t.stop()); QD.viRec = null; qdSaveVm(new Blob(ch, {type: mr.mimeType || 'audio/webm'}), (Date.now() - t0) / 1000, 'vmIn'); }; mr.start(); QD.viRec = mr; setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 40000); qdRender(); toast('Recording… press Stop when done'); } catch (e) { toast('Allow the microphone to record'); } };
+  q('#qd-vifile').onchange = e => { const f = e.target.files[0]; if (!f) return; const a = new Audio(URL.createObjectURL(f)); a.onloadedmetadata = () => qdSaveVm(f, a.duration || 0, 'vmIn'); a.onerror = () => qdSaveVm(f, 0, 'vmIn'); };
 }
 /* ?qddemo in the address: a fake call to check the screen without dialing anyone */
 if (/qddemo/.test(location.search)) window.qdDemo = (k = 'live') => { const l = (LL.all || []).find(x => x.ph && x.ph.length) || null, it = l ? {name: l.owner || 'Owner', d: l.ph[0].d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id} : {name: 'Test Person', d: '3135550100', addr: '1 Main St', ref: null, grp: 'X'};
@@ -11208,13 +11220,31 @@ function msNew() { openSheet(`<div class="grab"></div><div class="sh"><button cl
   const nums = () => to.value.split(/[,;\n]+/).map(dig10).filter(x => x.length === 10);
   to.oninput = async () => { const n = nums(); if (n.length === 1) { const w = whoIs(n[0]), g = await geoOf(n[0]); $('#mn-who').textContent = w ? w.name + ' · ' + w.src : g ? 'Area code ' + g.npa + (g.where ? ' · ' + g.where : '') : ''; } else $('#mn-who').textContent = n.length > 1 ? n.length + ' people · group text' : ''; };
   $('#mn-go').onclick = () => { const n = [...new Set(nums())]; if (!n.length) return toast('Type a 10-digit number'); if (n.length > 8) return toast('Group texts can have up to 8 people'); closeSheet(); MS.cur = n.length > 1 ? 'g:' + n.sort().join(',') : n[0]; MS.data = {msgs: []}; MS.newName = ''; if (n.length > 1) MS.f = 'groups'; msRender(); }; }
+/* 9.31 missed-call greeting: answer after N seconds, play the greeting, beep, record their message */
+async function qdVmAnswer(inc) { const call = inc.call, it = inc.it; QD.inc = null; qdInRingStop(); QD.keys.m = ''; qdPaint();
+  let ac = null, rec = null, ch = [], t0 = 0, done = false;
+  const fin = async why => { if (done) return; done = true; clearInterval(iv); try { if (rec && rec.state !== 'inactive') { await new Promise(r => { rec.onstop = r; rec.stop(); }); } } catch (e) {} try { call.hangup(); } catch (e) {} try { ac && ac.close(); } catch (e) {} try { el.remove(); } catch (e) {}
+    const dur = t0 ? (Date.now() - t0) / 1000 : 0, blob = ch.length ? new Blob(ch, {type: (rec && rec.mimeType) || 'audio/webm'}) : null;
+    if (blob && dur > 2.5 && blob.size > 3000) { const id = 'vmi' + uid(); try { await qdRecPut(id, blob); } catch (e) {} QD.hist.unshift({t: Date.now(), it, o: 'Left you a voicemail', rid: id, dur: Math.round(dur * 1000), code: 'vmin'});
+      toast('New voicemail from ' + qdNm(it.name)); try { if (window.Notification && Notification.permission === 'granted') new Notification('New voicemail · QS Deals', {body: qdNm(it.name) + (it.d ? ' · ' + fmtPh(it.d) : '')}); } catch (e) {} }
+    else QD.hist.unshift({t: Date.now(), it, o: 'Missed call · no message'});
+    QD.keys.r = ''; qdPaint(); qdSessSave(); };
+  const el = new Audio(); el.autoplay = true; el.muted = true; el.style.display = 'none'; document.body.append(el);
+  let iv = setInterval(() => { if (['hangup', 'destroy', 'purge'].includes(call.state)) fin('hangup'); }, 400);
+  try { const v = await qdVmAudio('vmIn'); if (!v) throw new Error('no greeting'); ac = new (window.AudioContext || window.webkitAudioContext)(); const buf = await ac.decodeAudioData(await (await fetch(v.url)).arrayBuffer()), dst = ac.createMediaStreamDestination();
+    try { call.options.localStream = dst.stream; call.options.remoteElement = el; } catch (e) {} await call.answer({audio: true, video: false});
+    for (let i = 0; i < 40 && call.state !== 'active' && !done; i++) await new Promise(r => setTimeout(r, 200)); if (done) return; await new Promise(r => setTimeout(r, 400));
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(dst); src.start();
+    src.onended = () => { if (done) return; const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1000; g.gain.value = 0.25; o.connect(g); g.connect(dst); o.start(); o.stop(ac.currentTime + 0.45);
+      setTimeout(() => { if (done) return; const rs = (el.srcObject) || call.remoteStream; if (!rs) return fin('nostream'); try { rec = new MediaRecorder(rs); } catch (e) { return fin('rec'); } rec.ondataavailable = e => e.data.size && ch.push(e.data); rec.start(1000); t0 = Date.now(); setTimeout(() => fin('max'), 120000); }, 500); };
+  } catch (e) { console.error('qd vm in', e); fin('err'); } }
 /* 9.30 incoming call card on every screen, not only in QDialer */
 function qdIncPopSync() { const inc = QD.inc, el = document.getElementById('qd-incpop'), onQd = S.ui && S.ui.tab === 'qdial';
   if (!inc || onQd) { if (el) el.remove(); return; }
-  if (el && el.dataset.id === String(inc.id)) return; if (el) el.remove();
+  if (el && el.dataset.id === String(inc.id)) { const v = el.querySelector('#qip-vm'); if (v && inc.vmAt) v.textContent = 'Goes to your greeting in ' + Math.max(0, Math.round((inc.vmAt - Date.now()) / 1000)) + 's'; return; } if (el) el.remove();
   const it = inc.it || {}, d = dig10(it.d || ''), w = whoIs(d), nm = w ? w.name : qdNm(it.name || '') || fmtPh(d);
   const p = document.createElement('div'); p.id = 'qd-incpop'; p.className = 'qd-incpop'; p.dataset.id = String(inc.id);
-  p.innerHTML = `<div class="qip-top"><span class="qip-pulse">${lu('phone-incoming')}</span><small>Incoming call</small></div>
+  p.innerHTML = `<div class="qip-top"><span class="qip-pulse">${lu('phone-incoming')}</span><small>Incoming call</small><em id="qip-vm"></em></div>
     <div class="qip-who"><div class="qd-av">${esc(qdIni(nm) || '#')}</div><div><b>${esc(nm)}</b><p>${esc(fmtPh(d))}${w ? ' · ' + esc(w.src) : ''}</p>${it.addr ? `<p>${lu('map-pin')}${esc(it.addr)}</p>` : ''}<p class="qip-geo" id="qip-geo"></p></div></div>
     <div class="qip-det">${qdIncHtml(it)}</div>
     <div class="qip-b"><button class="btn qd-dcall" id="qip-ans">${lu('phone')}Answer</button><button class="btn qd-dhang" id="qip-dec">${lu('phone-off')}Decline</button></div>
