@@ -10504,7 +10504,11 @@ function qdEnsureLists() { try { if (!LL.ready || LL.ns !== (TEAM_NS || '')) lea
     if (!QD.run) qdBuild();
     const sel = $('#qd-list'); if (sel) { const v = QD.listId || 'all';
       sel.innerHTML = '<option value="all">All lists</option>' + (LL.lists || []).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); sel.value = v; }
-    const qn = $('#qd-qn'); if (qn) qn.textContent = QD.queue.length.toLocaleString('en-US');
+    const fc = $('#qd-floatctl'); if (fc) { const show = QD.run && qdLHide(), fk = show ? '1|' + QD.paused : '0';
+    if (fc.dataset.k !== fk) { fc.dataset.k = fk; fc.hidden = !show;
+      fc.innerHTML = show ? `${QD.paused ? `<button class="btn pri qd-big" id="qd-fresume">${lu('play')}Continue</button>` : `<button class="btn qd-big" id="qd-fpause">${lu('pause')}Pause</button>`}<button class="btn qd-big qd-stop" id="qd-fstop">${lu('square')}Stop</button>` : '';
+      if ($('#qd-fpause')) $('#qd-fpause').onclick = qdPause; if ($('#qd-fresume')) $('#qd-fresume').onclick = qdResume; if ($('#qd-fstop')) $('#qd-fstop').onclick = qdStop; } }
+  const qn = $('#qd-qn'); if (qn) qn.textContent = QD.queue.length.toLocaleString('en-US');
     QD.resSig = ''; try { qdResPaint(); } catch (e) {} qdPaint(); }, 500); }
 /* ---- List Results: real disposition counts for the selected list, tap one to call that group again ---- */
 var QD_RES_DOT = {int: '#16a34a', ni: '#dc2626', wrong: '#9f1239', vm: '#d97706', sold: '#374151', inv: '#7c3aed', cb: '#2563eb', dnc: '#9aa3b2', new: '#64748b', none: '#9aa3b2'};
@@ -10910,7 +10914,7 @@ function qdBindMenus() { const c = qdCfg();
 function qdRender() {
   const sc = $('#s-qdial'); if (!sc) return; if (!qdUid() && !QD.noUid) { sc.innerHTML = `<div class="qd"><div class="qd-idle" style="margin-top:80px">${lu('phone-call', 'big')}<h3>Loading your dialer…</h3></div></div>`; qdCfg(); clearTimeout(QD.nu); QD.nu = setTimeout(() => { if (!qdUid()) { QD.noUid = true; if (S.ui.tab === 'qdial') qdRender(); } }, 8000); return; } const c = qdCfg(); qdSessLoad(); const setup = !c.sipUser || !c.sipPass;
   sc.innerHTML = `<div class="qd"><div class="qd-h"><b class="qd-ti">${lu('phone-call')}QDialer</b>${qdStatePill()}${(c.nums || []).length ? `<span class="qd-cid" title="The number people see when you call">${lu('phone')}Caller ID <b>${esc(fmtPh(dig10(c.nums[0])))}</b></span>` : ''}<div class="qd-stats" id="qd-stats">${qdStatsHtml()}</div><button class="qd-snd ${c.ringSnd === false ? 'off' : ''}" id="qd-snd" title="${c.ringSnd === false ? 'Sounds are off. Click to turn on' : 'Turn off ringing and pick-up sounds'}">${lu(c.ringSnd === false ? 'volume-x' : 'volume-2')}</button>${setup || QD.showSet ? '' : `<span class="qd-mwrap"><button class="btn sm" id="qd-scb" aria-haspopup="menu">${lu('grid-3x3')}Shortcuts${lu('chevron-down')}</button><div class="qd-menu" id="qd-scmenu" hidden></div></span><span class="qd-mwrap"><button class="btn sm" id="qd-resb" aria-haspopup="menu">${lu('chart-column')}Results${lu('chevron-down')}</button><div class="qd-menu" id="qd-resmenu" hidden></div></span>`}<span class="qd-mwrap"><button class="btn sm" id="qd-set" aria-haspopup="menu">${lu('settings')}${setup || QD.showSet ? 'Dialer' : 'Settings' + lu('chevron-down')}</button><div class="qd-menu" id="qd-setmenu" hidden></div></span></div>
-    ${setup || QD.showSet ? qdSetupHtml() : `<div class="qd-b ${qdLHide() ? 'lhide' : ''}"><div class="qd-l" id="qd-l">${qdSrcHtml()}</div><div class="qd-m" id="qd-m"></div><button class="qd-ltog" id="qd-ltog" title="Show the Session / Dial sidebar">${lu('chevron-right')}</button></div>`}</div>`;
+    ${setup || QD.showSet ? qdSetupHtml() : `<div class="qd-b ${qdLHide() ? 'lhide' : ''}"><div class="qd-l" id="qd-l">${qdSrcHtml()}</div><div class="qd-m" id="qd-m"></div><button class="qd-ltog" id="qd-ltog" title="Show the Session / Dial sidebar">${lu('chevron-right')}</button><div class="qd-floatctl" id="qd-floatctl" hidden></div></div>`}</div>`;
   const qdMenuToggle = (btnId, menuId, fill) => { const b = $(btnId), m = $(menuId); if (!b || !m) return;
     b.onclick = e => { e.stopPropagation(); const open = m.hidden; qdMenuClose(); if (open) { m.innerHTML = fill(); m.hidden = false; qdBindMenus(); qdBindSc(); } }; };
   qdMenuToggle('#qd-scb', '#qd-scmenu', qdScHtml);
@@ -10959,7 +10963,7 @@ function qdLHide() { try { return localStorage.getItem(KEY + '.qdlhide') === '1'
 document.addEventListener('click', e => { if (!e.target.closest) return;
   const lb = e.target.closest('#qd-ltog,[data-qdlhide]');
   if (lb) { const g = lb.closest('.qd-b'); if (!g) return; const h = lb.id === 'qd-ltog' ? false : true;
-    g.classList.toggle('lhide', h); try { localStorage.setItem(KEY + '.qdlhide', h ? '1' : '0'); } catch (x) {} } });
+    g.classList.toggle('lhide', h); try { localStorage.setItem(KEY + '.qdlhide', h ? '1' : '0'); } catch (x) {} qdPaint(); } });
 function qdPaint() {
   try { qdRingSync(); qdMicIdle(); } catch (e) {}
   try { const dk = `${!!QD.cur}|${!!QD.wrap}|${QD.lines.some(x => !x.end)}`; if (QD.ltab === 'dial' && QD.keys && QD.keys.d !== dk) { QD.keys.d = dk; qdDialPaint(); } } catch (e) {}
@@ -10967,6 +10971,10 @@ function qdPaint() {
   if (g && g.dataset.k !== `${QD.run}|${QD.paused}`) { g.dataset.k = `${QD.run}|${QD.paused}`; g.innerHTML = qdGoHtml();
     if ($('#qd-start')) $('#qd-start').onclick = qdStart; if ($('#qd-stop')) $('#qd-stop').onclick = qdStop; if ($('#qd-pause')) $('#qd-pause').onclick = qdPause; if ($('#qd-resume')) $('#qd-resume').onclick = qdResume;
     $$('#qd-l [data-qdsrc], #qd-list, #qd-file, #qd-skip').forEach(x => x.disabled = !!QD.run); }
+  const fc = $('#qd-floatctl'); if (fc) { const show = QD.run && qdLHide(), fk = show ? '1|' + QD.paused : '0';
+    if (fc.dataset.k !== fk) { fc.dataset.k = fk; fc.hidden = !show;
+      fc.innerHTML = show ? `${QD.paused ? `<button class="btn pri qd-big" id="qd-fresume">${lu('play')}Continue</button>` : `<button class="btn qd-big" id="qd-fpause">${lu('pause')}Pause</button>`}<button class="btn qd-big qd-stop" id="qd-fstop">${lu('square')}Stop</button>` : '';
+      if ($('#qd-fpause')) $('#qd-fpause').onclick = qdPause; if ($('#qd-fresume')) $('#qd-fresume').onclick = qdResume; if ($('#qd-fstop')) $('#qd-fstop').onclick = qdStop; } }
   const qn = $('#qd-qn'); if (qn) qn.textContent = QD.queue.length.toLocaleString('en-US');
   try { qdResPaint(); } catch (e) {}
   const ck = qdCenterKey(); if (QD.keys.m !== ck) { QD.keys.m = ck; m.innerHTML = qdCenterHtml(); qdBindCenter(); }

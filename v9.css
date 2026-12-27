@@ -1553,3 +1553,7 @@ html:not(.dark) .qd-menu{background:#fff}
 /* QDialer: hiding left sidebar must not collapse the centre/call panel */
 .qd-b.lhide{grid-template-columns:minmax(0,1fr)}
 .qd-b.lhide .qd-m{grid-column:1;min-width:0}
+.qd-b{position:relative}
+.qd-floatctl{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:10px}
+.qd-floatctl[hidden]{display:none}
+.qd-floatctl .btn{min-width:160px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
