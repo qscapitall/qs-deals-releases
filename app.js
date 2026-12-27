@@ -10685,7 +10685,7 @@ function qdCheckDone() {
 }
 function qdBeep(f = 880, ms = 160) { if (qdCfg().ringSnd === false) return; try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.value = .06; o.connect(g); g.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, ms); } catch (e) {} }
 function qdHang() { const ln = QD.cur; if (ln) { try { ln.call.hangup(); } catch (e) {} return; } QD.lines.forEach(x => { if (!x.end && x.call) { x.st = 'dropped'; x.why = 'You hung up'; if (!x.manual) { x.stopped = true; qdRequeue(x.it); } try { x.call.hangup(); } catch (e) {} } }); if (QD.run && !QD.paused) qdPause(); qdPaint(); }
-function qdMute() { QD.muted = !QD.muted; QD.lines.forEach(ln => { if (ln.call && !ln.end) try { QD.muted ? ln.call.muteAudio() : ln.call.unmuteAudio(); } catch (e) {} }); qdPaint(); qdDialPaint(); }
+function qdMute() { QD.muted = !QD.muted; if (!QD.cur) toast(QD.muted ? 'Mic muted' : 'Mic on'); QD.lines.forEach(ln => { if (ln.call && !ln.end) try { QD.muted ? ln.call.muteAudio() : ln.call.unmuteAudio(); } catch (e) {} }); qdPaint(); qdDialPaint(); }
 async function qdHold() { const ln = QD.cur; if (!ln) return; const want = !QD.held; try { await (want ? ln.call.hold() : ln.call.unhold()); QD.held = want; } catch (e) { toast('Hold did not work on this call'); } qdPaint(); }
 function qdDtmf(k) { const ln = QD.cur; if (!ln) return; try { ln.call.dtmf(String(k)); } catch (e) {} qdBeep(700 + ('123456789*0#'.indexOf(k) * 40), 90); QD.kpTyped = ((QD.kpTyped || '') + k).slice(-16); const e = $('#qd-kpv'); if (e) e.textContent = QD.kpTyped; }
 function qdOutcome(code, cbAt, autoWhy) {
@@ -11116,7 +11116,7 @@ document.addEventListener('keydown', e => {
   if (QD.kp && QD.cur && /^[0-9*#]$/.test(e.key)) { e.preventDefault(); return qdDtmf(e.key); }
   if (QD.ltab === 'dial' && $('#qd-dnum')) { if (/^[0-9*#+]$/.test(e.key) && !(QD.cur || QD.wrap)) { e.preventDefault(); return qdDialKey(e.key); } if (k === 'backspace' && !(QD.cur || QD.wrap)) { e.preventDefault(); return qdDialKey('del'); } if (k === 'enter' && !(QD.cur || QD.wrap) && QD.dnum) { e.preventDefault(); return qdManual(); } if (/^[0-9*#]$/.test(e.key) && QD.cur) { e.preventDefault(); return qdDtmf(e.key); } }
   if (/^[1-9]$/.test(k) && live) { const o = qdOuts()[+k - 1]; if (o) { e.preventDefault(); if (o[0] === 'cb') { QD.cbOpen = true; qdPaint(); } else qdOutcome(o[0]); } return; }
-  if (k === SC.mute && QD.cur) { e.preventDefault(); qdMute(); } else if (k === SC.hold && QD.cur) { e.preventDefault(); qdHold(); } else if (k === SC.keypad && QD.cur) { e.preventDefault(); QD.kp = !QD.kp; qdPaint(); }
+  if (k === SC.mute) { e.preventDefault(); qdMute(); } else if (k === SC.hold && QD.cur) { e.preventDefault(); qdHold(); } else if (k === SC.keypad && QD.cur) { e.preventDefault(); QD.kp = !QD.kp; qdPaint(); }
   else if (k === SC.vm && QD.cur) { e.preventDefault(); qdDrop(); } else if (k === SC.note && live) { e.preventDefault(); const n = $('#qd-note'); if (n) n.focus(); }
   else if (k === SC.hang && QD.cur) { e.preventDefault(); qdHang(); } else if (k === SC.dialnow && QD.wrapT > 0) { e.preventDefault(); qdBatch(); }
   else if (k === SC.pause && QD.run) { e.preventDefault(); QD.paused ? qdResume() : qdPause(); }
