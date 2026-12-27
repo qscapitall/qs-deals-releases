@@ -5457,7 +5457,7 @@ function go(tab) {
   if (tab === 'home') renderHome(); if (tab === 'analyze') renderAnalyze(); if (tab === 'more') renderMore();
   if (tab === 'leads') { if (!LL.ready || LL.ns !== (TEAM_NS || '')) leadsLoad(); renderLeads(); }
   if (tab === 'notes') renderNotes(); if (tab === 'buyers') { if (window.pubOnGo) pubOnGo(); else { renderBuyers(); renderContacts(); setBSeg(S.ui.bseg || 'buyers', true); } } if (tab === 'offer') renderOffer();
-  const sc = $(`.screen[data-tab="${tab}"]`); animate(sc.querySelector('.panel.on') || sc.querySelector('.scroll > *') && sc.querySelector('.scroll'));
+  const sc = $(`.screen[data-tab="${tab}"]`); if (sc) animate(sc.querySelector('.panel.on') || sc.querySelector('.scroll > *') && sc.querySelector('.scroll'));
 }
 function setSeg(tab, p) {
   S.ui.seg[tab] = p; save();
@@ -11123,7 +11123,7 @@ function msMount() { if ($('#s-msgs')) return true; const main = document.queryS
 { let n = 0; const t = setInterval(() => { if (msMount() || ++n > 60) clearInterval(t); }, 500); }
 { const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'msgs') msRender(); else clearInterval(MS.t); } catch (e) { console.error('msgs', e); } return r; }; }
 function msOpen(d, name) { const k = msIsG(d) ? d : dig10(d); MS.cur = k; MS.data = null; MS.newName = name || ''; MS.f = msIsG(k) ? 'groups' : MS.f === 'groups' ? 'personal' : MS.f; go('msgs'); }
-function msRender() { const sc = $('#s-msgs'); if (!sc) return;
+function msRender() { if (!$('#s-msgs')) { msMount(); if (!$('#s-msgs')) { setTimeout(() => { if (S.ui.tab === 'msgs') msRender(); }, 500); return; } } const sc = $('#s-msgs');
   if (!qtxOn()) { sc.innerHTML = `<div class="ms"><div class="ms-empty">${lu('message-circle', 'big')}<h3>Texting isn’t connected</h3><p>Messages use your QBlast texting server. Connect it in QBlast first.</p><button class="btn pri" onclick="go('qblast')">Open QBlast</button></div></div>`; return; }
   sc.innerHTML = `<div class="ms"><aside class="ms-l"><div class="ms-lh"><h2>Messages</h2><button class="ms-ic" id="ms-new" title="New message">${lu('square-pen')}</button></div>
     <div class="ms-srch">${lu('search')}<input id="ms-q" placeholder="Search" value="${esc(MS.q)}"></div>
