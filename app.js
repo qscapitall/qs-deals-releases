@@ -10952,6 +10952,7 @@ function qdBindSetup() { const sc = $('#s-qdial'), q = s => sc.querySelector(s),
 /* ?qddemo in the address: a fake call to check the screen without dialing anyone */
 if (/qddemo/.test(location.search)) window.qdDemo = (k = 'live') => { const l = (LL.all || []).find(x => x.ph && x.ph.length) || null, it = l ? {name: l.owner || 'Owner', d: l.ph[0].d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id} : {name: 'Test Person', d: '3135550100', addr: '1 Main St', ref: null, grp: 'X'};
   const call = {id: 'demo' + Date.now(), state: 'active', hangup() { this.state = 'hangup'; qdOnCall(this); }, muteAudio() {}, unmuteAudio() {}, hold: async () => {}, unhold: async () => {}, dtmf() {}};
+  if (k === 'inc') { QD.inc = {id: 'demo' + Date.now(), it, call: {id: 'x', state: 'ringing', hangup() {}}}; return qdIncPopSync(); } if (k === 'clear') { QD.inc = null; QD.cur = null; QD.lines = []; return qdIncPopSync(); }
   if (k === 'lines') { QD.lines = [0, 1, 2].map(i => ({it: {...it, name: it.name + ' ' + (i + 1)}, st: i ? 'ring' : 'dial', t0: Date.now(), end: false, cid: 'd' + i, call: {id: 'd' + i, hangup() {}}})); QD.keys = {}; return qdPaint(); }
   const ln = {it, st: 'live', t0: Date.now(), ta: Date.now(), end: false, el: new Audio(), call, cid: call.id}; QD.lines = [ln]; QD.cur = ln; QD.keys = {}; qdPaint(); };
 /* keyboard, only on the QDialer screen and not while typing */
