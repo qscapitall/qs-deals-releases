@@ -10738,7 +10738,7 @@ function qdIncoming(call) { const s = call.state, o = call.options || {};
   const it = f || {name: o.remoteCallerName && !/^\+?\d+$/.test(o.remoteCallerName) ? o.remoteCallerName : (d ? fmtPh(d) : 'Unknown caller'), d, addr: '', ref: null, grp: 'I' + d};
   QD.inc = {call, it, id: call.id || Date.now()}; qdInRingStart(); QD.keys.m = ''; qdPaint();
   try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('Incoming call · QS Deals', {body: qdNm(it.name) + (d ? ' · ' + fmtPh(d) : '')}); } catch (e) {}
-  if (S.ui.tab !== 'qdial') toast('Incoming call from ' + qdNm(it.name) + '. Open QDialer to answer'); }
+  try { qdIncPopSync(); } catch (e) {} }
 async function qdAnswer() { const inc = QD.inc; if (!inc) return; try { await qdMic(); } catch (e) { return toast('Allow the microphone to answer'); }
   QD.lines.forEach(x => { if (!x.end && x.call) { x.st = 'dropped'; x.stopped = true; qdRequeue(x.it); try { x.call.hangup(); } catch (e) {} } });
   if (QD.run && !QD.paused) { QD.paused = true; QD.pauseAt = Date.now(); }
@@ -11207,6 +11207,25 @@ function msNew() { openSheet(`<div class="grab"></div><div class="sh"><button cl
   const nums = () => to.value.split(/[,;\n]+/).map(dig10).filter(x => x.length === 10);
   to.oninput = async () => { const n = nums(); if (n.length === 1) { const w = whoIs(n[0]), g = await geoOf(n[0]); $('#mn-who').textContent = w ? w.name + ' · ' + w.src : g ? 'Area code ' + g.npa + (g.where ? ' · ' + g.where : '') : ''; } else $('#mn-who').textContent = n.length > 1 ? n.length + ' people · group text' : ''; };
   $('#mn-go').onclick = () => { const n = [...new Set(nums())]; if (!n.length) return toast('Type a 10-digit number'); if (n.length > 8) return toast('Group texts can have up to 8 people'); closeSheet(); MS.cur = n.length > 1 ? 'g:' + n.sort().join(',') : n[0]; MS.data = {msgs: []}; MS.newName = ''; if (n.length > 1) MS.f = 'groups'; msRender(); }; }
+/* 9.30 incoming call card on every screen, not only in QDialer */
+function qdIncPopSync() { const inc = QD.inc, el = document.getElementById('qd-incpop'), onQd = S.ui && S.ui.tab === 'qdial';
+  if (!inc || onQd) { if (el) el.remove(); return; }
+  if (el && el.dataset.id === String(inc.id)) return; if (el) el.remove();
+  const it = inc.it || {}, d = dig10(it.d || ''), w = whoIs(d), nm = w ? w.name : qdNm(it.name || '') || fmtPh(d);
+  const p = document.createElement('div'); p.id = 'qd-incpop'; p.className = 'qd-incpop'; p.dataset.id = String(inc.id);
+  p.innerHTML = `<div class="qip-top"><span class="qip-pulse">${lu('phone-incoming')}</span><small>Incoming call</small></div>
+    <div class="qip-who"><div class="qd-av">${esc(qdIni(nm) || '#')}</div><div><b>${esc(nm)}</b><p>${esc(fmtPh(d))}${w ? ' · ' + esc(w.src) : ''}</p>${it.addr ? `<p>${lu('map-pin')}${esc(it.addr)}</p>` : ''}<p class="qip-geo" id="qip-geo"></p></div></div>
+    <div class="qip-det">${qdIncHtml(it)}</div>
+    <div class="qip-b"><button class="btn qd-dcall" id="qip-ans">${lu('phone')}Answer</button><button class="btn qd-dhang" id="qip-dec">${lu('phone-off')}Decline</button></div>
+    <div class="qip-b2"><button class="qd-lnk" id="qip-tx">${lu('message-square')}Text instead</button>${w && w.contact ? '' : `<button class="qd-lnk" id="qip-sv">${lu('user-plus')}Save contact</button>`}</div>`;
+  document.body.append(p);
+  geoOf(d).then(g => { const e = document.getElementById('qip-geo'); if (e && g) e.textContent = `Area code ${g.npa}${g.where ? ' · ' + g.where : ''}${g.tz ? ' · their time ' + msTzNow(g.tz) : ''}`; });
+  p.querySelector('#qip-ans').onclick = () => { p.remove(); go('qdial'); qdAnswer(); };
+  p.querySelector('#qip-dec').onclick = () => { p.remove(); qdDecline(); };
+  p.querySelector('#qip-tx').onclick = () => { p.remove(); qdDecline(); msOpen(d, w && w.name); };
+  const sv = p.querySelector('#qip-sv'); if (sv) sv.onclick = () => saveContactSheet(d, w && w.name);
+}
+setInterval(() => { try { qdIncPopSync(); } catch (e) {} }, 400);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
