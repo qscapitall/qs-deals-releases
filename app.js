@@ -10540,12 +10540,12 @@ function qdOnCall(call) {
     if (!QD.cur) { QD.cur = ln; ln.st = 'live'; ln.ta = Date.now(); ln.el.muted = false; try { if (call.remoteStream) ln.el.srcObject = call.remoteStream; } catch (e) {} clearTimeout(ln.tm);
       QD.lines.forEach(o => { if (o !== ln && !o.end) { o.st = 'dropped'; o.stopped = true; qdRequeue(o.it); try { o.call.hangup(); } catch (e) {} } }); QD.queue = QD.queue.filter(x => x.grp !== ln.it.grp);
       QD.stats.conn++; QD.held = false; QD.kp = false; QD.cbOpen = false; QD.tab = 'lead'; QD.noteDraft = '';
-      if (qdCfg().rec) qdRecStart(ln); qdAmdStart(ln); qdCoach(ln); qdRingStop(); qdPickup(); try { qdLevel(); } catch (e) {} qdPaint(); qdSessSave(); }
+      if (qdCfg().rec) qdRecStart(ln); qdTxStart(ln); qdAmdStart(ln); qdCoach(ln); qdRingStop(); qdPickup(); try { qdLevel(); } catch (e) {} qdPaint(); qdSessSave(); }
     else if (QD.cur !== ln) { ln.st = 'dropped'; ln.stopped = true; try { call.hangup(); } catch (e) {} } }
   if (['hangup', 'destroy', 'purge'].includes(s) && !ln.end) { ln.end = true; clearTimeout(ln.tm); try { ln.el.remove(); } catch (e) {} try { (ln.ls || {getTracks: () => []}).getTracks().forEach(t => t.stop()); } catch (e) {}
     if (!ln.why) ln.why = qdWhy(call, ln); if (!ln.fast && !ln.stopped && !(ln.st === 'fail')) qdCount(ln);
     if (ln.st === 'ring' || ln.st === 'dial') { ln.st = ln.why === 'Busy' ? 'busy' : (!ln.rang && Date.now() - ln.t0 < 5000 && !/No answer/.test(ln.why)) ? 'fail' : 'na'; if (ln.st === 'fail') ln.fast = true; }
-    if (QD.cur === ln) { QD.cur = null; ln.dur = Date.now() - (ln.ta || Date.now()); QD.stats.talk += ln.dur; qdRecStop(ln); qdAmdStop(ln); try { coachStop(); } catch (e) {} QD.wrap = ln; QD.kp = false; QD.held = false; if (ln.autoOut) { const a = ln.autoOut; ln.autoOut = null; qdOutcome(a[0], 0, a[1]); return; } }
+    if (QD.cur === ln) { QD.cur = null; ln.dur = Date.now() - (ln.ta || Date.now()); QD.stats.talk += ln.dur; qdRecStop(ln); qdTxStop(ln); qdAmdStop(ln); try { coachStop(); } catch (e) {} QD.wrap = ln; QD.kp = false; QD.held = false; if (ln.autoOut) { const a = ln.autoOut; ln.autoOut = null; qdOutcome(a[0], 0, a[1]); return; } }
     else if (!['live', 'dropped'].includes(ln.st)) { QD.hist.unshift({t: Date.now(), it: ln.it, o: ln.st === 'busy' ? 'Busy' : ln.st === 'fail' ? 'Failed' : ln.inbound ? 'Missed call' : 'No answer', why: ln.why});
       const c = qdCfg(), tr = ln.it.tries || 1; if (c.retry && !ln.manual && !ln.inbound && ['na', 'busy'].includes(ln.st) && tr < (+c.tries || 3) && QD.run) QD.queue.push(Object.assign({}, ln.it, {tries: tr + 1, after: Date.now() + (ln.st === 'busy' ? 5 : 15) * 6e4})); }
     qdPaint(); qdCheckDone(); qdSessSave(); setTimeout(qdWallet, 8000); }
@@ -10570,7 +10570,7 @@ function qdOutcome(code, cbAt, autoWhy) {
   let cbTxt = ''; if (code === 'cb') { cbAt = cbAt || cbTime('m10'); cbTxt = 'Callback ' + fmtWhen(cbAt); }
   if (ln.it.ref && ln.it.ref.t === 'lead') { const l = LL.byId.get(ln.it.ref.id), p = l && l.ph.find(x => x.d === ln.it.d); if (l && p) try { if (code === 'cb') l.cb = cbAt; logCall(l, p, code, ['QDialer', cbTxt, note].filter(Boolean).join(' · ')); } catch (e) { console.error(e); } }
   else if (code === 'dnc') try { optOut([ln.it.d], 'Asked not to be called'); } catch (e) {}
-  QD.hist.unshift({t: Date.now(), it: ln.it, o: (LOUT_NAME[code] || code) + (cbTxt ? ' · ' + fmtWhen(cbAt) : ''), code, note, rid: ln.rid, dur: ln.dur});
+  QD.hist.unshift({t: Date.now(), it: ln.it, o: (LOUT_NAME[code] || code) + (cbTxt ? ' · ' + fmtWhen(cbAt) : ''), code, note, rid: ln.rid, dur: ln.dur, tx: (ln.tx || []).slice(0, 400)});
   if (code === 'vm') qdVmText(ln.it);
   QD.wrap = null; QD.noteDraft = ''; QD.cbOpen = false; QD.kp = false; QD.kpTyped = ''; QD.lines = QD.lines.filter(x => !x.end);
   qdPaint(); qdSessSave(); if (!QD.run) return; if (qdCfg().autoNext) qdWrapGo(); else qdPause();
@@ -10848,6 +10848,7 @@ function qdCenterHtml() {
         <button class="qd-cb end" id="qd-hang" title="Hang up (Esc)">${lu('phone-off')}<span>Hang up</span></button></div>
         ${QD.kp ? `<div class="qd-kp"><div class="qd-kpv" id="qd-kpv">${esc(QD.kpTyped || '')}</div>${'123456789*0#'.split('').map(k => `<button data-dtmf="${k}">${k}</button>`).join('')}</div>` : ''}` : `${live.why && !/^No answer$/.test(live.why) ? `<div class="qd-why">${esc(live.why)}</div>` : ''}`}
       <textarea id="qd-note" class="qd-note" rows="2" placeholder="Notes for this call (N)">${esc(QD.noteDraft || '')}</textarea>
+      <div class="qd-txc"><div class="qd-txh">${lu('captions')}<b>Live transcript</b><small id="qd-txs">${esc(qdTxState(live))}</small>${(live.tx || []).length ? `<button class="qd-lnk" id="qd-txcp" title="Copy the transcript">${lu('copy')}</button>` : ''}</div><div class="qd-tx" id="qd-tx">${qdTxRows(live)}</div></div>
       ${QD.cbOpen ? `<div class="qd-cbp"><div class="qd-cbh">${lu('calendar-clock')}<b>Set a callback</b><button class="qd-lnk" id="qd-cbx">${lu('x')}</button></div>
         <div class="qd-chips">${[['1h', 'In 1 hour'], ['t18', 'Today 6 PM'], ['m10', 'Tomorrow 10 AM'], ['d3', 'In 3 days'], ['w', 'Next week']].map(([k, t]) => `<button data-cbq="${k}">${t}</button>`).join('')}</div>
         <div class="qd-row"><input type="datetime-local" id="qd-cbt" class="qd-in"><button class="btn pri" id="qd-cbset">${lu('check')}Set</button></div></div>` : ''}
@@ -10875,10 +10876,13 @@ function qdBindCenter() { const q = s => $('#qd-m ' + s);
   if (q('#qd-cbset')) q('#qd-cbset').onclick = () => { const v = q('#qd-cbt').value; if (!v) return toast('Pick a day and time'); qdOutcome('cb', new Date(v).getTime()); };
   if (q('#qd-retry')) q('#qd-retry').onclick = () => { QD.alert = ''; qdResume(); };
   if (q('#qd-now')) q('#qd-now').onclick = () => qdBatch(); if (q('#qd-wp')) q('#qd-wp').onclick = qdPause;
+  if (q('#qd-txcp')) q('#qd-txcp').onclick = () => { const lv = QD.cur || QD.wrap; if (lv) { copyText((lv.tx || []).map(x => (x.who === 'you' ? 'You: ' : 'Them: ') + x.text).join('\n')); toast('Transcript copied'); } };
+  { const tx = q('#qd-tx'); if (tx) tx.scrollTop = tx.scrollHeight; }
   if (q('#qd-ans')) q('#qd-ans').onclick = qdAnswer; if (q('#qd-dec')) q('#qd-dec').onclick = qdDecline;
 }
 function qdSideHtml(live) { const it = live.it, l = qdLeadOf(it), pl = l || {owner: it.name, addr: it.addr, city: ''}, tab = QD.tab;
-  const tabs = [['lead', 'Lead', 'user'], ['notes', 'Notes', 'notebook-pen'], ['script', 'Script', 'scroll-text'], ['sms', 'Texts', 'message-square']];
+  const tabs = [['lead', 'Lead', 'user'], ['notes', 'Notes', 'notebook-pen'], ['script', 'Script', 'scroll-text'], ['sms', 'Texts', 'message-square'], ['sv', 'Street View', 'binoculars']];
+  const ext = leadAddr(pl) ? [['zil', 'Zillow', 'house'], ['crime', 'SpotCrime', 'shield-alert']] : [];
   let body = '';
   if (tab === 'lead') { const nt = (l && l.notes) || {};
     body = `<div class="qd-kv">${[['Owner', qdNm(it.name)], ['Phone', fmtPh(it.d)], ['Address', it.addr], ['List', l && (LL.lists || []).find(x => x.id === l.l) ? (LL.lists || []).find(x => x.id === l.l).name : it.ref && it.ref.t === 'buyer' ? 'Buyers' : it.ref ? '' : QD.fileName || 'CSV'],
@@ -10889,10 +10893,15 @@ function qdSideHtml(live) { const it = live.it, l = qdLeadOf(it), pl = l || {own
     body = `<textarea id="qd-note2" class="qd-note big" rows="6" placeholder="Notes for this call. They're saved with the result you pick.">${esc(QD.noteDraft || '')}</textarea>
       ${nl.length || hn.length ? `<h4>Earlier notes</h4><div class="qd-ph">${[...nl.map(x => ({t: x.t, n: x.txt})), ...hn.map(h => ({t: h.t, n: h.n}))].sort((a, b) => b.t - a.t).slice(0, 12).map(x => `<div><small>${esc(fmtWhen(x.t))}</small><span>${esc(String(x.n).slice(0, 300))}</span></div>`).join('')}</div>` : '<p class="mu">No earlier notes.</p>'}`; }
   else if (tab === 'script') body = `<div id="qd-scr">${scrCard(pl)}</div>`;
+  else if (tab === 'sv') body = leadAddr(pl) ? `<div class="qd-svw" id="qd-svw"><p class="mu">Finding the house…</p></div><div class="qd-row"><button class="btn sm" id="qd-svo">${lu('external-link')}Open full Street View</button></div>` : '<p class="mu">This lead has no address.</p>';
   else body = `<div class="qd-sms">${smsTpls().map(([n], i) => { const t = smsText(pl, i); return `<div class="qd-smsi"><b>${esc(n)}</b><p>${esc(t)}</p><div class="qd-row"><button class="btn sm" data-cp="${esc(t)}">${lu('copy')}Copy</button><a class="btn sm" href="sms:+1${it.d}?body=${encodeURIComponent(t)}">${lu('message-square')}Text</a></div></div>`; }).join('')}</div>`;
-  return `<div class="qd-card qd-side"><div class="qd-tabs">${tabs.map(([k, t, ic]) => `<button data-qdtab="${k}" class="${tab === k ? 'on' : ''}">${lu(ic)}${t}</button>`).join('')}</div><div class="qd-sb">${body}</div></div>`; }
+  return `<div class="qd-card qd-side"><div class="qd-tabs">${tabs.map(([k, t, ic]) => `<button data-qdtab="${k}" class="${tab === k ? 'on' : ''}">${lu(ic)}${t}</button>`).join('')}${ext.map(([k, t, ic]) => `<button data-qdext="${k}" title="Open ${t} in a new tab">${lu(ic)}${t}${lu('arrow-up-right', 'xs')}</button>`).join('')}</div><div class="qd-sb">${body}</div></div>`; }
 function qdBindSide(live) { const r = $('#qd-r');
   r.querySelectorAll('[data-qdtab]').forEach(b => b.onclick = () => { QD.tab = b.dataset.qdtab; qdPaint(); });
+  { const pl = qdLeadOf(live.it) || {owner: live.it.name, addr: live.it.addr, city: ''};
+    r.querySelectorAll('[data-qdext]').forEach(b => b.onclick = () => { if (b.dataset.qdext === 'zil') openOut(zillowUrl(pl)); else crimeMap(pl, b); });
+    if ($('#qd-svo')) $('#qd-svo').onclick = () => streetView(pl, $('#qd-svo'));
+    if ($('#qd-svw')) qdSvEmbed(pl, $('#qd-svw')); }
   const n2 = $('#qd-note2'); if (n2) n2.oninput = () => { QD.noteDraft = n2.value; const n1 = $('#qd-note'); if (n1) n1.value = n2.value; };
   r.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { copyText(b.dataset.cp); toast('Copied'); });
   const s = $('#qd-scr'); if (s) { const l = qdLeadOf(live.it) || {owner: live.it.name, addr: live.it.addr, city: ''}; scrWire(s, l, () => { QD.keys.r = ''; qdPaint(); }); }
@@ -11003,6 +11012,56 @@ function navReorder() { let o = navOrder(); const paint = () => { const box = $(
   let k = 0; const t2 = setInterval(() => { const u = myUid(); if (!u && ++k < 60) return; clearInterval(t2); if (!u || !fbDb) return; fbDb.collection('users').doc(u).get().then(d => { const o = d.exists && d.data().navOrder; if (Array.isArray(o) && JSON.stringify(o) !== localStorage.getItem(KEY + '.navOrder')) { try { localStorage.setItem(KEY + '.navOrder', JSON.stringify(o)); } catch (e) {} navApply(); } }).catch(() => {}); }, 500);
 })();
 
+
+/* 9.27 QDialer: Street View inside the call panel, and a live transcript of both sides (Groq Whisper, the team's AI key) */
+Object.assign(LU, {captions: '<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>', 'shield-alert': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>', 'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'});
+async function qdSvEmbed(l, box) {
+  const addr = leadAddr(l), key = (S.set.gmKey || '').trim();
+  const map = () => { box.innerHTML = `<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(addr)}&t=k&z=19&output=embed"></iframe>`; };
+  if (!key) return map();
+  try { const g = await googleHouseView(l, key); if (!box.isConnected) return; if (!g || !g.pano) return map();
+    box.innerHTML = ''; const d = document.createElement('div'); d.className = 'qd-svp'; box.append(d);
+    new google.maps.StreetViewPanorama(d, {pano: g.pano.id, pov: {heading: bearing({lat: g.pano.lat, lon: g.pano.lon}, g.house), pitch: 5}, zoom: 0.6, addressControl: false, fullscreenControl: true, motionTracking: false, linksControl: true});
+  } catch (e) { if (box.isConnected) map(); }
+}
+const qdTxState = ln => ln.txErr ? ln.txErr : ln.txOn ? (ln.tx && ln.tx.length ? 'Listening' : 'Listening… words show up a few seconds after they are said') : ln.tx && ln.tx.length ? 'Call ended' : 'Starts when the call connects';
+const qdTxRows = ln => (ln.tx || []).map(x => `<div class="qd-txl ${x.who}"><small>${x.who === 'you' ? 'You' : 'Them'} · ${esc(qdT(Math.max(0, x.t - (ln.ta || x.t))))}</small><p>${esc(x.text)}</p></div>`).join('') || '<p class="mu">Nothing said yet.</p>';
+function qdTxPaint(ln) { if ((QD.cur || QD.wrap) !== ln) return; const b = $('#qd-tx'), s = $('#qd-txs'); if (s) s.textContent = qdTxState(ln);
+  if (b) { const end = b.scrollHeight - b.scrollTop - b.clientHeight < 40; b.innerHTML = qdTxRows(ln); if (end) b.scrollTop = b.scrollHeight; }
+  if (ln.tx && ln.tx.length && !$('#qd-txcp')) QD.keys.m = ''; }
+const QD_JUNK = /^(thank you\.?|thanks for watching!?|you|bye\.?|\.+|okay\.?|um+\.?|uh+\.?|hmm+\.?|\[.*\]|\(.*\))$/i;
+async function qdTxStart(ln) {
+  if (ln.txOn || !window.MediaRecorder) return; ln.tx = ln.tx || []; ln.txOn = true; ln.txErr = '';
+  let key = null; try { key = await aiKey(); } catch (e) {}
+  if (!key || !/^gsk_/.test(key)) { ln.txOn = false; ln.txErr = 'Needs the team’s Groq AI key (Settings › AI)'; return qdTxPaint(ln); }
+  if (!ln.txOn) return; ln.txKey = key; ln.txAc = new (window.AudioContext || window.webkitAudioContext)();
+  const you = ln.ls || QD.mic, them = (ln.el && ln.el.srcObject) || (ln.call && ln.call.remoteStream);
+  if (you) qdTxSide(ln, 'you', you, 0.02); if (them) qdTxSide(ln, 'them', them, 0.012);
+  qdTxPaint(ln);
+}
+function qdTxSide(ln, who, stream, th) {
+  try { const ac = ln.txAc, src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); const buf = new Float32Array(an.fftSize);
+    const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+    let mr = null, t0 = 0, loud = 0, ch = [];
+    const begin = () => { ch = []; try { mr = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined); } catch (e) { mr = null; return; } const st = t0; mr.ondataavailable = e => e.data.size && ch.push(e.data); mr.onstop = () => { const b = new Blob(ch, {type: 'audio/webm'}), dur = Date.now() - st; if (dur > 500 && b.size > 1500) qdTxSend(ln, who, b, st); }; mr.start(); };
+    const tick = () => { if (!ln.txOn) { clearInterval(iv); if (mr && mr.state !== 'inactive') try { mr.stop(); } catch (e) {} return; }
+      an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; const rms = Math.sqrt(s / buf.length), now = Date.now();
+      if (rms > th) loud = now;
+      if (!mr || mr.state === 'inactive') { if (rms > th && !(who === 'you' && QD.muted) && !QD.held) { t0 = now - 150; begin(); } }
+      else if (now - loud > 900 || now - t0 > 14000) { try { mr.stop(); } catch (e) {} mr = null; } };
+    const iv = setInterval(tick, 100); (ln.txIv = ln.txIv || []).push(iv);
+  } catch (e) { console.error('qd tx', e); }
+}
+async function qdTxSend(ln, who, blob, t) {
+  try { const fd = new FormData(); fd.append('file', blob, 'a.webm'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'en'); fd.append('response_format', 'json'); fd.append('temperature', '0');
+    const last = (ln.tx || []).slice(-3).map(x => x.text).join(' '); if (last) fd.append('prompt', last.slice(-400));
+    const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {method: 'POST', headers: {Authorization: 'Bearer ' + ln.txKey}, body: fd});
+    if (!r.ok) { ln.txErr = r.status === 429 ? 'Groq’s free limit is used up for a bit. Transcript paused' : r.status === 401 ? 'The Groq key was refused' : ''; if (ln.txErr) qdTxPaint(ln); return; }
+    const j = await r.json(), text = String(j.text || '').trim(); if (!text || text.length < 2 || QD_JUNK.test(text)) return;
+    ln.txErr = ''; ln.tx.push({who, text, t}); ln.tx.sort((a, b) => a.t - b.t); qdTxPaint(ln);
+  } catch (e) {}
+}
+function qdTxStop(ln) { if (!ln) return; ln.txOn = false; setTimeout(() => { try { (ln.txIv || []).forEach(clearInterval); ln.txAc && ln.txAc.close(); } catch (e) {} qdTxPaint(ln); }, 300); }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
