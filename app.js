@@ -11075,10 +11075,11 @@ const ST_AB = {Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'C
 const ST_TZ = {CT:'America/New_York',DE:'America/New_York',DC:'America/New_York',FL:'America/New_York',GA:'America/New_York',IN:'America/Indiana/Indianapolis',KY:'America/New_York',ME:'America/New_York',MD:'America/New_York',MA:'America/New_York',MI:'America/Detroit',NH:'America/New_York',NJ:'America/New_York',NY:'America/New_York',NC:'America/New_York',OH:'America/New_York',PA:'America/New_York',RI:'America/New_York',SC:'America/New_York',VT:'America/New_York',VA:'America/New_York',WV:'America/New_York',PR:'America/Puerto_Rico',
   AL:'America/Chicago',AR:'America/Chicago',IL:'America/Chicago',IA:'America/Chicago',KS:'America/Chicago',LA:'America/Chicago',MN:'America/Chicago',MS:'America/Chicago',MO:'America/Chicago',NE:'America/Chicago',ND:'America/Chicago',OK:'America/Chicago',SD:'America/Chicago',TN:'America/Chicago',TX:'America/Chicago',WI:'America/Chicago',
   AZ:'America/Phoenix',CO:'America/Denver',ID:'America/Boise',MT:'America/Denver',NM:'America/Denver',UT:'America/Denver',WY:'America/Denver',CA:'America/Los_Angeles',NV:'America/Los_Angeles',OR:'America/Los_Angeles',WA:'America/Los_Angeles',AK:'America/Anchorage',HI:'Pacific/Honolulu'};
-function geoLoad() { if (GEO.d) return Promise.resolve(GEO.d); return GEO.p || (GEO.p = fetch('qd/geo.json').then(r => r.json()).then(j => { const n = {}; Object.entries(j.n).forEach(([k, v]) => { const m = {}; v.split(',').forEach(x => { const [a, b] = x.split('.'); m[a] = +b; }); n[k] = m; }); GEO.d = {s: j.s, c: j.c, n}; return GEO.d; }).catch(e => { GEO.p = null; return null; })); }
+function geoLoad() { if (GEO.d) return Promise.resolve(GEO.d); return GEO.p || (GEO.p = fetch('qd/geo.json').then(r => r.json()).then(j => { const n = {}, top = {}; Object.entries(j.n).forEach(([k, v]) => { const m = {}, cnt = {}; v.split(',').forEach(x => { const [a, b] = x.split('.'); m[a] = +b; cnt[b] = (cnt[b] || 0) + 1; }); n[k] = m; const best = Object.entries(cnt).sort((x, y) => y[1] - x[1])[0]; if (best) top[k] = j.c[+best[0]]; }); GEO.d = {s: j.s, c: j.c, n, top}; return GEO.d; }).catch(e => { GEO.p = null; return null; })); }
 async function geoOf(d) { d = dig10(d); if (d.length < 3) return null; const g = await geoLoad(); if (!g) return null; const npa = d.slice(0, 3), st = g.s[npa] || ''; const ab = ST_AB[st] || ''; let city = '';
   if (d.length >= 6 && g.n[npa] && g.n[npa][d.slice(3, 6)] != null) city = g.c[g.n[npa][d.slice(3, 6)]];
-  return {npa, state: st, ab, city: city || (st ? st : ''), tz: ST_TZ[ab] || ''}; }
+  const near = !city && g.top[npa] ? g.top[npa].replace(/,\s*([A-Z]{2})$/, ' area, $1') : '';
+  return {npa, state: st, ab, city, near, where: city || near || st, tz: ST_TZ[ab] || ''}; }
 const msTzNow = tz => { try { return new Date().toLocaleTimeString('en-US', {timeZone: tz, hour: 'numeric', minute: '2-digit'}); } catch (e) { return ''; } };
 /* who is this number, from your own data only (free) */
 function whoIs(d) { d = dig10(d); if (d.length !== 10) return null;
@@ -11102,10 +11103,10 @@ let QDC_T = 0;
 async function qdDialCard() { const box = $('#qd-dcard'); if (!box) return; const d = dig10(QD.dnum || ''), raw = String(QD.dnum || '').replace(/\D/g, ''); const t = ++QDC_T;
   if (raw.length < 3 || QD.cur) { box.innerHTML = ''; return; }
   const w = d.length === 10 ? whoIs(d) : null, g = await geoOf(raw.length >= 10 ? d : raw); if (t !== QDC_T || !$('#qd-dcard')) return;
-  const where = g ? [g.city && g.city !== g.state ? g.city : '', g.ab || g.state].filter(Boolean).join(', ') || g.state : '';
+  const where = g ? g.where : '';
   const full = d.length === 10;
   box.innerHTML = `<div class="qdc ${w ? 'known' : ''}"><div class="qdc-r"><div class="qd-av">${w ? esc(qdIni(w.name)) : lu('user')}</div><div class="qdc-t"><b>${w ? esc(w.name) : full ? 'Unknown name' : 'Area code ' + esc(raw.slice(0, 3))}</b><small>${w ? esc(w.src) + (w.addr ? ' · ' + esc(String(w.addr).split(',')[0]) : '') : g && g.npa ? `Area code ${esc(g.npa)}${where ? ' · ' + esc(where) : ''}` : 'Not a US area code'}</small></div></div>
-    ${g && (where || g.tz) ? `<div class="qdc-tags">${where ? `<span>${lu('map-pin')}${esc(where)}</span>` : ''}${g.tz ? `<span>${lu('clock')}Their time ${esc(msTzNow(g.tz))}</span>` : ''}</div>` : ''}
+    ${g && (g.state || g.tz) ? `<div class="qdc-tags">${g.state ? `<span>${lu('map-pin')}${esc(g.state)}</span>` : ''}${g.tz ? `<span>${lu('clock')}Their time ${esc(msTzNow(g.tz))}</span>` : ''}</div>` : ''}
     ${full ? `<div class="qdc-b"><button class="btn sm" id="qdc-tx">${lu('message-square')}Text</button><button class="btn sm" id="qdc-sv">${lu('user-plus')}${w && w.contact ? 'Edit contact' : 'Save contact'}</button></div>` : ''}</div>`;
   if ($('#qdc-tx')) $('#qdc-tx').onclick = () => msOpen(d, w && w.name);
   if ($('#qdc-sv')) $('#qdc-sv').onclick = () => saveContactSheet(d, w && w.name, () => qdDialCard()); }
@@ -11172,7 +11173,7 @@ function msNew() { openSheet(`<div class="grab"></div><div class="sh"><button cl
     <div class="group">${frm('mn-to', 'To', '', 'tel', 'Phone number')}</div><p class="kp-hint" style="text-align:left;margin:6px 4px">For a group text, put up to 8 numbers separated by commas.</p><div id="mn-who" class="ms-mu" style="text-align:left;padding:6px 4px"></div></div>`);
   const to = $('#mn-to'); setTimeout(() => to.focus(), 300);
   const nums = () => to.value.split(/[,;\n]+/).map(dig10).filter(x => x.length === 10);
-  to.oninput = async () => { const n = nums(); if (n.length === 1) { const w = whoIs(n[0]), g = await geoOf(n[0]); $('#mn-who').textContent = w ? w.name + ' · ' + w.src : g ? 'Area code ' + g.npa + (g.city ? ' · ' + g.city : '') : ''; } else $('#mn-who').textContent = n.length > 1 ? n.length + ' people · group text' : ''; };
+  to.oninput = async () => { const n = nums(); if (n.length === 1) { const w = whoIs(n[0]), g = await geoOf(n[0]); $('#mn-who').textContent = w ? w.name + ' · ' + w.src : g ? 'Area code ' + g.npa + (g.where ? ' · ' + g.where : '') : ''; } else $('#mn-who').textContent = n.length > 1 ? n.length + ' people · group text' : ''; };
   $('#mn-go').onclick = () => { const n = [...new Set(nums())]; if (!n.length) return toast('Type a 10-digit number'); if (n.length > 8) return toast('Group texts can have up to 8 people'); closeSheet(); MS.cur = n.length > 1 ? 'g:' + n.sort().join(',') : n[0]; MS.data = {msgs: []}; MS.newName = ''; if (n.length > 1) MS.f = 'groups'; msRender(); }; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
