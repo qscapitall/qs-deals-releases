@@ -10617,7 +10617,7 @@ function qdRingStop() { const r = QD.rg; if (!r) return; QD.rg = null; clearInte
 function qdPickup() { if (qdCfg().ringSnd === false) return; try { const ac = qdAc(); [[523.25, 0], [659.25, .11], [783.99, .22]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .35); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .4); }); } catch (e) {} }
 /* ---- Dial tab: type any number and call it, keypad, one mic switch, mic level and which mic ---- */
 function qdDialHtml() { const c = qdCfg(), d = QD.dnum || '', live = QD.cur || QD.wrap;
-  return `<div class="qd-card qd-dial"><div class="qd-dnum"><span id="qd-dnum" contenteditable="true" spellcheck="false" inputmode="tel" title="Type, or paste a number (Ctrl+V)">${esc(d.length >= 10 ? fmtPh(dig10(d)) : d) || '<i>Type a number</i>'}</span><button class="qd-lnk" id="qd-ddel" title="Delete">${lu('x')}</button></div>
+  return `<div class="qd-card qd-dial"><div class="qd-dnum"><span id="qd-dnum" contenteditable="true" spellcheck="false" inputmode="tel" title="Type, or paste a number (Ctrl+V)">${esc(d.length >= 10 ? fmtPh(dig10(d)) : d) || '<i>Type a number</i>'}</span><button class="qd-lnk" id="qd-ddel" title="Delete">${lu('x')}</button></div><div id="qd-dcard"></div>
     <div class="qd-dcid">${live && QD.cur ? `On a call with ${esc(qdNm(QD.cur.it.name))}: keys send tones` : `Calls from ${(c.nums || []).length ? esc(fmtPh(dig10(c.nums[0]))) : 'your Telnyx number'}`}</div>
     <div class="qd-dpad">${[['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']].map(([k, s]) => `<button data-dk="${k}">${k}<small>${s || '&nbsp;'}</small></button>`).join('')}</div>
     <div class="qd-drow"><button class="btn qd-big qd-dcall" id="qd-dcall" ${live || QD.lines.some(x => !x.end) ? 'disabled' : ''}>${lu('phone')}Call</button><button class="btn qd-big qd-dhang" id="qd-dhang" ${QD.cur || QD.lines.some(x => !x.end) ? '' : 'disabled'}>${lu('phone-off')}Hang up</button></div>
@@ -10628,11 +10628,11 @@ function qdDialHtml() { const c = qdCfg(), d = QD.dnum || '', live = QD.cur || Q
     <label class="qd-ck"><input type="checkbox" id="qd-rsnd" ${c.ringSnd !== false ? 'checked' : ''}> Ringing and pick-up sounds</label></div>`; }
 function qdDialPaint() { if (QD.ltab !== 'dial') return; const l = $('#qd-l'); if (!l || !$('#qd-dnum')) return; l.innerHTML = qdSrcHtml(); qdBindSrc(); }
 function qdDialSet(v) { let d = String(v || '').replace(/[^\d*#+]/g, ''); const n = d.replace(/\D/g, ''); if (/^\+?1?\d{10}$/.test(d) || n.length >= 10) d = n.length === 11 && n[0] === '1' ? n.slice(1) : n.length > 10 ? n.slice(-10) : n;
-  QD.dnum = d.slice(0, 16); const e = $('#qd-dnum'); if (e) e.innerHTML = esc(QD.dnum.length >= 10 && /^\d{10}$/.test(QD.dnum) ? fmtPh(QD.dnum) : QD.dnum) || '<i>Type a number</i>'; }
+  QD.dnum = d.slice(0, 16); try { qdDialCard(); } catch (x) {} const e = $('#qd-dnum'); if (e) e.innerHTML = esc(QD.dnum.length >= 10 && /^\d{10}$/.test(QD.dnum) ? fmtPh(QD.dnum) : QD.dnum) || '<i>Type a number</i>'; }
 document.addEventListener('paste', e => { if (QD.ltab !== 'dial' || !$('#qd-dnum') || QD.cur || QD.wrap) return; const t = e.target; if (t && t.id !== 'qd-dnum' && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; if (t && t.isContentEditable && t.id !== 'qd-dnum') return;
   const s = (e.clipboardData || window.clipboardData).getData('text'); if (!/\d/.test(s || '')) return; e.preventDefault(); qdDialSet(s); try { $('#qd-dnum').blur(); } catch (x) {} });
 document.addEventListener('input', e => { if (e.target && e.target.id === 'qd-dnum') qdDialSet(e.target.textContent); });
-function qdDialKey(k) { if (QD.cur) return qdDtmf(k); if (k === 'del') QD.dnum = (QD.dnum || '').slice(0, -1); else QD.dnum = ((QD.dnum || '') + k).slice(0, 16); const e = $('#qd-dnum'); if (e) { const d = QD.dnum; e.innerHTML = esc(d.replace(/\D/g, '').length >= 10 && /^\+?1?\d{10}$/.test(d) ? fmtPh(dig10(d)) : d) || '<i>Type a number</i>'; } qdBeep(700 + ('123456789*0#'.indexOf(k) * 30), 60); }
+function qdDialKey(k) { if (QD.cur) return qdDtmf(k); if (k === 'del') QD.dnum = (QD.dnum || '').slice(0, -1); else QD.dnum = ((QD.dnum || '') + k).slice(0, 16); try { qdDialCard(); } catch (x) {} const e = $('#qd-dnum'); if (e) { const d = QD.dnum; e.innerHTML = esc(d.replace(/\D/g, '').length >= 10 && /^\+?1?\d{10}$/.test(d) ? fmtPh(dig10(d)) : d) || '<i>Type a number</i>'; } qdBeep(700 + ('123456789*0#'.indexOf(k) * 30), 60); }
 function qdBindDial() { const q = s => $('#qd-l ' + s);
   $$('#qd-l [data-dk]').forEach(b => b.onclick = () => qdDialKey(b.dataset.dk));
   if (q('#qd-ddel')) q('#qd-ddel').onclick = () => qdDialKey('del');
@@ -10797,7 +10797,7 @@ function qdSrcHtml() { const c = qdCfg(), lists = (LL.lists || []), k = QD.srcK 
     <div class="qd-go" id="qd-go"></div>`; }
 function qdGoHtml() { return QD.run ? `${QD.paused ? `<button class="btn pri qd-big" id="qd-resume">${lu('play')}Continue</button>` : `<button class="btn qd-big" id="qd-pause">${lu('pause')}Pause</button>`}<button class="btn qd-big qd-stop" id="qd-stop">${lu('square')}Stop</button>`
   : `<button class="btn pri qd-big" id="qd-start">${lu('phone-call')}Start dialing</button>`; }
-function qdBindSrc() { const sc = $('#s-qdial'), q = s => sc.querySelector(s), c = qdCfg();
+function qdBindSrc() { const sc = $('#s-qdial'), q = s => sc.querySelector(s), c = qdCfg(); setTimeout(() => { try { qdDialCard(); } catch (e) {} }, 0);
   sc.querySelectorAll('[data-qdlt]').forEach(b => b.onclick = () => { QD.ltab = b.dataset.qdlt; const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); const g = $('#qd-go'); if (g) g.dataset.k = ''; qdPaint(); } });
   if (QD.ltab === 'dial') return qdBindDial();
   if (!QD.built || (!QD.run && !QD.queue.length)) { qdBuild(); QD.built = true; const e = q('#qd-qn'); if (e) e.textContent = QD.queue.length.toLocaleString('en-US'); }
@@ -11021,7 +11021,7 @@ function navReorder() { let o = navOrder(); const paint = () => { const box = $(
 
 
 /* 9.27 QDialer: Street View inside the call panel, and a live transcript of both sides (Groq Whisper, the team's AI key) */
-Object.assign(LU, {captions: '<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>', 'shield-alert': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>', 'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'});
+Object.assign(LU, {smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>', captions: '<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/>', 'shield-alert': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>', 'arrow-up-right': '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>'});
 async function qdSvEmbed(l, box) {
   const addr = leadAddr(l), key = (S.set.gmKey || '').trim();
   const map = () => { box.innerHTML = `<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(addr)}&t=k&z=19&output=embed"></iframe>`; };
@@ -11069,6 +11069,111 @@ async function qdTxSend(ln, who, blob, t) {
   } catch (e) {}
 }
 function qdTxStop(ln) { if (!ln) return; ln.txOn = false; setTimeout(() => { try { (ln.txIv || []).forEach(clearInterval); ln.txAc && ln.txAc.close(); } catch (e) {} qdTxPaint(ln); }, 300); }
+/* 9.28 Free caller card (your own data + area code), Save contact, and Messages: one-to-one and group texts, iPhone style */
+const GEO = {p: null, d: null};
+const ST_AB = {Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC','Washington D.C.':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY','Puerto Rico':'PR'};
+const ST_TZ = {CT:'America/New_York',DE:'America/New_York',DC:'America/New_York',FL:'America/New_York',GA:'America/New_York',IN:'America/Indiana/Indianapolis',KY:'America/New_York',ME:'America/New_York',MD:'America/New_York',MA:'America/New_York',MI:'America/Detroit',NH:'America/New_York',NJ:'America/New_York',NY:'America/New_York',NC:'America/New_York',OH:'America/New_York',PA:'America/New_York',RI:'America/New_York',SC:'America/New_York',VT:'America/New_York',VA:'America/New_York',WV:'America/New_York',PR:'America/Puerto_Rico',
+  AL:'America/Chicago',AR:'America/Chicago',IL:'America/Chicago',IA:'America/Chicago',KS:'America/Chicago',LA:'America/Chicago',MN:'America/Chicago',MS:'America/Chicago',MO:'America/Chicago',NE:'America/Chicago',ND:'America/Chicago',OK:'America/Chicago',SD:'America/Chicago',TN:'America/Chicago',TX:'America/Chicago',WI:'America/Chicago',
+  AZ:'America/Phoenix',CO:'America/Denver',ID:'America/Boise',MT:'America/Denver',NM:'America/Denver',UT:'America/Denver',WY:'America/Denver',CA:'America/Los_Angeles',NV:'America/Los_Angeles',OR:'America/Los_Angeles',WA:'America/Los_Angeles',AK:'America/Anchorage',HI:'Pacific/Honolulu'};
+function geoLoad() { if (GEO.d) return Promise.resolve(GEO.d); return GEO.p || (GEO.p = fetch('qd/geo.json').then(r => r.json()).then(j => { const n = {}; Object.entries(j.n).forEach(([k, v]) => { const m = {}; v.split(',').forEach(x => { const [a, b] = x.split('.'); m[a] = +b; }); n[k] = m; }); GEO.d = {s: j.s, c: j.c, n}; return GEO.d; }).catch(e => { GEO.p = null; return null; })); }
+async function geoOf(d) { d = dig10(d); if (d.length < 3) return null; const g = await geoLoad(); if (!g) return null; const npa = d.slice(0, 3), st = g.s[npa] || ''; const ab = ST_AB[st] || ''; let city = '';
+  if (d.length >= 6 && g.n[npa] && g.n[npa][d.slice(3, 6)] != null) city = g.c[g.n[npa][d.slice(3, 6)]];
+  return {npa, state: st, ab, city: city || (st ? st : ''), tz: ST_TZ[ab] || ''}; }
+const msTzNow = tz => { try { return new Date().toLocaleTimeString('en-US', {timeZone: tz, hour: 'numeric', minute: '2-digit'}); } catch (e) { return ''; } };
+/* who is this number, from your own data only (free) */
+function whoIs(d) { d = dig10(d); if (d.length !== 10) return null;
+  const f = qdFind(d); if (f && f.name && !/^\(\d{3}\)/.test(f.name)) return {name: qdNm(f.name), src: f.ref && f.ref.t === 'buyer' ? 'Your buyers' : f.ref ? 'Your leads' : 'Past calls', addr: f.addr || '', it: f};
+  const c = (CONTACTS || []).find(x => dig10(x.phone) === d); if (c && c.name) return {name: c.name, src: 'Your contacts', addr: c.company || '', contact: c};
+  const m = (MS.convs || []).find(x => x.ph === d && x.name); if (m) return {name: m.name, src: 'Your texts', addr: m.addr || ''};
+  return null; }
+/* ---- Save contact: into QS Deals, plus a contact card for the phone ---- */
+function vcardDl(name, d) { const v = `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${name}\r\nN:${name.split(' ').slice(1).join(' ')};${name.split(' ')[0]};;;\r\nTEL;TYPE=CELL:+1${d}\r\nEND:VCARD\r\n`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], {type: 'text/vcard'})); a.download = (name || fmtPh(d)).replace(/[^\w\- ]+/g, '') + '.vcf'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+function saveContactSheet(d, name0, done) { d = dig10(d); if (d.length !== 10) return toast('Type a full number first'); const ex = (CONTACTS || []).find(x => dig10(x.phone) === d);
+  openSheet(`<div class="grab"></div><div class="sh"><button class="x" data-close>Cancel</button><b>Save contact</b><button class="x" id="sc-ok">Save</button></div><div class="dsc">
+    <div class="group">${frm('sc-name', 'Name', (ex && ex.name) || name0 || '')}${frm('sc-ph', 'Phone', fmtPh(d), 'tel')}</div>
+    <label class="li" style="display:flex;gap:10px;align-items:center;padding:12px 4px"><input type="checkbox" id="sc-v" checked><span>Also download it for my phone (iPhone or Android: open the file to add it to Contacts)</span></label></div>`);
+  setTimeout(() => { try { $('#sc-name').focus(); } catch (e) {} }, 300);
+  $('#sc-ok').onclick = () => { const name = $('#sc-name').value.trim(), ph = dig10($('#sc-ph').value); if (!name) return toast('Add a name'); if (ph.length !== 10) return toast('Check the phone number');
+    if (ex) Object.assign(ex, {name, phone: fmtPh(ph)}); else CONTACTS.push({id: uid(), name, role: 'Other', phone: fmtPh(ph), email: '', company: ''});
+    saveContacts(); try { renderContacts(); } catch (e) {} if ($('#sc-v').checked) vcardDl(name, ph); closeSheet(); toast(ex ? 'Contact updated' : 'Contact saved'); if (done) done(name); }; }
+/* ---- caller card under the Dial tab number ---- */
+let QDC_T = 0;
+async function qdDialCard() { const box = $('#qd-dcard'); if (!box) return; const d = dig10(QD.dnum || ''), raw = String(QD.dnum || '').replace(/\D/g, ''); const t = ++QDC_T;
+  if (raw.length < 3 || QD.cur) { box.innerHTML = ''; return; }
+  const w = d.length === 10 ? whoIs(d) : null, g = await geoOf(raw.length >= 10 ? d : raw); if (t !== QDC_T || !$('#qd-dcard')) return;
+  const where = g ? [g.city && g.city !== g.state ? g.city : '', g.ab || g.state].filter(Boolean).join(', ') || g.state : '';
+  const full = d.length === 10;
+  box.innerHTML = `<div class="qdc ${w ? 'known' : ''}"><div class="qdc-r"><div class="qd-av">${w ? esc(qdIni(w.name)) : lu('user')}</div><div class="qdc-t"><b>${w ? esc(w.name) : full ? 'Unknown name' : 'Area code ' + esc(raw.slice(0, 3))}</b><small>${w ? esc(w.src) + (w.addr ? ' · ' + esc(String(w.addr).split(',')[0]) : '') : g && g.npa ? `Area code ${esc(g.npa)}${where ? ' · ' + esc(where) : ''}` : 'Not a US area code'}</small></div></div>
+    ${g && (where || g.tz) ? `<div class="qdc-tags">${where ? `<span>${lu('map-pin')}${esc(where)}</span>` : ''}${g.tz ? `<span>${lu('clock')}Their time ${esc(msTzNow(g.tz))}</span>` : ''}</div>` : ''}
+    ${full ? `<div class="qdc-b"><button class="btn sm" id="qdc-tx">${lu('message-square')}Text</button><button class="btn sm" id="qdc-sv">${lu('user-plus')}${w && w.contact ? 'Edit contact' : 'Save contact'}</button></div>` : ''}</div>`;
+  if ($('#qdc-tx')) $('#qdc-tx').onclick = () => msOpen(d, w && w.name);
+  if ($('#qdc-sv')) $('#qdc-sv').onclick = () => saveContactSheet(d, w && w.name, () => qdDialCard()); }
+/* ---- Messages ---- */
+var MS = {convs: [], cur: null, data: null, f: 'personal', q: '', emo: false, draft: {}, t: 0, busy: false};
+const MS_EMO = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 😌 🤔 🤨 😐 😑 😶 🙄 😬 😮 😯 😲 😳 🥺 😢 😭 😤 😠 😡 🤯 😱 😴 🤗 🤭 🤫 🤝 👍 👎 👌 ✌️ 🤞 👏 🙌 🙏 💪 👋 👊 ✊ 👀 ❤️ 🧡 💛 💚 💙 💜 🖤 💯 🔥 ✨ ⭐ 🎉 🎊 ✅ ❌ ⚠️ ❓ ❗ 💰 💵 💸 🏠 🏡 🏘️ 🏚️ 🏗️ 🔑 📝 📄 📅 📞 📱 💬 📍 🚗 ⏰ ☕ 🍕 🎁 🌞 🌧️ ❄️ 🙂‍↔️'.split(' ');
+const msIsG = ph => /^g:/.test(ph || '');
+const msName = c => { if (!c) return ''; if (msIsG(c.ph)) return c.name || c.ph.slice(2).split(',').map(x => (whoIs(x) || {}).name || fmtPh(x)).join(', '); const w = c.name || (whoIs(c.ph) || {}).name; return w || fmtPh(c.ph); };
+const msWhen = t => { const d = new Date(t), n = new Date(); if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); const y = new Date(n - 864e5); if (d.toDateString() === y.toDateString()) return 'Yesterday'; return n - d < 6 * 864e5 ? d.toLocaleDateString('en-US', {weekday: 'long'}) : d.toLocaleDateString('en-US', {month: 'numeric', day: 'numeric', year: '2-digit'}); };
+function msMount() { if ($('#s-msgs')) return true; const main = document.querySelector('#s-qdial') && document.querySelector('#s-qdial').parentElement, nav = document.getElementById('tabbar'), after = nav && nav.querySelector('[data-go="qdial"]'); if (!main || !after) return false;
+  const sc = document.createElement('section'); sc.className = 'screen'; sc.id = 's-msgs'; sc.dataset.tab = 'msgs'; main.append(sc);
+  const b = document.createElement('button'); b.className = 'dk'; b.dataset.go = 'msgs'; b.title = 'Messages'; b.innerHTML = `${lu('message-circle')}<span>Messages</span>`; after.after(b); NAV_IC.msgs = 'message-circle';
+  if (NAVG.groups.calling.items.indexOf('msgs') < 0) NAVG.groups.calling.items.push('msgs'); b.classList.add('qg-hid'); return true; }
+{ let n = 0; const t = setInterval(() => { if (msMount() || ++n > 60) clearInterval(t); }, 500); }
+{ const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'msgs') msRender(); else clearInterval(MS.t); } catch (e) { console.error('msgs', e); } return r; }; }
+function msOpen(d, name) { const k = msIsG(d) ? d : dig10(d); MS.cur = k; MS.data = null; MS.newName = name || ''; MS.f = msIsG(k) ? 'groups' : MS.f === 'groups' ? 'personal' : MS.f; go('msgs'); }
+function msRender() { const sc = $('#s-msgs'); if (!sc) return;
+  if (!qtxOn()) { sc.innerHTML = `<div class="ms"><div class="ms-empty">${lu('message-circle', 'big')}<h3>Texting isn’t connected</h3><p>Messages use your QBlast texting server. Connect it in QBlast first.</p><button class="btn pri" onclick="go('qblast')">Open QBlast</button></div></div>`; return; }
+  sc.innerHTML = `<div class="ms"><aside class="ms-l"><div class="ms-lh"><h2>Messages</h2><button class="ms-ic" id="ms-new" title="New message">${lu('square-pen')}</button></div>
+    <div class="ms-srch">${lu('search')}<input id="ms-q" placeholder="Search" value="${esc(MS.q)}"></div>
+    <div class="ms-seg">${[['personal', 'Personal'], ['groups', 'Groups'], ['all', 'All']].map(([k, t]) => `<button data-msf="${k}" class="${MS.f === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="ms-list" id="ms-list"></div></aside><main class="ms-r" id="ms-r"></main></div>`;
+  $('#ms-new').onclick = msNew; $('#ms-q').oninput = e => { MS.q = e.target.value; msList(); };
+  sc.querySelectorAll('[data-msf]').forEach(b => b.onclick = () => { MS.f = b.dataset.msf; sc.querySelectorAll('[data-msf]').forEach(x => x.classList.toggle('on', x === b)); msList(); });
+  msList(); msThread(); msLoad(); clearInterval(MS.t); MS.t = setInterval(() => { if (S.ui.tab !== 'msgs' || document.hidden) return; msLoad(); if (MS.cur) msLoadConv(); }, 7000); }
+async function msLoad() { try { const j = await qbApi('convs', {n: 300}); MS.convs = j.list || []; msList(); if (MS.cur && !MS.data) msLoadConv(); } catch (e) { const l = $('#ms-list'); if (l && !MS.convs.length) l.innerHTML = `<p class="ms-mu">${esc(e.message)}</p>`; } }
+function msList() { const el = $('#ms-list'); if (!el) return; const q = MS.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const list = MS.convs.filter(c => MS.f === 'all' || (MS.f === 'groups' ? msIsG(c.ph) : !msIsG(c.ph) && !c.camp)).filter(c => !q || msName(c).toLowerCase().includes(q) || (qd.length >= 3 && c.ph.includes(qd)) || String(c.last || '').toLowerCase().includes(q));
+  el.innerHTML = list.length ? list.map(c => { const nm = msName(c), g = msIsG(c.ph); return `<button class="ms-cv ${MS.cur === c.ph ? 'on' : ''} ${c.unread ? 'un' : ''}" data-msc="${esc(c.ph)}">${c.unread ? '<i class="ms-dot"></i>' : ''}<div class="ms-av ${g ? 'g' : ''}">${g ? lu('users') : esc(qdIni(nm) || '#')}</div><div class="ms-cvb"><div class="ms-cvt"><b>${esc(nm)}</b><small>${esc(msWhen(c.lat))}</small></div><p>${esc(String(c.last || '').replace(/\[photo\] \S+/g, 'Photo'))}</p></div></button>`; }).join('')
+    : `<p class="ms-mu">${MS.f === 'groups' ? 'No group chats yet. When someone adds your number to a group, it shows up here.' : MS.f === 'personal' ? 'No personal texts yet. Tap the pencil to start one.' : 'No texts yet.'}</p>`;
+  el.querySelectorAll('[data-msc]').forEach(b => b.onclick = () => { MS.cur = b.dataset.msc; MS.data = null; msList(); msThread(); msLoadConv(); }); }
+async function msLoadConv() { const ph = MS.cur; if (!ph || MS.busy) return; MS.busy = true;
+  try { const j = await qbApi('conv', {ph, read: true}); if (MS.cur !== ph) return; const sig = JSON.stringify((j.msgs || []).map(m => [m.id, m.st])); if (MS.data && MS.data.sig === sig) return; MS.data = Object.assign(j, {sig}); const c = MS.convs.find(x => x.ph === ph); if (c && c.unread) { c.unread = 0; msList(); } msThread(true); }
+  catch (e) { if (MS.cur === ph) { MS.data = {msgs: [], err: e.message}; msThread(); } } finally { MS.busy = false; } }
+function msThread(keep) { const r = $('#ms-r'); if (!r) return; const ph = MS.cur;
+  if (!ph) { r.innerHTML = `<div class="ms-empty">${lu('message-circle', 'big')}<p>Pick a conversation, or tap the pencil to text someone.</p></div>`; return; }
+  const c = MS.convs.find(x => x.ph === ph) || {ph, name: MS.newName || ''}, nm = msName(c), g = msIsG(ph), w = !g && whoIs(ph), ms = (MS.data && MS.data.msgs) || [];
+  const old = $('#ms-in'), draft = old ? old.value : MS.draft[ph] || '', sc = $('#ms-th'), atEnd = !sc || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 60;
+  let lastT = 0, rows = '';
+  ms.forEach((m, i) => { if (m.at - lastT > 3600e3) rows += `<div class="ms-day">${esc(msWhen(m.at))}${new Date(m.at).toDateString() !== new Date().toDateString() ? ' ' + esc(new Date(m.at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})) : ''}</div>`; lastT = m.at;
+    const out = m.dir === 'out', nx = ms[i + 1], tail = !nx || nx.dir !== m.dir || (g && nx.by !== m.by) || nx.at - m.at > 600e3, pv = ms[i - 1], first = !pv || pv.dir !== m.dir || (g && pv.by !== m.by);
+    const body = esc(String(m.body || '')).replace(/\[photo\] (https?:\/\/\S+)/g, (x, u) => `<a href="${u}" target="_blank" rel="noopener"><img class="ms-img" src="${u}" alt="Photo"></a>`);
+    rows += `${g && !out && first ? `<div class="ms-by">${esc((whoIs(m.by) || {}).name || fmtPh(m.by))}</div>` : ''}<div class="ms-b ${out ? 'me' : 'th'} ${tail ? 'tail' : ''} ${m.st === 'f' ? 'bad' : ''}" title="${esc(new Date(m.at).toLocaleString('en-US'))}">${body}</div>`; });
+  const lo = [...ms].reverse().find(m => m.dir === 'out'); if (lo && ms[ms.length - 1] === lo) rows += `<div class="ms-st ${lo.st === 'f' ? 'bad' : ''}">${lo.st === 'dl' ? 'Delivered' : lo.st === 'f' ? 'Not delivered' + (lo.err ? ' · ' + esc(lo.err) : '') : 'Sent'}</div>`;
+  r.innerHTML = `<div class="ms-h"><div class="ms-av big ${g ? 'g' : ''}">${g ? lu('users') : esc(qdIni(nm) || '#')}</div><b>${esc(nm)}</b><small>${g ? esc(ph.slice(2).split(',').length + 1 + ' people · group text') : w ? esc(w.src) + ' · ' + esc(fmtPh(ph)) : esc(fmtPh(ph))}</small>
+      <div class="ms-ha">${g ? '' : `<button class="btn sm" id="ms-call">${lu('phone')}Call</button><button class="btn sm" id="ms-save">${lu('user-plus')}${w && w.contact ? 'Edit contact' : 'Save contact'}</button>`}${w && w.it && w.it.ref && w.it.ref.t === 'lead' ? `<button class="btn sm" id="ms-lead">${lu('map-pin')}Property</button>` : ''}</div></div>
+    <div class="ms-th" id="ms-th">${MS.data && MS.data.err ? `<p class="ms-mu">${esc(MS.data.err)}</p>` : !MS.data ? '<p class="ms-mu">Loading…</p>' : rows || '<p class="ms-mu">No messages yet. Say hi.</p>'}</div>
+    ${MS.data && MS.data.opted ? `<div class="ms-opt">This person opted out. You can’t text them.</div>` : `<div class="ms-comp">${MS.emo ? `<div class="ms-emo" id="ms-emo">${MS_EMO.map(e => `<button data-emo="${e}">${e}</button>`).join('')}</div>` : ''}
+      <div class="ms-cr"><button class="ms-ic ${MS.emo ? 'on' : ''}" id="ms-emob" title="Emojis">${lu('smile')}</button><textarea id="ms-in" rows="1" placeholder="Text message"></textarea><button class="ms-send" id="ms-send" title="Send">${lu('arrow-up')}</button></div></div>`}`;
+  const inp = $('#ms-in'); if (inp) { inp.value = draft; const fit = () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 140) + 'px'; $('#ms-send').classList.toggle('on', !!inp.value.trim()); }; fit();
+    inp.oninput = () => { MS.draft[ph] = inp.value; fit(); }; inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); msSend(); } }; if (!keep) setTimeout(() => inp.focus(), 50); }
+  if ($('#ms-send')) $('#ms-send').onclick = msSend; if ($('#ms-emob')) $('#ms-emob').onclick = () => { MS.emo = !MS.emo; msThread(true); };
+  r.querySelectorAll('[data-emo]').forEach(b => b.onclick = () => { const i = $('#ms-in'), s = i.selectionStart ?? i.value.length; i.value = i.value.slice(0, s) + b.dataset.emo + i.value.slice(i.selectionEnd ?? s); MS.draft[ph] = i.value; i.focus(); i.selectionStart = i.selectionEnd = s + b.dataset.emo.length; i.dispatchEvent(new Event('input')); });
+  if ($('#ms-call')) $('#ms-call').onclick = () => { QD.ltab = 'dial'; QD.dnum = ph; go('qdial'); };
+  if ($('#ms-save')) $('#ms-save').onclick = () => saveContactSheet(ph, w && w.name, () => { msList(); msThread(true); });
+  if ($('#ms-lead')) $('#ms-lead').onclick = () => { try { openLead(w.it.ref.id); } catch (e) { go('leads'); } };
+  const th = $('#ms-th'); if (th && (atEnd || !keep)) th.scrollTop = th.scrollHeight; }
+async function msSend() { const i = $('#ms-in'), ph = MS.cur; if (!i || !ph) return; const text = i.value.trim(); if (!text) return;
+  const c = MS.convs.find(x => x.ph === ph), w = !msIsG(ph) && whoIs(ph); i.value = ''; MS.draft[ph] = ''; i.dispatchEvent(new Event('input'));
+  MS.data = MS.data || {msgs: []}; MS.data.msgs.push({id: 'tmp' + Date.now(), dir: 'out', body: text, st: 'p', at: Date.now()}); MS.data.sig = ''; msThread(true);
+  try { const j = await qbApi('send', {ph, text, name: (c && c.name) || (w && w.name) || MS.newName || '', addr: (w && w.addr) || ''}); if (j.ph) MS.cur = j.ph; MS.data.sig = ''; await msLoad(); MS.busy = false; msLoadConv(); }
+  catch (e) { const m = MS.data.msgs[MS.data.msgs.length - 1]; if (m) { m.st = 'f'; m.err = e.message; } msThread(true); toast(e.message); } }
+function msNew() { openSheet(`<div class="grab"></div><div class="sh"><button class="x" data-close>Cancel</button><b>New message</b><button class="x" id="mn-go">Next</button></div><div class="dsc">
+    <div class="group">${frm('mn-to', 'To', '', 'tel', 'Phone number')}</div><p class="kp-hint" style="text-align:left;margin:6px 4px">For a group text, put up to 8 numbers separated by commas.</p><div id="mn-who" class="ms-mu" style="text-align:left;padding:6px 4px"></div></div>`);
+  const to = $('#mn-to'); setTimeout(() => to.focus(), 300);
+  const nums = () => to.value.split(/[,;\n]+/).map(dig10).filter(x => x.length === 10);
+  to.oninput = async () => { const n = nums(); if (n.length === 1) { const w = whoIs(n[0]), g = await geoOf(n[0]); $('#mn-who').textContent = w ? w.name + ' · ' + w.src : g ? 'Area code ' + g.npa + (g.city ? ' · ' + g.city : '') : ''; } else $('#mn-who').textContent = n.length > 1 ? n.length + ' people · group text' : ''; };
+  $('#mn-go').onclick = () => { const n = [...new Set(nums())]; if (!n.length) return toast('Type a 10-digit number'); if (n.length > 8) return toast('Group texts can have up to 8 people'); closeSheet(); MS.cur = n.length > 1 ? 'g:' + n.sort().join(',') : n[0]; MS.data = {msgs: []}; MS.newName = ''; if (n.length > 1) MS.f = 'groups'; msRender(); }; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

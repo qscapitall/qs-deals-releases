@@ -9,6 +9,7 @@ const FEED = 'https://raw.githubusercontent.com/qscapitall/qs-deals-releases/mai
 const now = () => Date.now();
 const d10 = x => String(x || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').slice(-10);
 const e164 = d => '+1' + d10(d);
+const ckey = x => /^g:/.test(String(x || '')) ? 'g:' + String(x).slice(2).split(',').map(d10).filter(v => v.length === 10).sort().join(',') : d10(x); // a group chat is 'g:' + the other people's numbers
 
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
@@ -94,7 +95,17 @@ export async function hook(env, ev) {
   if (d.id && await one(env, 'SELECT 1 FROM kv WHERE k=?', 'ev:' + d.id)) return;
   if (d.id) await run(env, 'INSERT OR IGNORE INTO kv(k,v) VALUES(?,?)', 'ev:' + d.id, String(now()));
   if (t === 'message.received') {
-    const from = d10(p.from && p.from.phone_number), to = d10(p.to && p.to[0] && p.to[0].phone_number), text = String(p.text || '').slice(0, 2000);
+    const from0 = d10(p.from && p.from.phone_number), to = d10(p.to && p.to[0] && p.to[0].phone_number), media = (p.media || []).map(m => m && m.url).filter(Boolean);
+    const text = (String(p.text || '') + (media.length ? (p.text ? '\n' : '') + media.map(u => '[photo] ' + u).join('\n') : '')).slice(0, 2000);
+    const mine = new Set((await all(env, 'SELECT ph FROM nums')).map(r => r.ph)); mine.add(to);
+    const others = [...new Set([from0, ...[...(p.to || []), ...(p.cc || [])].map(x => d10(x && (x.phone_number || x)))])].filter(v => v.length === 10 && !mine.has(v));
+    if (others.length > 1) { const g = 'g:' + others.sort().join(',');
+      await run(env, 'INSERT OR IGNORE INTO msgs(tid,dir,frm,too,body,st,at,by) VALUES(?,?,?,?,?,?,?,?)', p.id || null, 'in', to, g, text, 'in', now(), from0);
+      const gc = await one(env, 'SELECT 1 FROM convs WHERE ph=?', g);
+      if (gc) await run(env, 'UPDATE convs SET last=?, lat=?, unread=unread+1, num=?, replied=1 WHERE ph=?', text, now(), to, g);
+      else await run(env, 'INSERT INTO convs(ph,num,last,lat,unread,replied,label) VALUES(?,?,?,?,1,1,?)', g, to, text, now(), 'Group');
+      await note(env, 'sms', 'Group text from ' + fmtPh(from0), text, 'qb:' + g); return; }
+    const from = from0;
     await run(env, 'INSERT OR IGNORE INTO msgs(tid,dir,frm,too,body,st,at) VALUES(?,?,?,?,?,?,?)', p.id || null, 'in', to, from, text, 'in', now());
     const cv = await one(env, 'SELECT * FROM convs WHERE ph=?', from);
     const last = await one(env, "SELECT camp FROM msgs WHERE too=? AND dir='out' AND camp IS NOT NULL ORDER BY id DESC LIMIT 1", from);
@@ -214,10 +225,19 @@ async function api(env, me, path, b, url) {
       if (f === 'unread') w.push('unread>0'); else if (f === 'replied') w.push('replied=1'); else if (f !== 'all') { w.push('label=?'); a.push(f); }
       if (b.num) { w.push('num=?'); a.push(d10(b.num)); }
       return {list: await all(env, `SELECT c.*, (SELECT name FROM camps WHERE id=c.camp) cname FROM convs c ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY lat DESC LIMIT ?`, ...a, Math.min(+b.n || 80, 300))}; }
-    case 'conv': { const ph = d10(b.ph); if (b.read) await run(env, 'UPDATE convs SET unread=0 WHERE ph=?', ph);
+    case 'conv': { const ph = ckey(b.ph); if (b.read) await run(env, 'UPDATE convs SET unread=0 WHERE ph=?', ph);
       return {conv: await one(env, 'SELECT c.*, (SELECT name FROM camps WHERE id=c.camp) cname FROM convs c WHERE ph=?', ph), msgs: (await all(env, "SELECT id,dir,frm,too,body,st,err,at,by FROM msgs WHERE too=? AND dir='out' AND st!='q' UNION ALL SELECT id,dir,frm,too,body,st,err,at,by FROM msgs WHERE too=? AND dir='in' ORDER BY id DESC LIMIT 200", ph, ph)).reverse(), opted: !!await one(env, 'SELECT 1 FROM optouts WHERE ph=?', ph)}; }
-    case 'label': W(); await run(env, 'UPDATE convs SET label=? WHERE ph=?', b.label || null, d10(b.ph)); return {ok: true};
-    case 'send': { W(); const to = d10(b.ph), text = String(b.text || '').trim(); if (to.length !== 10 || !text) throw new Err('Add a number and a message');
+    case 'label': W(); await run(env, 'UPDATE convs SET label=? WHERE ph=?', b.label || null, ckey(b.ph)); return {ok: true};
+    case 'send': { W(); if (/^g:/.test(String(b.ph || ''))) { const g = ckey(b.ph), list = g.slice(2).split(',').filter(Boolean), text = String(b.text || '').trim(); if (list.length < 2 || !text) throw new Err('Add a message');
+        if (list.length > 8) throw new Err('Group texts can have up to 8 people');
+        const cv = await one(env, 'SELECT * FROM convs WHERE ph=?', g), ns = await all(env, "SELECT ph FROM nums WHERE st='on' ORDER BY dflt DESC");
+        const frm = d10(b.from) || (cv && ns.some(n => n.ph === cv.num) ? cv.num : ns[0] && ns[0].ph); if (!frm) throw new Err('No active number to send from');
+        const j = await tx(env, '/messages/group_mms', {method: 'POST', body: {from: e164(frm), to: list.map(e164), text}}), d = j.data || {};
+        await run(env, 'INSERT INTO msgs(tid,dir,frm,too,body,st,seg,est,at,sat,by) VALUES(?,?,?,?,?,?,?,?,?,?,?)', d.id || null, 'out', frm, g, text, 'sent', 1, 0.08, now(), now(), me.name);
+        if (cv) await run(env, 'UPDATE convs SET last=?, lat=?, num=?, unread=0 WHERE ph=?', text, now(), frm, g);
+        else await run(env, 'INSERT INTO convs(ph,name,num,last,lat,label) VALUES(?,?,?,?,?,?)', g, b.name || '', frm, text, now(), 'Group');
+        return {ok: true, from: frm, ph: g}; }
+      const to = d10(b.ph), text = String(b.text || '').trim(); if (to.length !== 10 || !text) throw new Err('Add a number and a message');
       if (await one(env, 'SELECT 1 FROM optouts WHERE ph=?', to)) throw new Err('This person opted out. You cannot text them.');
       const cv = await one(env, 'SELECT * FROM convs WHERE ph=?', to), ns = await all(env, "SELECT ph FROM nums WHERE st='on' ORDER BY dflt DESC");
       const frm = d10(b.from) || (cv && ns.some(n => n.ph === cv.num) ? cv.num : ns[0] && ns[0].ph); if (!frm) throw new Err('No active number to send from');
