@@ -1530,3 +1530,22 @@ html:not(.dark) .qd-menu{background:#fff}
 .qd-b.lhide .qd-ltog{display:flex}
 @media (max-width:860px){.qd-b{grid-template-columns:minmax(0,1fr)}.qd-b.lhide .qd-l,.qd-b.rhide .qd-r{display:none}}
 .qd-tabs .qd-barhide,.qd-rtabs .qd-barhide{flex:none;width:30px;padding:0}
+
+/* QDialer: no right panel, Calls in left, Shortcuts in header, bigger blue arrows */
+.qd-b{grid-template-columns:var(--lw) minmax(0,1fr)}
+@media (min-width:1800px){.qd-b{--lw:360px}}
+@media (max-width:1250px){.qd-b{--lw:300px;grid-template-columns:var(--lw) minmax(0,1fr)}}
+@media (max-width:860px){.qd-b{grid-template-columns:minmax(0,1fr)}}
+.qd-chev{color:#1760f0;opacity:1}
+.qd-chev .lu{width:22px;height:22px}
+.qd-barhide{width:40px;min-height:40px;color:#1760f0;border-color:rgba(23,96,240,.5);background:rgba(23,96,240,.12);opacity:1}
+.qd-barhide:hover{background:rgba(23,96,240,.2)}
+.qd-barhide .lu{width:22px;height:22px}
+.qd-ltog{width:28px;height:72px;color:#1760f0;border-color:rgba(23,96,240,.5);background:rgba(23,96,240,.12);opacity:1}
+.qd-ltog:hover{background:rgba(23,96,240,.2)}
+.qd-ltog .lu{width:21px;height:21px}
+.qd-scmenu{padding:2px 10px 10px}
+.qd-scmenu .qd-kl{margin-top:2px}
+.qd-m .qd-side{min-height:0;margin-top:14px}
+#qd-histcard .qd-hist{max-height:440px;overflow:auto}
+.qd-cnt{margin-left:2px}
