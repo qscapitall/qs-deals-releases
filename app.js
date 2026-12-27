@@ -11124,6 +11124,7 @@ function msMount() { if ($('#s-msgs')) return true; const main = document.queryS
 { const _go = go; go = function (tab) { const r = _go.apply(this, arguments); try { if (tab === 'msgs') msRender(); else clearInterval(MS.t); } catch (e) { console.error('msgs', e); } return r; }; }
 function msOpen(d, name) { const k = msIsG(d) ? d : dig10(d); MS.cur = k; MS.data = null; MS.newName = name || ''; MS.f = msIsG(k) ? 'groups' : MS.f === 'groups' ? 'personal' : MS.f; go('msgs'); }
 function msRender() { if (!$('#s-msgs')) { msMount(); if (!$('#s-msgs')) { setTimeout(() => { if (S.ui.tab === 'msgs') msRender(); }, 500); return; } } const sc = $('#s-msgs');
+  if (!qtxOn() && (MS.wait = (MS.wait || 0) + 1) < 40) { sc.innerHTML = `<div class="ms"><div class="ms-empty">${lu('message-circle', 'big')}<p>Loading your messages…</p></div></div>`; clearTimeout(MS.wt); MS.wt = setTimeout(() => { if (S.ui.tab === 'msgs') msRender(); }, 500); return; }
   if (!qtxOn()) { sc.innerHTML = `<div class="ms"><div class="ms-empty">${lu('message-circle', 'big')}<h3>Texting isn’t connected</h3><p>Messages use your QBlast texting server. Connect it in QBlast first.</p><button class="btn pri" onclick="go('qblast')">Open QBlast</button></div></div>`; return; }
   sc.innerHTML = `<div class="ms"><aside class="ms-l"><div class="ms-lh"><h2>Messages</h2><button class="ms-ic" id="ms-new" title="New message">${lu('square-pen')}</button></div>
     <div class="ms-srch">${lu('search')}<input id="ms-q" placeholder="Search" value="${esc(MS.q)}"></div>
