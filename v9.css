@@ -1345,3 +1345,4 @@ html.dark .qgrp-menu{background:#151a22}
 html.sbmin .tabbar button.qgrp{justify-content:center!important;padding:0!important;gap:0!important;position:relative}
 html.sbmin .tabbar button.qgrp>span{display:none!important}
 html.sbmin #tabbar .qgrp .qgrp-ch{right:-2px;opacity:.35}
+.qd-drow{display:flex;gap:8px}.qd-drow .btn{flex:1}.qd-drow .btn:disabled{opacity:.35;cursor:not-allowed}
