@@ -1466,3 +1466,27 @@ html:not(.dark) .qd-menu{background:#fff}
 .qd-tag.o-k{color:inherit;opacity:.75;background:var(--qf)}
 #qd-rescall:disabled{opacity:.45;cursor:not-allowed}
 @media (max-width:560px){.qd-menu{width:min(272px,calc(100vw - 24px))}.qd-resgrid{grid-template-columns:1fr 1fr}}
+/* QDialer collapsible sections + compact List results + editable shortcuts */
+.qd-sech{display:flex;align-items:center;gap:7px;width:100%;margin:0;padding:2px 0;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.qd-sech .lu{width:16px;height:16px;opacity:.6;flex:none}
+.qd-sech>span:first-of-type{flex:1;min-width:0}
+.qd-chev{display:inline-flex;flex:none;opacity:.55;transition:transform .15s}
+.qd-chev .lu{width:15px;height:15px;opacity:1}
+.qd-chev.open{transform:rotate(180deg)}
+.qd-secb{display:flex;flex-direction:column;gap:10px}
+.qd-secb[hidden]{display:none}
+.qd-resc{padding:10px 12px;gap:6px}
+.qd-resc .qd-res-sub{font-size:11.5px;margin-top:0}
+.qd-resc .qd-resgrid{gap:6px}
+.qd-resc .qd-rest{min-height:32px;padding:5px 8px;border-radius:9px;font-size:12.5px;gap:6px}
+.qd-resc .qd-rest.on{padding:4px 7px}
+.qd-resc .qd-resn{gap:6px}
+.qd-resc .qd-tag{font-size:11px;padding:1px 6px}
+.qd-resc #qd-rescall{height:38px!important;font-size:13.5px!important}
+.qd-keyc{padding:10px 14px}
+.qd-kl>div{gap:8px}
+.qd-sck{min-width:44px;padding:3px 8px;border:1px solid var(--qln);border-radius:7px;background:var(--qf);color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-align:center}
+.qd-sck:hover{border-color:var(--qb)}
+.qd-sck.wait{border-color:var(--qb);color:var(--qb)}
+.qd-scrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11.5px;opacity:.65}
+.qd-scrow .qd-lnk{gap:4px;font-size:12px;font-weight:600;opacity:.8}
