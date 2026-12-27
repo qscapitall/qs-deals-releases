@@ -1368,3 +1368,5 @@ html.sbmin #tabbar .qgrp .qgrp-ch{right:-2px;opacity:.35}
 .qd-rtog{position:absolute;top:50%;right:calc(var(--rw) + 22px + 1px);transform:translateY(-50%);z-index:5;width:18px;height:46px;border:1px solid var(--qln);border-radius:9px;background:var(--qf);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.7;padding:0}
 .qd-rtog:hover{opacity:1}.qd-rtog .lu{width:14px;height:14px;transition:transform .2s}.qd-b.rhide .qd-rtog{right:4px}.qd-b.rhide .qd-rtog .lu{transform:rotate(180deg)}
 @media (max-width:1250px){.qd-rtog{display:none}.qd-b{grid-template-columns:300px minmax(0,1fr)}}
+
+.qd-dnum span[contenteditable]{outline:none;cursor:text;caret-color:transparent}
