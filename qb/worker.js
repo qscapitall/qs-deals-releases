@@ -138,7 +138,8 @@ export async function hook(env, ev) {
 
 /* ---------- sending ---------- */
 async function sendOne(env, m) {
-  const j = await tx(env, '/messages', {method: 'POST', body: {from: e164(m.frm), to: e164(m.too), text: m.body}});
+  const body = {from: e164(m.frm), to: e164(m.too), text: m.body}; if (m.media && m.media.length) body.media_urls = m.media;
+  const j = await tx(env, '/messages', {method: 'POST', body});
   const dd = j.data || {}; return {tid: dd.id, seg: dd.parts || m.seg};
 }
 export async function tick(env, max = BATCH) {
@@ -227,25 +228,31 @@ async function api(env, me, path, b, url) {
       return {list: await all(env, `SELECT c.*, (SELECT name FROM camps WHERE id=c.camp) cname FROM convs c ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY lat DESC LIMIT ?`, ...a, Math.min(+b.n || 80, 300))}; }
     case 'conv': { const ph = ckey(b.ph); if (b.read) await run(env, 'UPDATE convs SET unread=0 WHERE ph=?', ph);
       return {conv: await one(env, 'SELECT c.*, (SELECT name FROM camps WHERE id=c.camp) cname FROM convs c WHERE ph=?', ph), msgs: (await all(env, "SELECT id,dir,frm,too,body,st,err,at,by FROM msgs WHERE too=? AND dir='out' AND st!='q' UNION ALL SELECT id,dir,frm,too,body,st,err,at,by FROM msgs WHERE too=? AND dir='in' ORDER BY id DESC LIMIT 200", ph, ph)).reverse(), opted: !!await one(env, 'SELECT 1 FROM optouts WHERE ph=?', ph)}; }
+    case 'media/up': { W(); const b64 = String(b.b64 || ''), type = String(b.type || 'application/octet-stream').slice(0, 80); if (!b64 || b64.length > 1.45e6) throw new Err('Files can be up to 1 MB');
+      await run(env, 'CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, type TEXT, name TEXT, data TEXT, at INTEGER)');
+      const id = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('') + '.' + (String(b.name || '').split('.').pop().replace(/[^a-z0-9]/gi, '').slice(0, 5) || 'bin');
+      await run(env, 'INSERT INTO media(id,type,name,data,at) VALUES(?,?,?,?,?)', id, type, String(b.name || '').slice(0, 120), b64, now());
+      return {url: new URL(url).origin + '/m/' + id, type}; }
+    case 'conv/del': { W(); const ph = ckey(b.ph); if (!ph) throw new Err('Pick a conversation'); await run(env, 'DELETE FROM msgs WHERE too=?', ph); await run(env, 'DELETE FROM convs WHERE ph=?', ph); return {ok: true}; }
     case 'label': W(); await run(env, 'UPDATE convs SET label=? WHERE ph=?', b.label || null, ckey(b.ph)); return {ok: true};
-    case 'send': { W(); if (/^g:/.test(String(b.ph || ''))) { const g = ckey(b.ph), list = g.slice(2).split(',').filter(Boolean), text = String(b.text || '').trim(); if (list.length < 2 || !text) throw new Err('Add a message');
+    case 'send': { W(); if (/^g:/.test(String(b.ph || ''))) { const g = ckey(b.ph), list = g.slice(2).split(',').filter(Boolean), text = String(b.text || '').trim(), media = (b.media || []).filter(u => /^https:\/\/[^/]+\/m\/[a-f0-9]+\.\w+$/.test(String(u))).slice(0, 5); if (list.length < 2 || (!text && !media.length)) throw new Err('Add a message');
         if (list.length > 8) throw new Err('Group texts can have up to 8 people');
         const cv = await one(env, 'SELECT * FROM convs WHERE ph=?', g), ns = await all(env, "SELECT ph FROM nums WHERE st='on' ORDER BY dflt DESC");
         const frm = d10(b.from) || (cv && ns.some(n => n.ph === cv.num) ? cv.num : ns[0] && ns[0].ph); if (!frm) throw new Err('No active number to send from');
-        const j = await tx(env, '/messages/group_mms', {method: 'POST', body: {from: e164(frm), to: list.map(e164), text}}), d = j.data || {};
-        await run(env, 'INSERT INTO msgs(tid,dir,frm,too,body,st,seg,est,at,sat,by) VALUES(?,?,?,?,?,?,?,?,?,?,?)', d.id || null, 'out', frm, g, text, 'sent', 1, 0.08, now(), now(), me.name);
-        if (cv) await run(env, 'UPDATE convs SET last=?, lat=?, num=?, unread=0 WHERE ph=?', text, now(), frm, g);
-        else await run(env, 'INSERT INTO convs(ph,name,num,last,lat,label) VALUES(?,?,?,?,?,?)', g, b.name || '', frm, text, now(), 'Group');
+        const j = await tx(env, '/messages/group_mms', {method: 'POST', body: Object.assign({from: e164(frm), to: list.map(e164), text}, media.length ? {media_urls: media} : {})}), d = j.data || {}, shown = [text, ...media.map(u => (/\.(jpe?g|png|gif|webp|heic)$/i.test(u) ? '[photo] ' : '[file] ') + u)].filter(Boolean).join('\n');
+        await run(env, 'INSERT INTO msgs(tid,dir,frm,too,body,st,seg,est,at,sat,by) VALUES(?,?,?,?,?,?,?,?,?,?,?)', d.id || null, 'out', frm, g, shown, 'sent', 1, 0.08, now(), now(), me.name);
+        if (cv) await run(env, 'UPDATE convs SET last=?, lat=?, num=?, unread=0 WHERE ph=?', shown, now(), frm, g);
+        else await run(env, 'INSERT INTO convs(ph,name,num,last,lat,label) VALUES(?,?,?,?,?,?)', g, b.name || '', frm, shown, now(), 'Group');
         return {ok: true, from: frm, ph: g}; }
-      const to = d10(b.ph), text = String(b.text || '').trim(); if (to.length !== 10 || !text) throw new Err('Add a number and a message');
+      const to = d10(b.ph), text = String(b.text || '').trim(), media = (b.media || []).filter(u => /^https:\/\/[^/]+\/m\/[a-f0-9]+\.\w+$/.test(String(u))).slice(0, 5); if (to.length !== 10 || (!text && !media.length)) throw new Err('Add a number and a message');
       if (await one(env, 'SELECT 1 FROM optouts WHERE ph=?', to)) throw new Err('This person opted out. You cannot text them.');
       const cv = await one(env, 'SELECT * FROM convs WHERE ph=?', to), ns = await all(env, "SELECT ph FROM nums WHERE st='on' ORDER BY dflt DESC");
       const frm = d10(b.from) || (cv && ns.some(n => n.ph === cv.num) ? cv.num : ns[0] && ns[0].ph); if (!frm) throw new Err('No active number to send from');
-      const S = await sets(env), sg = segs(text), m = {frm, too: to, body: text, seg: sg.n};
+      const S = await sets(env), sg = segs(text), m = {frm, too: to, body: text, seg: sg.n, media}, shown = [text, ...media.map(u => (/\.(jpe?g|png|gif|webp|heic)$/i.test(u) ? '[photo] ' : '[file] ') + u)].filter(Boolean).join('\n');
       const x = await sendOne(env, m);
-      await run(env, 'INSERT INTO msgs(tid,dir,frm,too,body,st,seg,est,at,sat,by,camp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', x.tid, 'out', frm, to, text, 'sent', x.seg, x.seg * (S.rate + S.fee), now(), now(), me.name, cv ? cv.camp : null);
-      if (cv) await run(env, 'UPDATE convs SET last=?, lat=?, num=?, unread=0 WHERE ph=?', text, now(), frm, to);
-      else await run(env, 'INSERT INTO convs(ph,name,num,last,lat,addr,lead) VALUES(?,?,?,?,?,?,?)', to, b.name || '', frm, text, now(), b.addr || '', b.lead || '');
+      await run(env, 'INSERT INTO msgs(tid,dir,frm,too,body,st,seg,est,at,sat,by,camp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', x.tid, 'out', frm, to, shown, 'sent', x.seg, media.length ? 0.02 : x.seg * (S.rate + S.fee), now(), now(), me.name, cv ? cv.camp : null);
+      if (cv) await run(env, 'UPDATE convs SET last=?, lat=?, num=?, unread=0 WHERE ph=?', shown, now(), frm, to);
+      else await run(env, 'INSERT INTO convs(ph,name,num,last,lat,addr,lead) VALUES(?,?,?,?,?,?,?)', to, b.name || '', frm, shown, now(), b.addr || '', b.lead || '');
       return {ok: true, from: frm}; }
     case 'camps': return {list: await all(env, 'SELECT * FROM camps ORDER BY id DESC LIMIT 100')};
     case 'camp/new': { A(); const nums = (b.nums || []).map(d10).filter(Boolean); if (!b.name || !nums.length) throw new Err('Name the campaign and pick at least one number');
@@ -359,6 +366,8 @@ export default {
         let ev = {}; try { ev = JSON.parse(raw); } catch (e) {} ctx.waitUntil(hook(env, ev)); return J({ok: true});
       }
       if (path === 'dev/poll') return J(await devPoll(env, url));
+      if (path.startsWith('m/')) { const r = await one(env, 'SELECT type, data FROM media WHERE id=?', path.slice(2).split('/')[0]); if (!r) return J({error: 'not found'}, 404);
+        const bin = Uint8Array.from(atob(r.data), c => c.charCodeAt(0)); return new Response(bin, {headers: {'Content-Type': r.type || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000', 'Access-Control-Allow-Origin': '*'}}); }
       if (path.startsWith('api/')) { const me = await who(req, env); let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) {} }
         return J(await api(env, me, path.slice(4), b, req.url)); }
       return J({error: 'not found'}, 404);

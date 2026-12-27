@@ -1410,3 +1410,18 @@ html.dark .ms{--mg:#26252a;--mgt:#fff}
 .ms-opt{padding:14px;text-align:center;font-size:13px;opacity:.7;border-top:1px solid var(--mln)}
 .ms-empty{margin:auto;text-align:center;padding:40px;opacity:.75}.ms-empty .lu.big{width:52px;height:52px;opacity:.3}.ms-empty p{max-width:340px;margin:8px auto 14px}
 @media (max-width:860px){.ms{grid-template-columns:minmax(0,1fr)}.ms-l{max-height:40vh}}
+/* 9.29 Apple emoji, attachments, right-click menu */
+img.ae{width:1.25em;height:1.25em;vertical-align:-.25em;margin:0 .03em;display:inline-block}
+.ms-cvb p img.ae{width:1.15em;height:1.15em}
+.ms-emo button img.ae{width:28px;height:28px;vertical-align:middle;margin:0}
+.ms-b.big{background:transparent!important;padding:0 2px;line-height:1.1}.ms-b.big img.ae{width:48px;height:48px;vertical-align:middle}.ms-b.big.e1 img.ae{width:64px;height:64px}
+.ms-b.pic{background:transparent!important;padding:0}.ms-b.pic .ms-img{max-width:260px;border-radius:16px;margin:0}
+.ms-file{display:inline-flex;align-items:center;gap:6px;padding:4px 0;text-decoration:underline}.ms-file .lu{width:15px;height:15px}
+.ms-att{display:flex;gap:8px;flex-wrap:wrap;padding:2px 2px 8px}
+.ms-atti{position:relative;height:64px;min-width:64px;border-radius:12px;overflow:hidden;background:rgba(127,127,127,.15);display:flex;align-items:center}
+.ms-atti img{height:64px;width:auto;display:block}.ms-atti span{display:flex;align-items:center;gap:5px;padding:0 26px 0 10px;font-size:12px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ms-atti span .lu{width:14px;height:14px;flex:none}
+.ms-atti button{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}.ms-atti button .lu{width:12px;height:12px}
+.ms-menu{position:fixed;z-index:9999;min-width:220px;padding:5px;border-radius:12px;background:var(--card,#fff);border:1px solid rgba(127,127,127,.2);box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+html.dark .ms-menu{background:#2c2c2e}
+.ms-menu button{width:100%;display:flex;align-items:center;gap:9px;border:0;background:transparent;color:inherit;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left}.ms-menu button:hover{background:rgba(127,127,127,.14)}.ms-menu button .lu{width:16px;height:16px;opacity:.8}
+.ms-menu button.del{color:#ff453a}
