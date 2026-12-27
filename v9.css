@@ -1549,3 +1549,7 @@ html:not(.dark) .qd-menu{background:#fff}
 .qd-m .qd-side{min-height:0;margin-top:14px}
 #qd-histcard .qd-hist{max-height:440px;overflow:auto}
 .qd-cnt{margin-left:2px}
+
+/* QDialer: hiding left sidebar must not collapse the centre/call panel */
+.qd-b.lhide{grid-template-columns:minmax(0,1fr)}
+.qd-b.lhide .qd-m{grid-column:1;min-width:0}
