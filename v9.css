@@ -2188,3 +2188,19 @@ html:not(.dark) #s-qdial .btn.pri{background:#3b82f6!important;border-color:#3b8
 html:not(.dark) #s-qdial .qa-txv{background:#f4f5f7;border-color:#e3e6ea}
 html:not(.dark) #s-qdial .qa-txv p{background:#f0f2f5}
 html:not(.dark) #s-qdial .qa-txv p.you{background:#dbe7fb}
+/* 9.44 mic card in the Dial tab */
+#s-qdial .qa-micc{display:flex;flex-direction:column;gap:10px}
+#s-qdial .qa-micc .lb{margin:0}
+#s-qdial .qa-micc .qd-micr{display:flex;align-items:center;gap:12px;margin:0;padding:0;border:0;background:none}
+#s-qdial .qa-micc .qd-micb{width:44px;height:44px;border-radius:50%;border:1px solid #2a2f38;background:#181b21;color:#e6e8eb;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+#s-qdial .qa-micc .qd-micb .lu{display:block!important;width:20px;height:20px}
+#s-qdial .qa-micc .qd-micb.off{background:#3a1d1f;border-color:#5b2528;color:#fca5a5}
+#s-qdial .qa-micc .qd-micr b{display:block;font-weight:600}
+#s-qdial .qa-micc .qd-micr small{color:#8a919c;font-size:12px}
+#s-qdial .qa-lvl{height:8px;border-radius:999px;background:#0e1014;border:1px solid #23272f;overflow:hidden}
+#s-qdial .qa-lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#84cc16 70%,#eab308);transition:width .08s}
+#s-qdial .qa-micc .qa-wide{margin-top:0}
+#s-qdial .qa-micc .qa-small{margin:-4px 0 0}
+html:not(.dark) #s-qdial .qa-micc .qd-micb{background:#fff;border-color:#d9dde3;color:#1f2329}
+html:not(.dark) #s-qdial .qa-micc .qd-micb.off{background:#fde2e2;border-color:#f5b5b5;color:#b42318}
+html:not(.dark) #s-qdial .qa-lvl{background:#eef1f5;border-color:#e3e6ea}

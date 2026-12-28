@@ -11678,7 +11678,11 @@ qdDialHtml = function () { const c = qdCfg(), d = QD.dnum || '', live = QD.cur |
     <div class="qd-dpad">${'123456789*0#'.split('').map(k => `<button data-dk="${k}">${k}</button>`).join('')}</div>
     <div class="qd-drow"><button class="btn qd-dcall" id="qd-dcall" ${live || ringing ? 'disabled' : ''}>Call</button><button class="btn qd-dhang" id="qd-dhang" ${QD.cur || ringing ? '' : 'disabled'}>Hang up</button></div>
     ${QD.wrap && !QD.cur ? '<p class="qd-dcid">Pick the result to finish this call.</p>' : ''}</div>
-    <div hidden><button id="qd-dmute"></button><input type="checkbox" id="qd-rsnd"><select id="qd-mics"></select><i id="qd-lvl"></i></div>`; };
+    <div class="qd-card qd-micc qa-micc"><span class="lb">Microphone</span><div class="qd-micr"><button class="qd-micb ${QD.muted ? 'off' : ''}" id="qd-dmute" title="Mute (${esc(qdScLabel(qdScKeys().mute))})">${lu(QD.muted ? 'mic-off' : 'mic')}</button><div><b>${QD.muted ? 'Mic muted' : 'Mic on'}</b><small>${QD.muted ? 'They can’t hear you. Click or press M' : 'Click or press M to mute'}</small></div></div>
+      <select id="qd-mics" class="qa-in" aria-label="Microphone"><option value="">Default microphone</option></select>
+      <div class="qa-lvl" title="How loud the mic hears you"><i id="qd-lvl"></i></div>
+      <button class="btn qa-wide" id="qd-mtest">Test my mic</button><p class="mu qa-small" id="qd-mtst">Records 3 seconds of you talking, then plays it back.</p>
+      <input type="checkbox" id="qd-rsnd" hidden></div>`; };
 
 /* centre: ringing card, call view and results like the mockup */
 const QDA_LN = {dial: 'dialing', ring: 'ringing', live: 'connected', na: 'no answer', busy: 'busy', fail: 'failed', dropped: 'dropped', vm: 'voicemail'};
@@ -11964,6 +11968,18 @@ document.addEventListener('click', async e => { const b = e.target.closest && e.
   if (!(tx && tx.length)) { toast('This transcript is not on this computer'); return; }
   box.innerHTML = tx.map(y => `<p class="${y.who === 'you' ? 'you' : ''}"><small>${y.who === 'you' ? 'You' : 'Them'}${ta ? ' · ' + esc(qdT(Math.max(0, y.t - ta))) : ''}</small>${esc(y.text)}</p>`).join('') + `<button class="qa-a" data-qdtxcp="${i}">Copy</button>`; box.hidden = false; });
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-qdtxcp]'); if (!b) return; const x = QD.hist[+b.dataset.qdtxcp]; if (x && x.tx) { copyText(qdaTxText(x.tx, x.ta)); toast('Transcript copied'); } });
+/* 9.44 Dial tab: microphone card with mute, mic picker, live level and a 3-second test */
+async function qdaMicTest(btn) { const st = $('#qd-mtst'); if (QD.cur || QD.lines.some(x => !x.end)) return toast('Finish the call first'); const id = qdCfg().micId; let s;
+  try { s = await navigator.mediaDevices.getUserMedia({audio: id ? {deviceId: {exact: id}} : true}); } catch (e) { try { s = await navigator.mediaDevices.getUserMedia({audio: true}); } catch (e2) { if (st) st.textContent = 'Chrome is blocking the mic. Click the mic icon in the address bar and pick Allow.'; return; } }
+  btn.disabled = true; if (st) st.textContent = 'Recording… say something'; const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(s).connect(an);
+  const buf = new Uint8Array(512), lv = $('#qd-lvl'); let peak = 0, raf; const tick = () => { an.getByteTimeDomainData(buf); let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i] - 128)); peak = Math.max(peak, m); if (lv) lv.style.width = Math.min(100, m / 64 * 100) + '%'; raf = requestAnimationFrame(tick); }; tick();
+  const rec = new MediaRecorder(s), ch = []; rec.ondataavailable = e => ch.push(e.data); const done = new Promise(r => { rec.onstop = r; }); rec.start(); let left = 3; const cd = setInterval(() => { left--; if (st && left > 0) st.textContent = 'Recording… ' + left; }, 1000);
+  await new Promise(r => setTimeout(r, 3000)); clearInterval(cd); rec.stop(); await done; cancelAnimationFrame(raf); s.getTracks().forEach(t => t.stop()); try { ac.close(); } catch (e) {} if (lv) lv.style.width = '0%';
+  const name = (s.getAudioTracks()[0] || {}).label || 'your mic';
+  if (peak < 4) { if (st) st.textContent = `No sound came in from ${name}. Pick another mic above, or check it isn't muted in Windows.`; btn.disabled = false; return; }
+  if (st) st.textContent = 'Playing it back…'; const au = new Audio(URL.createObjectURL(new Blob(ch, {type: rec.mimeType || 'audio/webm'})));
+  au.onended = () => { if (st) st.textContent = (peak < 12 ? 'Works, but you sound quiet. Move closer or pick another mic. ' : 'Your mic works. ') + '(' + name + ')'; btn.disabled = false; }; au.play().catch(() => { btn.disabled = false; }); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-mtest'); if (b) qdaMicTest(b); });
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
