@@ -11538,6 +11538,63 @@ function qdPipPaint() { const w = QD.pip; if (!w || w.closed) return; const inc 
     body.querySelector('#m').onclick = () => qdMute(); body.querySelector('#h').onclick = () => qdHang(); }
   else body.innerHTML = `<div class="w idle"><div class="av">${ic('phone-call')}</div><div class="t"><small>QDialer</small><b>${QD.ready ? 'Ready for calls' : 'Connecting…'}</b><p>Who's calling shows here</p></div></div>`; }
 setInterval(() => { try { qdPipPaint(); } catch (e) {} }, 500);
+/* 9.33 QDialer layout mockups: open app.quicksellhomesllc.com/?qdmock — click-through demo using the real QDialer look; nothing is dialed and nothing is saved */
+const QM = {o: 0, st: 'ring', i: 0, t0: 0, iv: 0, pick: ''};
+const QM_IDEAS = [['Focus mode', 'One big call card, nothing else. Settings live behind the gear. Keyboard does it all: 1–9 logs the result and dials the next one.'],
+  ['Queue + call', 'Your next leads line up on the left: who is ringing, callbacks due, second tries. Click anyone to call them next.'],
+  ['Call + property', 'Half the screen is the house: map, your list facts, Zillow and SpotCrime, so you never leave the call.'],
+  ['Dial bar on every page', 'QDialer shrinks to a slim bar on top of any page. Keep working in Leads or Deals while it dials; the bar opens up when someone answers.'],
+  ['One-step wrap-up', 'When the call ends, one panel does it all: result, callback time, follow-up text and notes. Then Save & next.']];
+function qmLeads() { const all = (typeof LL !== 'undefined' && LL.all || []).filter(l => l.ph && l.ph.length && l.owner).slice(0, 8);
+  return all.length ? all.map(l => ({n: qdNm(l.owner), d: l.ph[0].d, a: leadAddr(l), x: Object.entries(l.x || {}).filter(([k, v]) => String(v == null ? '' : v).trim() && String(v).length < 40).slice(0, 6), l}))
+    : [{n: 'Norman Bakeman', d: '3135550142', a: '22174 Moross Rd, Detroit, MI 48236', x: [['Beds', '3'], ['Baths', '1'], ['Sq ft', '1,120'], ['Year built', '1951']]}, {n: 'Sarah Mitchell', d: '3135550187', a: '9 Oakman Blvd, Detroit, MI', x: []}, {n: 'Joseph Wutkowski', d: '6095550110', a: '61 Lake St, Trenton, NJ', x: []}, {n: 'Thomas Minch', d: '2165550133', a: '412 Elm Ave, Cleveland, OH', x: []}]; }
+function qmOpen() { if ($('#qm')) return; const d = document.createElement('div'); d.id = 'qm'; document.body.append(d); QM.leads = qmLeads(); qmDraw();
+  document.addEventListener('keydown', qmKeys); }
+function qmClose() { clearInterval(QM.iv); document.removeEventListener('keydown', qmKeys); const d = $('#qm'); if (d) d.remove(); }
+function qmKeys(e) { if (!$('#qm') || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
+  if (k === 'escape') return qmClose(); if (QM.st === 'ring' && (k === ' ' || k === 'enter')) { e.preventDefault(); qmGo('live'); }
+  else if (QM.st === 'live' && k === 'h') qmGo('wrap'); else if ((QM.st === 'live' || QM.st === 'wrap') && /^[1-9]$/.test(k)) qmGo('next'); }
+function qmGo(s) { clearInterval(QM.iv); if (s === 'next') { QM.i = (QM.i + 1) % QM.leads.length; s = 'ring'; QM.pick = ''; } QM.st = s;
+  if (s === 'live') { QM.t0 = Date.now(); QM.iv = setInterval(() => { const e = $('#qm-tmr'); if (e) e.textContent = qdT(Date.now() - QM.t0); }, 1000); } qmDraw(); }
+const qmL = () => QM.leads[QM.i % QM.leads.length];
+function qmState() { return QM.st === 'ring' ? 'Ringing…' : QM.st === 'live' ? `Connected · <span id="qm-tmr">${qdT(Date.now() - QM.t0)}</span>` : QM.st === 'vm' ? 'Voicemail dropped' : 'Call ended'; }
+function qmCard(big) { const L = qmL(), on = QM.st === 'live';
+  return `<div class="qd-live ${on ? 'on' : 'wrap'} ${big ? 'qm-big' : ''}"><div class="qd-lh"><span class="qd-chip">${on ? '<span class="qd-dot"></span>' : ''}${qmState()}</span></div>
+    <div class="qd-who"><div class="qd-av">${esc(qdIni(L.n))}</div><div><h2>${esc(L.n)}<button class="qd-ear">${lu('ear')}</button></h2><p>${lu('phone')}${esc(fmtPh(L.d))}<span>${lu('map-pin')}${esc(L.a)}</span></p></div></div>
+    ${QM.st === 'ring' ? `<div class="qd-ctl"><button class="qd-cb qm-ans" data-qm="live">${lu('phone')}<span>They answered</span></button><button class="qd-cb" data-qm="vm">${lu('voicemail')}<span>Voicemail</span></button><button class="qd-cb" data-qm="next">${lu('skip-forward')}<span>No answer</span></button></div><p class="qm-hint">Press Space when they answer</p>`
+    : on ? `<div class="qd-ctl"><button class="qd-cb">${lu('mic')}<span>Mute</span></button><button class="qd-cb">${lu('pause')}<span>Hold</span></button><button class="qd-cb">${lu('grid-3x3')}<span>Keypad</span></button><button class="qd-cb">${lu('voicemail')}<span>Voicemail</span></button><button class="qd-cb end" data-qm="wrap">${lu('phone-off')}<span>Hang up (H)</span></button></div>`
+    : QM.st === 'vm' ? `<div class="qd-ctl"><button class="qd-cb" data-qm="next">${lu('skip-forward')}<span>Next lead</span></button></div>` : ''}
+    ${on || QM.st === 'wrap' ? `<textarea class="qd-note" rows="2" placeholder="Notes for this call"></textarea>` : ''}
+    ${on || QM.st === 'wrap' ? `<div class="qd-outs">${qdOuts().slice(0, 9).map((o, i) => `<button data-qm="next" class="o-${o[2] || 'k'}"><kbd>${i + 1}</kbd>${lu(o[3] || 'tag')}<span>${esc(o[1])}</span></button>`).join('')}</div>` : ''}</div>`; }
+function qmQueue() { return `<div class="qd-card qm-q"><h3>${lu('list-ordered')}Up next</h3>${QM.leads.slice(0, 7).map((L, i) => { const cur = i === QM.i % QM.leads.length; return `<button class="qm-qi ${cur ? 'on' : ''}" data-qmi="${i}"><div class="qd-av sm">${esc(qdIni(L.n))}</div><div><b>${esc(L.n)}</b><small>${cur ? qmState().replace(/<[^>]+>/g, '') : ['New lead', 'Callback due 4 PM', '2nd try', 'New lead', 'Voicemail Mon', 'New lead', '3rd try'][i]}</small></div></button>`; }).join('')}<p class="qm-hint">Click anyone to call them next</p></div>`; }
+function qmProp() { const L = qmL(); return `<div class="qd-card qm-prop"><iframe loading="lazy" src="https://maps.google.com/maps?q=${encodeURIComponent(L.a)}&t=k&z=19&output=embed"></iframe>
+    <div class="qm-facts">${(L.x.length ? L.x : [['Beds', '—'], ['Baths', '—'], ['Sq ft', '—'], ['Year built', '—']]).map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+    <div class="qd-row"><button class="btn sm">${lu('house')}Zillow</button><button class="btn sm">${lu('shield-alert')}SpotCrime</button><button class="btn sm">${lu('binoculars')}Street View</button></div></div>`; }
+function qmWrap() { const L = qmL(), f = L.n.split(' ')[0];
+  return `<div class="qd-card qm-wrap"><h3>${lu('circle-check')}Wrap up · ${esc(L.n)}</h3>
+    <small class="qm-lb">1 · How did it go?</small><div class="qd-chips">${qdOuts().slice(0, 7).map(o => `<button data-qmp="${esc(o[1])}" class="${QM.pick === o[1] ? 'on' : ''}">${esc(o[1])}</button>`).join('')}</div>
+    <small class="qm-lb">2 · Call back</small><div class="qd-chips">${['No callback', 'Tomorrow 10 AM', 'In 3 days', 'Next week'].map((t, i) => `<button class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+    <small class="qm-lb">3 · Text them now</small><div class="qm-sms">Hi ${esc(f)}, it's Omar. Thanks for your time today. I'll send you the offer on ${esc(L.a.split(',')[0])} shortly.</div>
+    <small class="qm-lb">4 · Notes</small><textarea class="qd-note" rows="2" placeholder="Price, condition, timeline"></textarea>
+    <div class="qd-row qm-end"><button class="btn" data-qm="next">Skip</button><button class="btn pri" data-qm="next">${lu('check')}Save &amp; next lead</button></div></div>`; }
+function qmHead(slim) { return `<div class="qd-h"><b class="qd-ti">${lu('phone-call')}QDialer</b><span class="qd-pill g"><i></i>Connected</span>${slim ? '<span class="qd-cid">List <b>Detroit owners · 944 left</b></span>' : ''}<div class="qd-stats"><div><small>Dials today</small><b>48</b></div><div><small>Connects</small><b>6</b></div><div><small>Talk time</small><b>12:40</b></div><div><small>Spent today</small><b>$0.31</b></div></div><button class="btn sm">${lu('pause')}Pause</button><button class="btn sm">${lu('settings')}${slim ? '' : 'Settings'}</button></div>`; }
+function qmDraw() { const d = $('#qm'); if (!d) return; const o = QM.o, L = qmL(); let body = '';
+  if (o === 0) body = `${qmHead(true)}<div class="qm-one">${QM.st === 'wrap' ? qmWrap() : qmCard(true)}</div>`;
+  if (o === 1) body = `${qmHead(true)}<div class="qm-g2">${qmQueue()}<div>${QM.st === 'wrap' ? qmWrap() : qmCard()}</div></div>`;
+  if (o === 2) body = `${qmHead(true)}<div class="qm-g3"><div>${QM.st === 'wrap' ? qmWrap() : qmCard()}</div>${qmProp()}</div>`;
+  if (o === 3) body = `<div class="qm-bar ${QM.st === 'live' ? 'live' : ''}"><b class="qd-ti">${lu('phone-call')}QDialer</b><span class="qd-chip">${QM.st === 'live' ? '<span class="qd-dot"></span>' : ''}${qmState()}</span><b>${esc(L.n)}</b><span class="mu">${esc(fmtPh(L.d))} · ${esc(L.a.split(',')[0])}</span><span style="flex:1"></span>
+      ${QM.st === 'ring' ? `<button class="btn sm qm-g" data-qm="live">${lu('phone')}They answered</button><button class="btn sm" data-qm="next">No answer</button>` : QM.st === 'live' ? `<button class="btn sm">${lu('mic')}</button><button class="btn sm qm-r" data-qm="wrap">${lu('phone-off')}Hang up</button>` : ''}</div>
+    ${QM.st === 'live' ? `<div class="qm-barx">${qmCard()}</div>` : QM.st === 'wrap' ? `<div class="qm-barx">${qmWrap()}</div>` : ''}
+    <div class="qd-card qm-fake"><h3>${lu('users')}Leads (you keep working here)</h3>${QM.leads.slice(0, 8).map(x => `<div class="qm-fr"><div class="qd-av sm">${esc(qdIni(x.n))}</div><b>${esc(x.n)}</b><span>${esc(x.a)}</span></div>`).join('')}</div>`;
+  if (o === 4) body = `${qmHead(true)}<div class="qm-one">${QM.st === 'wrap' ? qmWrap() : qmCard(true)}${QM.st === 'live' ? '<p class="qm-hint">Hang up to see the one-step wrap-up</p>' : ''}</div>`;
+  d.innerHTML = `<div class="qm-top"><b>${lu('layout-dashboard')}Dialer mockups</b>${QM_IDEAS.map(([t], i) => `<button class="${i === o ? 'on' : ''}" data-qmo="${i}"><kbd>${i + 1}</kbd>${t}</button>`).join('')}<span style="flex:1"></span><button data-qmx>${lu('x')}Close</button></div>
+    <p class="qm-why">${lu('lightbulb')}${esc(QM_IDEAS[o][1])} <span class="mu">Demo only: nobody is called and nothing is saved.</span></p><div class="qd qm-body">${body}</div>`;
+  d.querySelectorAll('[data-qmo]').forEach(b => b.onclick = () => { QM.o = +b.dataset.qmo; QM.st = 'ring'; clearInterval(QM.iv); qmDraw(); });
+  d.querySelectorAll('[data-qm]').forEach(b => b.onclick = () => qmGo(b.dataset.qm));
+  d.querySelectorAll('[data-qmi]').forEach(b => b.onclick = () => { QM.i = +b.dataset.qmi; qmGo('ring'); });
+  d.querySelectorAll('[data-qmp]').forEach(b => b.onclick = () => { QM.pick = b.dataset.qmp; qmDraw(); });
+  d.querySelector('[data-qmx]').onclick = () => { qmClose(); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }; }
+if (/qdmock/.test(location.search)) { let n = 0; const t = setInterval(() => { n++; if ((typeof LL !== 'undefined' && LL.all && LL.all.length) || n > 30) { clearInterval(t); qmOpen(); } }, 500); }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
