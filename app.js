@@ -11597,6 +11597,10 @@ function qdUpNextHtml() { const it = QD.queue && QD.queue[0]; if (!it) return ''
 if (/[?&]dialer\b/.test(location.search)) { document.documentElement.classList.add('dialer-only'); document.title = 'QDialer · QS Deals';
   let n = 0; const t = setInterval(() => { n++; if ($('#tabbar [data-go="qdial"]') && typeof go === 'function' && $('#s-qdial')) { clearInterval(t); try { go('qdial'); } catch (e) {} } else if (n > 60) clearInterval(t); }, 250);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#tabbar [data-go]'); if (b && b.dataset.go !== 'qdial' && b.dataset.go !== 'msgs') { e.preventDefault(); e.stopPropagation(); location.href = '/'; } }, true); }
+/* 9.37 header buttons as plain words, like the approved mockup */
+function qdSndLabel() { const b = $('#qd-snd'); if (!b) return; const off = qdCfg().ringSnd === false; const t = off ? 'Sounds off' : 'Sounds on'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('off', off); }
+{ const _st = qdSndToggle; qdSndToggle = function () { const r = _st.apply(this, arguments); qdSndLabel(); return r; }; }
+{ const _rr = qdRender; qdRender = function () { const r = _rr.apply(this, arguments); qdSndLabel(); return r; }; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

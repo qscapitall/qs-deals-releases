@@ -1639,3 +1639,9 @@ html.dialer-only #tabbar,html.dialer-only .topbar,html.dialer-only header.top,ht
 html.dialer-only main,html.dialer-only .main{margin-left:0!important;padding-left:0!important}
 html.dialer-only #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
 html.dialer-only main.screens{grid-column:1!important;grid-row:1!important}
+/* header: plain word buttons, no icons or arrows (mockup) */
+#s-qdial .qd-h .btn.sm .lu,#s-qdial .qd-h .qd-txb .lu{display:none!important}
+#s-qdial .qd-h .btn.sm,#s-qdial .qd-h .qd-txb,#s-qdial .qd-snd{height:30px!important;padding:0 10px!important;font-size:12.5px!important;font-weight:500!important;border-radius:9px!important;background:#181b21!important;border:1px solid #2a2f38!important;color:#e6e8eb!important;gap:6px;width:auto!important}
+html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,html:not(.dark) #s-qdial .qd-snd{background:#f3f4f6!important;border-color:#d9dce1!important;color:#1f2329!important}
+#s-qdial .qd-snd.off{color:#9aa1ab!important}
+#s-qdial .qd-h .btn.sm:hover,#s-qdial .qd-snd:hover{filter:brightness(1.15)}
