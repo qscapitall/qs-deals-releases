@@ -37,7 +37,7 @@
       var parts = tgt.split('|'), last = parts[0], first = parts[1] || '', done = false;
       j.rows.forEach(function (r) { if (done || r.s !== 'q' || !r.in) return;
         var who = ((r.in.owner || '') + ' ' + (r.in.first || '') + ' ' + (r.in.last || '')).toUpperCase();
-        if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'skip'; done = true; } });
+        if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'none'; done = true; } });
       if (done) { j.i = j.rows.filter(function (r) { return r.s !== 'q'; }).length; j.paused = true; j.running = false; saveJob(j);
         sessionStorage.removeItem('qs_skipfix_target'); sessionStorage.setItem('qs_skipfix_resume', '1');
         if (!sessionStorage.getItem('qs_skipfix_skiploaded')) { sessionStorage.setItem('qs_skipfix_skiploaded', '1');
@@ -47,6 +47,7 @@
     (function cleanStored() {
       var j = loadJob(); if (!j || !j.rows) return;
       var changed = false;
+      j.rows.forEach(function (r) { if (r.s === 'skip') { r.s = 'none'; changed = true; } });
       j.rows.forEach(function (r) {
         if (r.s !== 'q' || !r.in) return;
         if (r.in.first && r.in.last) { var n = fixName(r.in.first, r.in.last);
@@ -61,7 +62,9 @@
     })();
     var curName = function () {
       var e = document.querySelector('#s-skip .skcur');
-      return e ? e.textContent.replace(/Looking up/i, '').trim() : '';
+      var t = e ? e.textContent.replace(/Looking up/i, '').trim() : '';
+      if (t && !/^(Paused|Finished|Stopped)/i.test(t)) { try { sessionStorage.setItem('qs_skipfix_lastcur', t); } catch (err) {} return t; }
+      try { return sessionStorage.getItem('qs_skipfix_lastcur') || ''; } catch (err) { return ''; }
     };
     var toast2 = function (m) { var t = document.querySelector('#toast'); if (t) { t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2200); } };
     var skipping = false;
@@ -70,8 +73,8 @@
       var done = false;
       j.rows.forEach(function (r) { if (done || r.s !== 'q' || !r.in) return;
         var who = ((r.in.owner || '') + ' ' + (r.in.first || '') + ' ' + (r.in.last || '')).toUpperCase();
-        if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'skip'; done = true; } });
-      if (!done) { var q = j.rows.find(function (r) { return r.s === 'q'; }); if (q) { q.s = 'skip'; done = true; } }
+        if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'none'; done = true; } });
+      if (!done) { var q = j.rows.find(function (r) { return r.s === 'q'; }); if (q) { q.s = 'none'; done = true; } }
       if (done) { j.i = j.rows.filter(function (r) { return r.s !== 'q'; }).length; j.paused = true; j.running = false; saveJob(j); }
       return done;
     };
@@ -82,7 +85,7 @@
       var last = parts.length ? parts[parts.length - 1] : '', first = parts[0] || '';
       sessionStorage.setItem('qs_skipfix_target', last + '|' + first);
       sessionStorage.removeItem('qs_skipfix_skiploaded');
-      toast2('Skipping this person…');
+      toast2('Marking not found. Moving on…');
       markSkip(last, first);
       var pause = document.querySelector('#s-skip .skrun [data-skpause]');
       if (pause) pause.click();
@@ -96,6 +99,7 @@
       if (e.target.closest && e.target.closest('[data-skcont]')) userPaused = false;
     }, true);
     var lastKey = '', clicks = 0, nextAt = 0, waits = [15000, 30000, 60000, 120000, 300000];
+    var stuckKey = '', stuckSince = 0;
     var alarmT = null, alarmOn = false;
     var setAlarm = function (on) {
       if (on === alarmOn) return; alarmOn = on;
@@ -128,6 +132,13 @@
           wrap.querySelector('#sk-alarm-sound').onchange = function (e) { try { localStorage.setItem('qs_skAlarm', e.target.value); } catch (err) {} chime(e.target.value); };
           wrap.querySelector('#sk-alarm-test').onclick = function () { chime(wrap.querySelector('#sk-alarm-sound').value); };
         }
+        /* time watchdog: same person, count not moving for 2 minutes while Running = stuck, skip them */
+        var ring0 = document.querySelector('#s-skip .skring2');
+        var sKey = curName() + '|' + (ring0 ? ring0.textContent : '');
+        if (sKey !== stuckKey) { stuckKey = sKey; stuckSince = Date.now(); }
+        else if (pause && curName() && !skipping && Date.now() - stuckSince > 120000) {
+          toast2('Stuck on this person 2 minutes. Marking not found and moving on'); stuckSince = Date.now(); skipCurrent(); return;
+        }
         setAlarm(!!cont && !userPaused);
         if (!cont || userPaused || skipping) return;
         var resume = sessionStorage.getItem('qs_skipfix_resume');
@@ -137,7 +148,7 @@
         if (Date.now() < nextAt) return;
         sessionStorage.removeItem('qs_skipfix_resume');
         clicks++;
-        if (clicks >= 5) { toast2('Stuck on this person 5 times. Skipping them and moving on'); clicks = 0; lastKey = ''; skipCurrent(); return; }
+        if (clicks >= 5) { toast2('Stuck on this person 5 times. Marking not found and moving on'); clicks = 0; lastKey = ''; skipCurrent(); return; }
         toast2('Skip trace stopped. Continuing by itself…');
         nextAt = Date.now() + waits[Math.min(clicks, waits.length - 1)];
         cont.click();
