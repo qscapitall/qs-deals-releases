@@ -11295,7 +11295,7 @@ function qdTxSide(ln, who, stream, th) {
   try { const ac = ln.txAc, src = ac.createMediaStreamSource(stream), an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an); const buf = new Float32Array(an.fftSize);
     const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
     let mr = null, t0 = 0, loud = 0, ch = [];
-    const begin = () => { ch = []; try { mr = new MediaRecorder(stream, mime ? {mimeType: mime} : undefined); } catch (e) { mr = null; return; } const st = t0; mr.ondataavailable = e => e.data.size && ch.push(e.data); mr.onstop = () => { const b = new Blob(ch, {type: 'audio/webm'}), dur = Date.now() - st; if (dur > 500 && b.size > 1500) qdTxSend(ln, who, b, st); }; mr.start(); };
+    const begin = () => { ch = []; try { mr = new MediaRecorder(stream, Object.assign(mime ? {mimeType: mime} : {}, {audioBitsPerSecond: 16000})); } catch (e) { mr = null; return; } const st = t0; mr.ondataavailable = e => e.data.size && ch.push(e.data); mr.onstop = () => { const b = new Blob(ch, {type: 'audio/webm'}), dur = Date.now() - st; if (dur > 500 && b.size > 1500) qdTxSend(ln, who, b, st); }; mr.start(); };
     const tick = () => { if (!ln.txOn) { clearInterval(iv); if (mr && mr.state !== 'inactive') try { mr.stop(); } catch (e) {} return; }
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; const rms = Math.sqrt(s / buf.length), now = Date.now();
       if (rms > th) loud = now;
