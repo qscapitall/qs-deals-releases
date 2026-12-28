@@ -3738,7 +3738,7 @@ const lPutMany = (store, arr) => arr.length ? ltx(store, 'readwrite', s => { arr
 const lDel = (store, id) => ltx(store, 'readwrite', s => s.delete(id));
 async function leadsLoad() {
   const ns = TEAM_NS || '';
-  try { const [lists, leads] = await Promise.all([lGetAll('lists'), lGetAll('leads')]); LL.lists = lists.filter(x => !x.del).sort((a, b) => a.cr - b.cr); LL.all = leads.filter(l => !l.del); }
+  try { const [lists, leads] = await Promise.all([lGetAll('lists'), lGetAll('leads')]); LL.lists = lists.filter(x => !x.del).sort((a, b) => a.cr - b.cr); LL.all = leads.filter(l => l && !l.del && (l.ph || l.l || l.owner || l.addr)); /* skip blank broken records */ LL.all.forEach(l => { if (!Array.isArray(l.ph)) l.ph = []; }); }
   catch (e) { LL.lists = []; LL.all = []; }
   if (Team.on && Team.me && mLists(Team.me) !== 'all') { const bad = LL.lists.filter(x => !listOk(x.id)).map(x => x.id);
     if (bad.length) { const gone = LL.all.filter(l => bad.includes(l.l)); LL.lists = LL.lists.filter(x => !bad.includes(x.id)); LL.all = LL.all.filter(l => !bad.includes(l.l));
