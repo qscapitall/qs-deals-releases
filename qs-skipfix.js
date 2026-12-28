@@ -116,7 +116,7 @@
     setInterval(function () {
       try {
         var pause = document.querySelector('#s-skip .skrun [data-skpause]');
-        var cont = document.querySelector('#s-skip .skrun [data-skcont]');
+        var cont = document.querySelector('#s-skip .skrun [data-skcont]') || document.querySelector('#s-skip [data-skcont]');
         var anchor = pause || cont;
         if (anchor && !document.querySelector('#sk-skipone-btn')) {
           var b = document.createElement('button'); b.className = 'btn sm'; b.id = 'sk-skipone-btn'; b.textContent = 'Skip this person';
