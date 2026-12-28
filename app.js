@@ -10943,9 +10943,12 @@ function qdStatsPaint() { const st = $('#qd-stats'); if (!st) return; const vals
 /* wallet: your Telnyx balance and what it went down by today (calls and texts both come out of it) */
 function qdWalletHtml() { const w = QD.wal; if (!w || w.bal == null) return `<div class="qd-wal" title="Your Telnyx balance shows here once texting (QBlast) is connected">${lu('wallet')}<span><small>Spent today</small><b>—</b></span></div>`;
   return `<div class="qd-wal ${w.bal < 5 ? 'low' : ''}" title="Telnyx balance ${qbMoney(w.bal)}. Spent today on calls and texts: ${qbMoney(w.spent)}">${lu('wallet')}<span><small>Spent today</small><b>${qbMoney(w.spent)}</b></span><span class="qd-walb"><small>Balance</small><b>${qbMoney(w.bal)}</b></span></div>`; }
-async function qdWallet() { try { if (!(typeof qbUrl === 'function' && qbUrl())) return; const st = await qbApi('status'); const v = st && st.bal && st.bal.v; if (v == null) return;
-  const k = KEY + '.qdbal', t = qdDay(); let b = qdRead(k); if (!b || b.day !== t) b = {day: t, start: v, last: v}; if (v > b.last + 0.009) b.start += v - b.last; /* a top-up isn't spending */ b.last = v;
-  try { localStorage.setItem(k, JSON.stringify(b)); } catch (e) {} QD.wal = {bal: v, spent: Math.max(0, b.start - v)}; qdStatsPaint(); } catch (e) {} }
+async function qdWallet() { try { if (!(typeof qbUrl === 'function' && qbUrl())) return; const st = await qbApi('status'); const sb = st && st.bal; if (!sb) return; const v = Math.round((sb.bal != null && +sb.bal > 0 ? +sb.bal : +sb.v) * 100) / 100; if (!isFinite(v)) return;
+  /* settled balance only: Telnyx's "available credit" moves up and down with temporary holds, which made the numbers jump */
+  const k = KEY + '.qdbal2', t = qdDay(); let b = qdRead(k); if (!b || b.day !== t) b = {day: t, start: v, last: v, sp: 0};
+  if (v >= b.last + 1) b.start += v - b.last; /* a real top-up (a dollar or more) isn't spending */ else if (v > b.last) v === v; b.last = v;
+  b.sp = Math.max(b.sp || 0, Math.round(Math.max(0, b.start - v) * 100) / 100); /* spent today only goes up */
+  try { localStorage.setItem(k, JSON.stringify(b)); } catch (e) {} QD.wal = {bal: v, spent: b.sp}; qdStatsPaint(); } catch (e) {} }
 function qdBindMenus() { const c = qdCfg();
   $$('#qd-resmenu [data-qdres]').forEach(b => b.onclick = () => qdResSelect(b.dataset.qdres));
   $$('#qd-setmenu [data-qdset]').forEach(b => b.onclick = e => { const a = b.dataset.qdset;
