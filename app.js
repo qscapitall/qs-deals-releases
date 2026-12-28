@@ -11958,8 +11958,8 @@ var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', 
 if (BOOT_LEAD) { let n = 0; const tm = setInterval(() => { n++; try { if (LL.ready && LL.byId && LL.byId.get(BOOT_LEAD)) { clearInterval(tm); if (S.ui.tab === 'leads' && !frOn()) { LL.sel = BOOT_LEAD; openLead(BOOT_LEAD); renderLeadsSoon(); } } } catch (e) {} if (n > 40) clearInterval(tm); }, 500); }
 go(BOOT_TAB);
 $('.app').classList.remove('in');
-setTimeout(() => $('#splash').classList.add('out'), 650);
+setTimeout(() => { const s = $('#splash'); if (s) s.classList.add('out'); }, 650);
 setTimeout(() => { $('#app').classList.add('in'); go(BOOT_TAB); }, 680);
-setTimeout(() => $('#splash').remove(), 1000);
+setTimeout(() => { const s = $('#splash'); if (s) s.remove(); }, 1000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
