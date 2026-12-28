@@ -55,8 +55,8 @@
         if (r.in.owner) { var t = String(r.in.owner).replace(/,/g, ' ').split(/\s+/).filter(function (x) { return x.length > 1 && !SUF[x.toUpperCase()]; });
           if (t.length >= 2 && t.join(' ') !== r.in.owner) { r.in.owner = t.join(' '); changed = true; } }
       });
-      if (changed && !sessionStorage.getItem('qs_skipfix_cleaned')) {
-        saveJob(j); sessionStorage.setItem('qs_skipfix_cleaned', '1'); sessionStorage.setItem('qs_skipfix_resume', '1');
+      if (changed && !sessionStorage.getItem('qs_skipfix_cleaned2')) {
+        saveJob(j); sessionStorage.setItem('qs_skipfix_cleaned2', '1'); sessionStorage.setItem('qs_skipfix_resume', '1');
         setTimeout(function () { location.reload(); }, 400);
       }
     })();
