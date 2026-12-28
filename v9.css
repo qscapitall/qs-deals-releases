@@ -1640,3 +1640,4 @@ html:not(.dark) #s-qdial .qd-ltabs button.on,html:not(.dark) #s-qdial .qd-seg bu
 .qd-upnw{display:flex;gap:10px;align-items:center}.qd-upnw b{display:block;font-size:14px}.qd-upnw small{display:block;font-size:12px;opacity:.65}
 .qd-upq{display:block;margin-top:10px;font-size:11.5px;opacity:.55}
 #qd-upnext:empty{display:none}
+#s-qdial .qd-barhide,#s-qdial .qd-ltog{display:none!important}

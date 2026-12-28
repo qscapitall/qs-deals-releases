@@ -11048,7 +11048,7 @@ function qdCenterSwap(m) { const fields = {}; m.querySelectorAll('input,textarea
   const nt2 = $('#qd-trs'); if (nt2) nt2.scrollTop = trsEnd ? nt2.scrollHeight : trsScroll;
   if (m.scrollTop !== mScroll) m.scrollTop = mScroll;
   if (fid) { const e = document.getElementById(fid); if (e) { e.focus({preventScroll: true}); try { if (ss != null) e.setSelectionRange(ss, se2); } catch (x) {} } } }
-function qdLHide() { try { return localStorage.getItem(KEY + '.qdlhide') === '1'; } catch (e) { return false; } }
+function qdLHide() { return false; /* layout A: the sidebar always shows */ }
 document.addEventListener('click', e => { if (!e.target.closest) return;
   const lb = e.target.closest('#qd-ltog,[data-qdlhide]');
   if (lb) { const g = lb.closest('.qd-b'); if (!g) return; const h = lb.id === 'qd-ltog' ? false : true;
