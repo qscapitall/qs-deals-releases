@@ -12091,7 +12091,7 @@ function qdaBlockMsg(why) { const w = String(why || '');
     : /402|funds/i.test(w) ? 'Your Telnyx balance is too low. Add funds in Telnyx, then press Try again.'
     : /403/.test(w) ? 'Telnyx refused the calls (403). The caller ID number may not be on your calling connection, or the account level does not allow it.'
     : 'Telnyx ended 3 rounds of calls in a row before they rang (' + w + ').';
-  return tip + ' Nobody was charged, and those numbers went back in the list.'; }
+  return tip + ' Those numbers went back in the list.'; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
