@@ -1915,3 +1915,10 @@ html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,ht
 #s-qdial .qd-dial.qda .qd-dpad button{width:auto!important;height:46px!important;aspect-ratio:auto!important;border-radius:9px!important;display:flex;align-items:center;justify-content:center}
 #s-qdial .qd-dial.qda .qd-dpad button small{display:none}
 #s-qdial .qd-dial.qda .qd-drow .btn{width:100%!important}
+#s-qdial .qd-review.qda,#s-qdial .qd-review.qda .qd-rvlist{max-width:none!important;margin:0!important;text-align:left!important;width:100%;box-sizing:border-box}
+#s-qdial .qda-rvh,#s-qdial .qd-rvtabs.qda{justify-content:flex-start!important}
+#s-qdial .qd-dial.qda,#s-qdial .qd-dial.qda>*{width:100%!important;max-width:none!important;box-sizing:border-box;margin-left:0!important;margin-right:0!important}
+#s-qdial .qd-dial.qda .qd-dpad{grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important}
+#s-qdial .qd-dial.qda .qd-dpad button{width:auto!important;height:46px!important;aspect-ratio:auto!important;border-radius:9px!important;display:flex;align-items:center;justify-content:center}
+#s-qdial .qd-dial.qda .qd-dpad button small{display:none}
+#s-qdial .qd-dial.qda .qd-drow .btn{width:100%!important}
