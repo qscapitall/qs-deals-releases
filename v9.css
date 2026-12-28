@@ -2220,3 +2220,10 @@ html:not(.dark) #s-qdial .qa-lvl{background:#eef1f5;border-color:#e3e6ea}
 #s-qdial #qd-cscr .dscr-b{min-height:260px;max-height:none;font-size:14.5px;line-height:1.6;padding:14px 16px}
 #s-qdial #qd-cscr .smic .lu,#s-qdial #qd-cscr .dscr-i .lu{display:inline-block!important}
 html:not(.dark) #s-qdial .qa-scrh{border-color:#e3e6ea}
+/* 9.45 resizable transcript + script, property buttons */
+#s-qdial .qd-txc.qda .qd-trs{resize:vertical!important;overflow:auto!important;min-height:80px;max-height:80vh}
+#s-qdial #qd-cscr .dscr-b{resize:vertical!important;overflow:auto!important;height:300px;min-height:100px;max-height:85vh}
+#s-qdial .qa-prop2{padding:12px!important}
+#s-qdial .qa-pbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#s-qdial .qa-pbtns .btn{height:38px;padding:0 6px}
+#s-qdial .qa-prop2 .qa-small{margin:8px 0 0}

@@ -11713,7 +11713,7 @@ function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur
   const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Hear how to say the name">Say it</button>' : ''}</h2>
     <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr">${esc(it.addr)}${sp ? '<button class="btn sm" id="qd-eara" title="Hear the address">Say it</button>' : ''}</p>` : ''}
     ${qdaFactGrid(facts)}${lastTxt ? `<p class="qa-last">${esc(lastTxt)}</p>` : ''}</div>`;
-  const prop = `<div class="qd-card qa-prop"><div class="qa-pvt">${qpwTabsHtml(QD.pv || QPW.tab, 'data-qdpv')}<button class="qpw-pop" data-qpwpop title="Pop out: drag it, resize it, make it full size">⤢</button></div><div class="qpw-in" id="qd-pvsv"></div></div>`;
+  const prop = `<div class="qd-card qa-prop qa-prop2"><span class="lb">Property</span><div class="qa-pbtns">${[['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button class="btn" data-qpwopen="${k}">${n}</button>`).join('')}</div><p class="mu qa-small">Opens in a window right here. Drag it, resize it, or make it full size.</p></div>`;
   const ctl = on ? `<div class="qd-ctl qda">
       <button class="qd-cb m ${QD.muted ? 'act' : ''}" id="qd-mute">${QD.muted ? 'Unmute' : 'Mute'}<span class="k">${K('mute')}</span></button>
       <button class="qd-cb h ${QD.held ? 'act' : ''}" id="qd-hold">${QD.held ? 'Resume' : 'Hold'}<span class="k">${K('hold')}</span></button>
@@ -11838,7 +11838,7 @@ function qpwTabsHtml(cur, attr) { return [['zil', 'Zillow'], ['sv', 'Street View
 function qpwGeo() { try { return JSON.parse(localStorage.getItem(KEY + '.qpw') || 'null'); } catch (e) { return null; } }
 function qpwOpen(pl, tab) { if (!pl) return; QPW.pl = pl; if (tab) QPW.tab = tab; let w = $('#qpw');
   if (!w) { w = document.createElement('div'); w.id = 'qpw'; w.className = 'qpw'; document.body.append(w); const g = qpwGeo() || {};
-    const W = Math.min(g.w || 560, innerWidth - 40), H = Math.min(g.h || 460, innerHeight - 40);
+    const W = Math.min(g.w || Math.round(innerWidth * .55), innerWidth - 40), H = Math.min(g.h || Math.round(innerHeight * .78), innerHeight - 40);
     Object.assign(w.style, {width: W + 'px', height: H + 'px', left: Math.max(10, Math.min(g.l != null ? g.l : innerWidth - W - 24, innerWidth - 120)) + 'px', top: Math.max(10, Math.min(g.t != null ? g.t : 70, innerHeight - 60)) + 'px'});
     try { new ResizeObserver(() => { if (w.classList.contains('max') || w.hidden) return; clearTimeout(QPW.rs); QPW.rs = setTimeout(() => qpwSave(w), 300); }).observe(w); } catch (e) {} }
   w.hidden = false; qpwPaint(); }
@@ -11996,6 +11996,14 @@ async function qdaMicTest(btn) { const st = $('#qd-mtst'); if (QD.cur || QD.line
   if (st) st.textContent = 'Playing it back…'; const au = new Audio(URL.createObjectURL(new Blob(ch, {type: rec.mimeType || 'audio/webm'})));
   au.onended = () => { if (st) st.textContent = (peak < 12 ? 'Works, but you sound quiet. Move closer or pick another mic. ' : 'Your mic works. ') + '(' + name + ')'; btn.disabled = false; }; au.play().catch(() => { btn.disabled = false; }); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-mtest'); if (b) qdaMicTest(b); });
+/* 9.45 property buttons open the built-in window; transcript and script boxes can be resized (remembered) */
+document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; let b;
+  if ((b = t.closest('#s-qdial [data-qpwopen]'))) { const live = QD.cur || QD.wrap; if (!live) return; qpwOpen(qdLeadOf(live.it) || {owner: live.it.name, addr: live.it.addr, city: ''}, b.dataset.qpwopen); return; }
+  if ((b = t.closest('#s-qdial [data-qdrt="sv"]'))) { e.stopImmediatePropagation(); const it = qdaTarget(); if (it) qpwOpen(qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''}, 'sv'); return; }
+}, true);
+function qdaSizable(el, key) { if (!el || el.dataset.sz) return; el.dataset.sz = 1; try { const h = +localStorage.getItem(KEY + '.' + key); if (h > 60) el.style.height = h + 'px'; } catch (e) {}
+  try { new ResizeObserver(() => { clearTimeout(el._szt); el._szt = setTimeout(() => { const h = Math.round(el.getBoundingClientRect().height); if (h > 60) try { localStorage.setItem(KEY + '.' + key, h); } catch (e) {} }, 300); }).observe(el); } catch (e) {} }
+{ const _bp2 = qdBindProp; qdBindProp = function () { const r = _bp2.apply(this, arguments); try { qdaSizable($('#qd-trs'), 'qdtrsh'); qdaSizable($('#qd-cscr .dscr-b'), 'qdscrh'); } catch (e) {} return r; }; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
