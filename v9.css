@@ -2208,3 +2208,4 @@ html:not(.dark) #s-qdial .qa-lvl{background:#eef1f5;border-color:#e3e6ea}
 #s-qdial .qd-b.calling.manual .qd-l{display:flex!important}
 #s-qdial .qd-callg.qda.nocl{grid-template-columns:minmax(0,1fr) 330px}
 @media (max-width:1250px){#s-qdial .qd-callg.qda.nocl{grid-template-columns:minmax(0,1fr)}}
+#s-qdial .qd-trs .qd-txl.live p{opacity:.65;font-style:italic}

@@ -11270,8 +11270,8 @@ async function qdSvEmbed(l, box) {
     new google.maps.StreetViewPanorama(d, {pano: g.pano.id, pov: {heading: bearing({lat: g.pano.lat, lon: g.pano.lon}, g.house), pitch: 5}, zoom: 0.6, addressControl: false, fullscreenControl: true, motionTracking: false, linksControl: true});
   } catch (e) { if (box.isConnected) map(); }
 }
-const qdTxState = ln => ln.txErr ? ln.txErr : ln.txOn ? (ln.tx && ln.tx.length ? 'Listening' : 'Listening… words show up a few seconds after they are said') : ln.tx && ln.tx.length ? 'Call ended' : 'Starts when the call connects';
-const qdTxRows = ln => (ln.tx || []).map(x => `<div class="qd-txl ${x.who}"><small>${x.who === 'you' ? 'You' : 'Them'} · ${esc(qdT(Math.max(0, x.t - (ln.ta || x.t))))}</small><p>${esc(x.text)}</p>${x.flag ? `<small class="qd-txf">${esc(x.flag)}</small>` : ''}</div>`).join('') || '<p class="mu">Nothing said yet.</p>';
+const qdTxState = ln => ln.txErr ? ln.txErr : ln.txOn ? (ln.tx && ln.tx.length ? 'Listening · Chrome speech' : 'Listening… words show up as they are said') : ln.tx && ln.tx.length ? 'Call ended' : 'Starts when the call connects';
+const qdTxRows = ln => (ln.tx || []).map(x => `<div class="qd-txl ${x.who}${x.live ? ' live' : ''}"><small>${x.who === 'you' ? 'You' : 'Them'} · ${esc(qdT(Math.max(0, x.t - (ln.ta || x.t))))}</small><p>${esc(x.text)}</p>${x.flag ? `<small class="qd-txf">${esc(x.flag)}</small>` : ''}</div>`).join('') || '<p class="mu">Nothing said yet.</p>';
 function qdTxPaint(ln) { if ((QD.cur || QD.wrap) !== ln) return; const b = $('#qd-trs'), s = $('#qd-txs');
   if (s) { const v = qdTxState(ln); if (s.textContent !== v) s.textContent = v; }
   if (b) { const html = qdTxRows(ln);
@@ -11282,13 +11282,22 @@ function qdTxPaint(ln) { if ((QD.cur || QD.wrap) !== ln) return; const b = $('#q
     btn.onclick = () => { const lv = QD.cur || QD.wrap; if (lv) { copyText((lv.tx || []).map(x => (x.who === 'you' ? 'You: ' : 'Them: ') + x.text).join('\n')); toast('Transcript copied'); } };
     hd.append(btn); } } }
 const QD_JUNK = /^(thank you\.?|thanks for watching!?|you|bye\.?|\.+|okay\.?|um+\.?|uh+\.?|hmm+\.?|\[.*\]|\(.*\))$/i;
+/* live transcript with Chrome's own speech recognition (Google, free): one listener on your mic, one on their audio */
 async function qdTxStart(ln) {
-  if (ln.txOn || !window.MediaRecorder) return; ln.tx = ln.tx || []; ln.txOn = true; ln.txErr = '';
-  let key = null; try { key = await aiKey(); } catch (e) {}
-  if (!key || !/^gsk_/.test(key)) { ln.txOn = false; ln.txErr = 'Needs the team’s Groq AI key (Settings › AI)'; return qdTxPaint(ln); }
-  if (!ln.txOn) return; ln.txKey = key; ln.txAc = new (window.AudioContext || window.webkitAudioContext)();
+  if (ln.txOn) return; ln.tx = ln.tx || []; ln.txErr = ''; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { ln.txErr = 'This browser can’t write the transcript. Use Google Chrome'; return qdTxPaint(ln); }
+  ln.txOn = true; ln.srs = [];
   const you = ln.ls || QD.mic, them = (ln.el && ln.el.srcObject) || (ln.call && ln.call.remoteStream);
-  if (you) qdTxSide(ln, 'you', you, 0.02); if (them) qdTxSide(ln, 'them', them, 0.012);
+  const run = (who, stream) => { const track = stream && stream.getAudioTracks()[0]; if (!track) return false; const r = new SR(); r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; let map = {}, fails = 0;
+    r.onstart = () => { map = {}; };
+    r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i], txt = String(res[0].transcript || '').trim(); if (!txt) continue; let x = map[i];
+        if (!x) { x = map[i] = {who, text: txt, t: Date.now(), live: true}; ln.tx.push(x); } x.text = txt.charAt(0).toUpperCase() + txt.slice(1); x.live = !res.isFinal; }
+      fails = 0; ln.txErr = ''; ln.tx.sort((p, q) => p.t - q.t); qdTxPaint(ln); };
+    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { ln.txErr = 'Chrome blocked the transcript. Allow the microphone for this site'; qdTxPaint(ln); } else if (e.error === 'network') { ln.txErr = 'Transcript paused: no connection to Google'; qdTxPaint(ln); } };
+    r.onend = () => { Object.values(map).forEach(x => { x.live = false; }); if (ln.txOn && track.readyState === 'live' && fails < 20) { fails++; setTimeout(() => { if (ln.txOn) try { r.start(track); } catch (er) {} }, 300); } else qdTxPaint(ln); };
+    try { r.start(track); ln.srs.push(r); return true; } catch (er) { console.error('qd tx', who, er); return false; } };
+  const okY = run('you', you), okT = run('them', them);
+  if (!okY && !okT) { ln.txOn = false; ln.txErr = 'Update Chrome to see the transcript (needs Chrome 135 or newer)'; }
   qdTxPaint(ln);
 }
 function qdTxSide(ln, who, stream, th) {
@@ -11313,7 +11322,7 @@ async function qdTxSend(ln, who, blob, t) {
     ln.txErr = ''; ln.tx.push({who, text, t}); ln.tx.sort((a, b) => a.t - b.t); qdTxPaint(ln);
   } catch (e) {}
 }
-function qdTxStop(ln) { if (!ln) return; ln.txOn = false; setTimeout(() => { try { (ln.txIv || []).forEach(clearInterval); ln.txAc && ln.txAc.close(); } catch (e) {} qdTxPaint(ln); }, 300); }
+function qdTxStop(ln) { if (!ln) return; ln.txOn = false; (ln.srs || []).forEach(r => { try { r.stop(); } catch (e) {} }); setTimeout(() => { (ln.tx || []).forEach(x => { x.live = false; }); try { (ln.txIv || []).forEach(clearInterval); ln.txAc && ln.txAc.close(); } catch (e) {} qdTxPaint(ln); }, 300); }
 /* 9.28 Free caller card (your own data + area code), Save contact, and Messages: one-to-one and group texts, iPhone style */
 const GEO = {p: null, d: null};
 const ST_AB = {Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC','Washington D.C.':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY','Puerto Rico':'PR'};
@@ -11953,7 +11962,7 @@ function qdaTxPick(text) { const t = String(text || ''), out = []; const W = {tw
   if (v >= 5000 && v < 5e7) out.push(['price', 'Price said: $' + v.toLocaleString('en-US'), 'Asking around $' + v.toLocaleString('en-US') + '.']);
   const n = t.match(/\bneeds?\s+(?:a\s+)?(?:new\s+)?(roof|furnace|boiler|water heater|windows?|plumbing|electrical|foundation|kitchen|bathroom|paint|repairs?|work)\b/i);
   if (n) out.push(['cond', 'Condition noted: needs ' + n[1].toLowerCase(), 'Needs ' + (/repairs?|work/i.test(n[1]) ? '' : 'a new ') + n[1].toLowerCase() + '.']); return out; }
-{ const _tp = qdTxPaint; qdTxPaint = function (ln) { try { (ln.tx || []).forEach(x => { if (x.who === 'you' || x.qp) return; x.qp = 1; const f = qdaTxPick(x.text); if (!f.length) return; x.flag = f.map(y => y[1]).join(' · ') + ' · added to notes';
+{ const _tp = qdTxPaint; qdTxPaint = function (ln) { try { (ln.tx || []).forEach(x => { if (x.who === 'you' || x.qp || x.live) return; x.qp = 1; const f = qdaTxPick(x.text); if (!f.length) return; x.flag = f.map(y => y[1]).join(' · ') + ' · added to notes';
       const add = f.map(y => y[2]).filter(s => !String(QD.noteDraft || '').includes(s)); if (add.length) { QD.noteDraft = [QD.noteDraft, ...add].filter(Boolean).join('\n'); const n = $('#qd-note'); if (n && document.activeElement !== n) n.value = QD.noteDraft; } }); } catch (e) {} return _tp.apply(this, arguments); }; }
 
 /* 9.43 the transcript stays after the call: saved next to the recording on this computer, readable from Calls */
