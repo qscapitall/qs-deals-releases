@@ -10899,7 +10899,7 @@ function qdInRingStart() { if (QD.irg || !qdSfxOn('inc')) return; try { const ac
 function qdInRingStop() { const r = QD.irg; if (!r) return; QD.irg = null; clearInterval(r.iv); try { r.o.stop(); r.g.disconnect(); } catch (e) {} }
 /* ---- screen ---- */
 /* names in the order you say them: county lists write LAST FIRST (GERALD MICHAEL → Michael Gerald, BAKEMAN, NORMAN → Norman Bakeman) */
-const qdNm = n => { const t = String(n || '').trim(); if (!t) return ''; if (/\b(llc|inc|corp|co|company|trust|ltd|lp|llp|bank|church|city|county|holdings|properties|investments?|group|partners|estate)\b/i.test(t)) return tcase(t).replace(/\bLlc\b/g, 'LLC'); try { return sayName(t).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]) || t; } catch (e) { return t; } };
+const qdNm = n => { const t = String(n || '').trim(); if (!t) return ''; if (/\b(llc|inc|corp|co|company|trust|ltd|lp|llp|bank|church|city|county|holdings|properties|investments?|group|partners|estate)\b/i.test(t)) return tcase(t).replace(/\bLlc\b/g, 'LLC'); try { const r = sayName(t).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]) || t; return typeof qdaOrderName === 'function' ? qdaOrderName(r) : r; } catch (e) { return t; } };
 const qdT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const qdIni = n => String(n || '?').split(/[\s,]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 function qdStatePill() { const m = {off: ['Not connected', 'r'], conn: ['Connecting…', 'a'], ready: ['Connected', 'g'], err: ['Login failed', 'r']}[QD.st] || ['Not connected', 'r']; return `<span class="qd-pill ${m[1]}" data-st="${QD.st}"><i></i>${m[0]}</span>`; }
@@ -11709,7 +11709,7 @@ function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur
   const lastTxt = last ? `Last call ${fmtWhen(last.t)}: ${said ? '"' + said + '"' : last.n ? '"' + String(last.n).slice(0, 90) + '"' : (LOUT_NAME[last.o] || last.o || '')}` : said ? '"' + said + '"' : '';
   const tz = qdaTheirTime(it), nx = QD.queue && QD.queue[0] ? qdNm(QD.queue[0].name || '') : '', pv = QD.pv || 'zil';
   const facts = qdaFactsIt(it, l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]);
-  const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Click: first name · Double-click: last name">Say it</button>' : ''}</h2>
+  const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Click: first name · Double-click: last name">Say it</button><button class="btn sm qa-nmsw" id="qd-nmsw" title="Name in the wrong order? Switch it. The dialer learns from this">⇄</button>' : ''}</h2>
     <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr"><span id="qd-addrtxt">${esc(it.addr)}</span>${sp ? '<button class="btn sm" id="qd-eara" title="Hear the street name">Say it</button>' : ''}</p>` : ''}
     ${qdaFactGrid(facts)}${lastTxt ? `<p class="qa-last">${esc(lastTxt)}</p>` : ''}</div>`;
   const prop = `<div class="qd-card qa-prop qa-prop2"><span class="lb">Property</span><div class="qa-pbtns">${[['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button class="btn" data-qpwopen="${k}">${n}</button>`).join('')}</div><p class="mu qa-small">Opens in a window right here. Drag it, resize it, or make it full size.</p></div>`;
@@ -12009,7 +12009,7 @@ function qdaSay(text) { const t = String(text || '').trim(); if (!t) return; try
   try { const a = new Audio(); a.crossOrigin = 'anonymous'; a.src = 'https://qblast.qsdeals.workers.dev/tts?q=' + encodeURIComponent(t); QD.sayA = a; let fb = false; const old = () => { if (fb || QD.sayA !== a) return; fb = true; qdaSayOld(t); };
     a.onerror = old; a.play().catch(old); setTimeout(() => { if (a.readyState < 2 && !a.played.length) { a.pause(); old(); } }, 2500); } catch (e) { qdaSayOld(t); } }
 function qdaSayOld(text) { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .95; const v = speechSynthesis.getVoices().find(x => /en-US/i.test(x.lang) && /Google|Natural|Aria|Jenny|Guy/i.test(x.name)) || speechSynthesis.getVoices().find(x => /en-US/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
-function qdaNameParts(raw) { const full = sayName(raw) || String(raw || ''); if (/\b(L L C|Inc\.|Corp|Trust|Ltd|L P|Bank|Church|Holdings|Properties|Investments?)\b/i.test(full)) return {first: full, last: full};
+function qdaNameParts(raw) { const full = qdNm(raw) || sayName(raw) || String(raw || ''); if (/\b(L L C|Inc\.|Corp|Trust|Ltd|L P|Bank|Church|Holdings|Properties|Investments?)\b/i.test(full)) return {first: full, last: full};
   const w = full.replace(/\s+(Junior|Senior|the \w+)$/, '').split(' ').filter(x => x && !/^[A-Z]\.$/.test(x)); return {first: w[0] || full, last: w[w.length - 1] || full}; }
 function qdaStreetSay(addr) { const street = String(addr || '').split(',')[0]; return String(sayAddr({addr: street, city: ''}) || '').split(',')[0].trim(); }
 document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const live = QD.cur || QD.wrap; let b;
@@ -12026,6 +12026,29 @@ async function qdaFullAddr(it) { if (!it || !it.addr) return; const l = qdLeadOf
     if (p.length >= 4 && num && p[0].startsWith(num + ' ')) it.addr = tcase(p[0]) + ', ' + tcase(p[1]) + ', ' + p[2].toUpperCase() + ' ' + p[3]; }
   const live = QD.cur || QD.wrap, el = $('#qd-addrtxt'); if (el && live && live.it === it && el.textContent !== it.addr) el.textContent = it.addr; }
 { const _bp3 = qdBindProp; qdBindProp = function () { const r = _bp3.apply(this, arguments); const live = QD.cur || QD.wrap; if (live) qdaFullAddr(live.it); return r; }; }
+/* 9.47 names in the right order: first name first, using US first-name and surname counts (SSA baby names, Census surnames); ⇄ fixes one and teaches the dialer */
+const QDA_NM = {d: null, p: null};
+function qdaNmLoad() { if (QDA_NM.p) return QDA_NM.p; QDA_NM.p = fetch('/qd/names.json').then(r => r.json()).then(d => { QDA_NM.d = d.f || d; QDA_NM.s = new Set(String(d.s || '').split(' ')); try { QD.keys.m = ''; QD.histSig = ''; if (S.ui.tab === 'qdial') qdRender(); } catch (e) {} }).catch(() => {}); return QDA_NM.p; }
+function qdaP(t) { const k = String(t).toLowerCase().replace(/[^a-z]/g, ''); if (!k) return .1; const L = qdCfg().nmL || {}; if (L[k] != null) return +L[k]; const d = QDA_NM.d; if (d && d[k] != null) return d[k] / 100; if (QDA_NM.s && QDA_NM.s.has(k)) return .02; return .5; }
+function qdaOrderName(s) { s = String(s || '').trim(); if (!s) return s; const ov = (qdCfg().nmO || {})[s.toLowerCase()]; if (ov) return ov; if (!QDA_NM.d) return s;
+  if (/\b(llc|inc|corp|trust|ltd|lp|llp|bank|church|holdings|properties|investments?|group|partners|estate|company|city|county)\b/i.test(s)) return s;
+  const m = s.match(/^(.*?)((?:\s+(?:Jr\.|Sr\.|II|III|IV))?)((?:\s*&.*)?)$/); if (!m) return s; const core = m[1], suf = m[2] || '', rest = m[3] || '';
+  const w = core.split(' ').filter(Boolean); if (w.length < 2 || w.length > 4) return s; const isI = x => /^[A-Za-z]\.?$/.test(x);
+  const idx = w.map((x, i) => i).filter(i => !isI(w[i])); if (idx.length < 2) return s;
+  const lastOf = i => i === idx[0] ? idx[idx.length - 1] : idx[0], score = i => qdaP(w[i]) * (1 - qdaP(w[lastOf(i)]));
+  const keep = score(idx[0]); let best = idx[0], bs = keep; idx.forEach(i => { const v = score(i); if (v > bs) { bs = v; best = i; } });
+  if (best === idx[0] || bs < keep * 1.4 + .05) return s; const last = lastOf(best);
+  return [w[best], ...w.filter((x, i) => i !== best && i !== last), w[last]].join(' ') + suf + rest; }
+qdaNmLoad();
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-nmsw'); if (!b) return; e.stopImmediatePropagation(); const live = QD.cur || QD.wrap; if (!live) return;
+  const base = (() => { try { return sayName(String(live.it.name || '').trim()).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]); } catch (er) { return String(live.it.name || ''); } })();
+  const cur = qdNm(live.it.name), m = cur.match(/^(.*?)((?:\s+(?:Jr\.|Sr\.|II|III|IV))?)((?:\s*&.*)?)$/), w = (m ? m[1] : cur).split(' ').filter(Boolean); if (w.length < 2) return;
+  const isI = x => /^[A-Za-z]\.?$/.test(x), real = w.filter(x => !isI(x)); if (real.length < 2) return;
+  const next = [real[real.length - 1], ...w.filter(x => x !== real[real.length - 1] && x !== real[0]), real[0]].join(' ') + (m ? (m[2] || '') + (m[3] || '') : '');
+  const c = qdCfg(); c.nmO = c.nmO || {}; c.nmO[base.toLowerCase()] = next; c.nmL = c.nmL || {}; const k = x => x.toLowerCase().replace(/[^a-z]/g, '');
+  c.nmL[k(real[real.length - 1])] = .99; c.nmL[k(real[0])] = .01; qdSaveCfg();
+  const h2 = $('#qd-m .qa-owner h2'); if (h2 && h2.firstChild && h2.firstChild.nodeType === 3) h2.firstChild.textContent = qdNm(live.it.name);
+  QD.histSig = ''; try { qdHistPaint(); } catch (er) {} toast('Saved: ' + qdNm(live.it.name) + '. Names like this will show the same way from now on'); }, true);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

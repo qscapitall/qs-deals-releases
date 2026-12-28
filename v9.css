@@ -2254,3 +2254,4 @@ html:not(.dark) #s-qdial .qd-trs .qd-txl.them small{color:#b42318!important}
 #s-qdial .qd-trs .qd-txl{overflow:visible!important;flex:none!important;max-height:none!important;min-height:min-content}
 #s-qdial .qd-trs .qd-txl p{overflow:visible!important;max-height:none!important;white-space:pre-wrap;word-break:break-word}
 #s-qdial .qd-trs{scroll-behavior:smooth}
+#s-qdial .qa-owner h2 .qa-nmsw{padding:0 8px!important;font-size:13px!important}
