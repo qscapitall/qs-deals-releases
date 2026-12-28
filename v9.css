@@ -2179,3 +2179,12 @@ html:not(.dark) #s-qdial .qd-dial.qda .qd-dhang{background:#fde2e2!important;bor
 html:not(.dark) #s-qdial .qa-rvbar .qa-call{background:#16a34a!important;border-color:#16a34a!important}
 html:not(.dark) #s-qdial .qd-go .qa-pause{background:#dde2e8!important;border-color:#dde2e8!important;color:#1f2329!important}
 html:not(.dark) #s-qdial .btn.pri{background:#3b82f6!important;border-color:#3b82f6!important}
+#s-qdial .qa-txb{font-size:12px;margin-left:6px}
+#s-qdial .qa-txv{margin-top:8px;padding:10px;border-radius:10px;background:#0e1014;border:1px solid #23272f;display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+#s-qdial .qa-txv[hidden]{display:none}
+#s-qdial .qa-txv p{margin:0;max-width:88%;padding:7px 10px;border-radius:12px;background:#20242c;font-size:12.5px;line-height:1.4;align-self:flex-start}
+#s-qdial .qa-txv p.you{align-self:flex-end;background:#1c2a44}
+#s-qdial .qa-txv p small{display:block;font-size:10.5px;color:#8a919c;margin-bottom:2px}
+html:not(.dark) #s-qdial .qa-txv{background:#f4f5f7;border-color:#e3e6ea}
+html:not(.dark) #s-qdial .qa-txv p{background:#f0f2f5}
+html:not(.dark) #s-qdial .qa-txv p.you{background:#dbe7fb}
