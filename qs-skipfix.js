@@ -98,7 +98,7 @@
       if (e.target.closest && e.target.closest('[data-skpause]')) userPaused = true;
       if (e.target.closest && e.target.closest('[data-skcont]')) userPaused = false;
     }, true);
-    var lastKey = '', clicks = 0, nextAt = 0, waits = [15000, 30000, 60000, 120000, 300000];
+    var lastKey = '', clicks = 0, nextAt = 0, waits = [3000, 5000, 10000, 20000, 30000];
     var stuckKey = '', stuckSince = 0;
     var alarmT = null, alarmOn = false;
     var setAlarm = function (on) {
@@ -148,7 +148,7 @@
         if (Date.now() < nextAt) return;
         sessionStorage.removeItem('qs_skipfix_resume');
         clicks++;
-        if (clicks >= 5) { toast2('Stuck on this person 5 times. Marking not found and moving on'); clicks = 0; lastKey = ''; skipCurrent(); return; }
+        if (clicks >= 3) { toast2('Stuck on this person 3 times. Marking not found and moving on'); clicks = 0; lastKey = ''; skipCurrent(); return; }
         toast2('Skip trace stopped. Continuing by itself…');
         nextAt = Date.now() + waits[Math.min(clicks, waits.length - 1)];
         cont.click();
