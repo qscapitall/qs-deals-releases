@@ -10684,10 +10684,12 @@ function qdOnCall(call) {
 function qdCheckDone() {
   if (!QD.lines.length || !QD.lines.every(x => x.end) || QD.cur || QD.wrap) return;
   const fast = QD.lines.filter(x => x.fast);
-  if (fast.length && fast.length === QD.lines.length) { /* Telnyx stopped every call before it rang: put them back, pause, explain */
+  if (fast.length && fast.length === QD.lines.length) { QD.blockRun = (QD.blockRun || 0) + 1; QD.blockWhy = fast.map(x => x.why).filter(Boolean);
+    /* one round declined = those phones refused the call (spam blockers, carrier filters): mark them and keep dialing. Only 3 rounds in a row means Telnyx itself is stopping calls */
+    if (QD.blockRun < 3 && QD.run) { fast.forEach(x => { const h = QD.hist.find(h => h.it === x.it); if (h) { h.o = 'Failed'; h.why = x.why; } }); QD.lines = []; qdPaint(); setTimeout(qdBatch, 1500); return; }
     fast.forEach(x => { qdRequeue(x.it); QD.hist = QD.hist.filter(h => h.it !== x.it); });
-    QD.alert = fast[0].why || 'Ended right away'; QD.lines = []; QD.paused = true; QD.pauseAt = Date.now(); qdPaint(); qdSessSave(); return; }
-  QD.lines = []; qdPaint(); setTimeout(qdBatch, 900);
+    QD.alert = fast[0].why || 'Ended right away'; QD.blockRun = 0; QD.lines = []; QD.paused = true; QD.pauseAt = Date.now(); qdPaint(); qdSessSave(); return; }
+  QD.blockRun = 0; QD.lines = []; qdPaint(); setTimeout(qdBatch, 900);
 }
 function qdBeep(f = 880, ms = 160) { if (qdCfg().ringSnd === false) return; try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.value = .06; o.connect(g); g.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, ms); } catch (e) {} }
 function qdHang() { const ln = QD.cur; if (ln) { try { ln.call.hangup(); } catch (e) {} return; } QD.lines.forEach(x => { if (!x.end && x.call) { x.st = 'dropped'; x.why = 'You hung up'; if (!x.manual) { x.stopped = true; qdRequeue(x.it); } try { x.call.hangup(); } catch (e) {} } }); if (QD.run && !QD.paused) qdPause(); qdPaint(); }
@@ -11078,7 +11080,7 @@ function qdCenterHtml() {
         <div class="qd-row"><input type="datetime-local" id="qd-cbt" class="qd-in"><button class="btn pri" id="qd-cbset">${lu('check')}Set</button></div></div>` : ''}
       <div class="qd-outs">${outs.map((o, i) => `<button data-qdo="${o[0]}" class="o-${o[2] || 'k'}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${lu(o[3] || 'tag')}<span>${esc(o[1])}</span></button>`).join('')}</div></div>${qdSideHtml(live)}`; }
   if (QD.review && !QD.run) return qdReviewHtml();
-  const banner = QD.alert ? `<div class="qd-alert"><div class="qd-ai">${lu('zap')}</div><div class="qd-at"><b>Telnyx blocked the calls</b><p>${esc(QD.alert)}. Nobody was called, and the numbers went back in the list. Most often the Telnyx account isn't on the Paid level yet.</p><div class="qd-row"><button class="btn pri" id="qd-retry">${lu('rotate-ccw')}Try again</button><a class="btn" href="https://portal.telnyx.com/#/account/account-levels" target="_blank" rel="noopener">Check Telnyx account</a></div></div></div>`
+  const banner = QD.alert ? `<div class="qd-alert"><div class="qd-ai">${lu('zap')}</div><div class="qd-at"><b>Calls stopped before ringing</b><p>${esc(qdaBlockMsg(QD.alert))}</p><div class="qd-row"><button class="btn pri" id="qd-retry">${lu('rotate-ccw')}Try again</button><a class="btn" href="https://portal.telnyx.com/#/account/account-levels" target="_blank" rel="noopener">Check Telnyx account</a></div></div></div>`
     : QD.resumed && QD.paused ? `<div class="qd-note-b">${lu('circle-check')}Your session is right where you left it. Press <b>Continue</b> to keep dialing.</div>` : '';
   if (QD.waitTill && !QD.lines.length && QD.run && !QD.paused) return `${banner}<div class="qd-wrapc"><small>Waiting for the next try</small><b style="font-size:40px">${esc(new Date(QD.waitTill).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}))}</b><p class="qd-dcid">Everyone else in the list was called. No-answers get another try at this time.</p><div class="qd-row"><button class="btn" id="qd-wp">${lu('pause')}Pause</button></div></div>`;
   if (QD.alertHours && QD.paused) return `${banner}<div class="qd-wrapc"><small>Outside calling hours</small><b style="font-size:40px">${QD.alertHours.toLocaleString('en-US')}</b><p class="qd-dcid">numbers are left, but it's before 9 AM or after 8 PM where they live. Press Continue later, or turn off “Only call 9 AM–8 PM their time”.</p></div>`;
@@ -12083,6 +12085,13 @@ function qdaMuteApply() { const off = !!QD.muted;
 qdMute = function () { QD.muted = !QD.muted; qdaMuteApply(); toast(QD.muted ? 'Muted: they can’t hear you' : 'Mic on'); try { qdPaint(); } catch (e) {} try { qdDialPaint(); } catch (e) {} };
 setInterval(() => { if (QD.muted && QD.lines.some(l => l && !l.end)) qdaMuteApply(); }, 1000); /* keeps new calls and answered calls muted too */
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-mute, #qd-dmute'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); qdMute(); }, true);
+/* 9.50 plain reason when 3 rounds in a row end before ringing */
+function qdaBlockMsg(why) { const w = String(why || '');
+  const tip = /Declined/.test(w) ? 'The phone carriers refused 3 rounds of calls in a row (code 603). Usually your caller ID number is flagged as spam, or texts and calls from it need 10DLC / caller ID registration. Try another caller ID number from the menu at the top, or check the number in Telnyx.'
+    : /402|funds/i.test(w) ? 'Your Telnyx balance is too low. Add funds in Telnyx, then press Try again.'
+    : /403/.test(w) ? 'Telnyx refused the calls (403). The caller ID number may not be on your calling connection, or the account level does not allow it.'
+    : 'Telnyx ended 3 rounds of calls in a row before they rang (' + w + ').';
+  return tip + ' Nobody was charged, and those numbers went back in the list.'; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
