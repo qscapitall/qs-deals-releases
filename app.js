@@ -11695,10 +11695,7 @@ function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur
   const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Hear how to say the name">Say it</button>' : ''}</h2>
     <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr">${esc(it.addr)}${sp ? '<button class="btn sm" id="qd-eara" title="Hear the address">Say it</button>' : ''}</p>` : ''}
     ${qdaFactGrid(facts)}${lastTxt ? `<p class="qa-last">${esc(lastTxt)}</p>` : ''}</div>`;
-  const prop = `<div class="qd-card qa-prop"><div class="qa-pvt">${[['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button data-qdpv="${k}" class="${pv === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    ${pv === 'zil' ? `<div class="qd-svw qa-photo" id="qd-pvsv"><p class="mu">Finding the house…</p></div>${qdaFacts(l, 3).length ? `<p class="mu qa-small">${esc(qdaFacts(l, 3).map(([k, v]) => v + ' ' + k.toLowerCase()).join(' · '))}</p>` : ''}<button class="btn qa-wide" data-qdpvo="zil">Open on Zillow ↗</button>`
-      : pv === 'sv' ? `<div class="qd-svw qa-sv" id="qd-pvsv"><p class="mu">Finding the house…</p></div>`
-      : `<p class="mu qa-small">Crime within half a mile, last 30 days</p><button class="btn qa-wide" data-qdpvo="crime">Open SpotCrime ↗</button>`}</div>`;
+  const prop = `<div class="qd-card qa-prop"><div class="qa-pvt">${qpwTabsHtml(QD.pv || QPW.tab, 'data-qdpv')}<button class="qpw-pop" data-qpwpop title="Pop out: drag it, resize it, make it full size">⤢</button></div><div class="qpw-in" id="qd-pvsv"></div></div>`;
   const ctl = on ? `<div class="qd-ctl qda">
       <button class="qd-cb m ${QD.muted ? 'act' : ''}" id="qd-mute">${QD.muted ? 'Unmute' : 'Mute'}<span class="k">${K('mute')}</span></button>
       <button class="qd-cb h ${QD.held ? 'act' : ''}" id="qd-hold">${QD.held ? 'Resume' : 'Hold'}<span class="k">${K('hold')}</span></button>
@@ -11757,12 +11754,12 @@ qdUpNextHtml = function () { const it = qdaTarget(); if (!it) return '<div class
   else if (rt === 'script') body = `<div id="qd-scr2">${scrCard(l || {owner: it.name, addr: it.addr, city: ''})}</div>`;
   else if (rt === 'texts') body = `${conv ? `<p class="qa-note">${esc(conv.last || '')}</p><button class="qa-a" data-qtxo="${esc(conv.ph)}">Open the conversation</button>` : `<p class="mu">No texts with ${esc(first)} yet.</p>`}<input class="qa-in" id="qa-rtx" placeholder="Type a text" style="margin-top:8px">`;
   else body = it.addr ? '<div class="qd-svw qa-rsv" id="qa-rsv"><p class="mu">Finding the house…</p></div>' : '<p class="mu">This lead has no address.</p>';
-  return `<div class="qd-card qa-rt"><div class="qa-rtabs">${[['lead', 'Lead'], ['notes', 'Notes'], ['script', 'Script'], ['texts', 'Texts'], ['sv', 'Street View']].map(([k, t]) => `<button class="btn ${rt === k ? 'on' : ''}" data-qdrt="${k}">${t}</button>`).join('')}${it.addr ? '<button class="btn" data-qdrext="zil">Zillow ↗</button><button class="btn" data-qdrext="crime">SpotCrime ↗</button>' : ''}</div>${body}</div>`; };
+  return `<div class="qd-card qa-rt"><div class="qa-rtabs">${[['lead', 'Lead'], ['notes', 'Notes'], ['script', 'Script'], ['texts', 'Texts'], ['sv', 'Street View']].map(([k, t]) => `<button class="btn ${rt === k ? 'on' : ''}" data-qdrt="${k}">${t}</button>`).join('')}${it.addr ? '<button class="btn" data-qdrext="zil">Zillow ↗</button><button class="btn" data-qdrext="crime">SpotCrime ↗</button><button class="btn" data-qdrext="sv" title="Pop out the property window">⤢</button>' : ''}</div>${body}</div>`; };
 function qdaRightKey() { const it = qdaTarget(); return it ? it.d + '|' + (QD.rt || 'lead') + '|' + QD.queue.length + '|' + ((QTX.list || []).length) : 'none'; }
 function qdaRightPaint(force) { const box = $('#qd-upnext'); if (!box) return; const k = qdaRightKey(); if (!force && box.dataset.qda === k) return; box.dataset.qda = k;
   box.innerHTML = qdUpNextHtml(); const it0 = QD.queue && QD.queue[0]; box.dataset.k = it0 ? it0.d + '|' + QD.queue.length : '';
   const it = qdaTarget(); if (!it) return; const pl = qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''};
-  const sv = $('#qa-rsv'); if (sv) try { qdSvEmbed(pl, sv); } catch (e) {}
+  const sv = $('#qa-rsv'); if (sv) try { qpwFill(sv, pl, 'sv'); } catch (e) {}
   const s = $('#qd-scr2'); if (s) try { scrWire(s, pl, () => qdaRightPaint(true)); } catch (e) {}
   const tx = $('#qa-rtx'); if (tx) tx.onkeydown = async e => { if (e.key !== 'Enter') return; const t = tx.value.trim(); if (!t) return; if (isDnc(it.d)) return toast('That number is on your do-not-call list'); tx.disabled = true; try { await qbApi('send', {ph: dig10(it.d), text: t}); toast('Text sent'); tx.value = ''; qtxLoad(true); } catch (er) { toast(er.message); } tx.disabled = false; }; }
 { const _p5 = qdPaintNow; qdPaintNow = function () { const r = _p5.apply(this, arguments); try { qdaRightPaint(); } catch (e) {} return r; }; }
@@ -11786,7 +11783,7 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest || 
   if (q('#qd-cidm')) { e.stopPropagation(); return; }
   if (q('#qd-scchg')) { e.stopPropagation(); if (!QD.scEdit) toast('Click the key next to an action, then press the new key'); return; }
   if ((b = q('[data-qdrt]'))) { QD.rt = b.dataset.qdrt; qdaRightPaint(true); return; }
-  if ((b = q('[data-qdrext]'))) { const it = qdaTarget(); if (!it) return; const pl = qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''}; if (b.dataset.qdrext === 'zil') openOut(zillowUrl(pl)); else crimeMap(pl, b); return; }
+  if ((b = q('[data-qdrext]'))) { const it = qdaTarget(); if (!it) return; const pl = qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''}; qpwOpen(pl, b.dataset.qdrext); return; }
   if ((b = q('[data-qdht]'))) { QD.ht = b.dataset.qdht; QD.histSig = ''; if (QD.ht === 'texts') try { qtxLoad(true); } catch (x) {} qdHistPaint(); return; }
   if ((b = q('[data-qtxo]'))) { QTX.open = true; const p = $('#qd-txp'); if (p) p.hidden = false; qtxOpen(b.dataset.qtxo); return; }
   if ((b = q('[data-qdrvc]'))) { e.stopPropagation(); if (QD.run || QD.cur) return toast('Finish or stop dialing first'); QD.ltab = 'dial'; QD.dnum = b.dataset.qdrvc; const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); } qdManual(); return; }
@@ -11794,6 +11791,63 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest || 
   if (q('#qd-rvedit')) { try { openOutcomes(); } catch (x) {} return; }
 }, true);
 document.addEventListener('keydown', e => { if (e.key !== 'a' && e.key !== 'A') return; if (e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(tg.tagName))) return; if (!QD.cur || !$('#s-qdial .qd')) return; e.preventDefault(); qdCoachToggle(); });
+
+/* 9.40 property window: Street View, Zillow and SpotCrime in a box you can resize, pop out, drag and make full size.
+   Zillow and SpotCrime refuse to show inside other sites; the Zillow Chrome extension (1.10+) allows it for this tab only. */
+const QPW = {tab: (() => { try { return localStorage.getItem(KEY + '.qpwtab') || 'zil'; } catch (e) { return 'zil'; } })(), pl: null};
+function qpwExt() { return document.documentElement.dataset.qsFrames === '1'; }
+function qpwAllow() { if (!qpwExt()) return Promise.resolve(false); return new Promise(res => { const id = 'q' + Math.random(); let done = false;
+  const on = e => { if (e.source === window && e.data && e.data.id === id) { done = true; removeEventListener('message', on); res(e.data.qsFrames === 'ok'); } };
+  addEventListener('message', on); window.postMessage({qsFrames: 'allow', id}, location.origin); setTimeout(() => { if (!done) { removeEventListener('message', on); res(false); } }, 3000); }); }
+async function qpwPos(pl) { if (pl.pos && pl.pos.lat) return pl.pos; try { const g = await censusGeo(leadAddr(pl)); if (g && g.lat) { pl.pos = {lat: +(+g.lat).toFixed(7), lon: +(+g.lon).toFixed(7)}; return pl.pos; } } catch (e) {} return null; }
+function qpwUrl(pl, tab, pos) { const addr = leadAddr(pl);
+  return tab === 'sv' ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr) : tab === 'crime' ? (pos ? `https://spotcrime.com/map?lat=${pos.lat}&lon=${pos.lon}&address=${encodeURIComponent(addr)}` : 'https://spotcrime.com/map') : zillowUrl(pl); }
+async function qpwOut(pl, tab) { const pos = tab === 'crime' ? await qpwPos(pl) : null; const w = 900, h = 720;
+  const win = window.open(qpwUrl(pl, tab, pos), 'qpwout', `popup,width=${w},height=${h},left=${Math.max(0, screen.availWidth - w - 20)},top=60`); if (!win) toast('Chrome blocked the window. Allow pop-ups for this site'); }
+async function qpwFill(box, pl, tab) { const addr = leadAddr(pl); if (!box) return;
+  if (!addr) { box.dataset.k = ''; box.innerHTML = '<p class="mu qpw-msg">This lead has no address.</p>'; return; }
+  const key = tab + '|' + addr; if (box.dataset.k === key && box.querySelector('iframe,.qd-svp,.qpw-need')) return; box.dataset.k = key; box.dataset.qdsv = '';
+  if (!qpwExt()) { if (tab === 'sv') { box.innerHTML = ''; return qdSvEmbed(pl, box); }
+    box.innerHTML = `<div class="qpw-need"><p>To show ${tab === 'zil' ? 'Zillow' : 'SpotCrime'} right here, reload your Zillow Chrome extension (version 1.10), then refresh this page.</p><button class="btn sm" data-qpwout="${tab}">Open in a small Chrome window ↗</button></div>`; return; }
+  box.innerHTML = '<p class="mu qpw-msg">Loading…</p>';
+  await qpwAllow(); if (box.dataset.k !== key) return;
+  const pos = tab === 'zil' ? null : await qpwPos(pl); if (box.dataset.k !== key) return;
+  const f = document.createElement('iframe'); f.className = 'qpw-f'; f.setAttribute('allow', 'fullscreen; geolocation');
+  if (tab === 'sv') f.name = 'zsv-sv|' + (pos ? pos.lat + ',' + pos.lon : '') + '|' + addr;
+  f.src = qpwUrl(pl, tab, pos); box.innerHTML = ''; box.append(f); }
+function qpwTabsHtml(cur, attr) { return [['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button ${attr}="${k}" class="${cur === k ? 'on' : ''}">${n}</button>`).join(''); }
+function qpwGeo() { try { return JSON.parse(localStorage.getItem(KEY + '.qpw') || 'null'); } catch (e) { return null; } }
+function qpwOpen(pl, tab) { if (!pl) return; QPW.pl = pl; if (tab) QPW.tab = tab; let w = $('#qpw');
+  if (!w) { w = document.createElement('div'); w.id = 'qpw'; w.className = 'qpw'; document.body.append(w); const g = qpwGeo() || {};
+    const W = Math.min(g.w || 560, innerWidth - 40), H = Math.min(g.h || 460, innerHeight - 40);
+    Object.assign(w.style, {width: W + 'px', height: H + 'px', left: Math.max(10, Math.min(g.l != null ? g.l : innerWidth - W - 24, innerWidth - 120)) + 'px', top: Math.max(10, Math.min(g.t != null ? g.t : 70, innerHeight - 60)) + 'px'});
+    try { new ResizeObserver(() => { if (w.classList.contains('max') || w.hidden) return; clearTimeout(QPW.rs); QPW.rs = setTimeout(() => qpwSave(w), 300); }).observe(w); } catch (e) {} }
+  w.hidden = false; qpwPaint(); }
+function qpwSave(w) { try { const r = w.getBoundingClientRect(); localStorage.setItem(KEY + '.qpw', JSON.stringify({l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height)})); } catch (e) {} }
+function qpwPaint() { const w = $('#qpw'); if (!w || !QPW.pl) return; const pl = QPW.pl, max = w.classList.contains('max');
+  w.innerHTML = `<div class="qpw-h" id="qpw-h"><b title="Drag to move">${esc(leadAddr(pl) || qdNm(pl.owner || ''))}</b><div class="qpw-t">${qpwTabsHtml(QPW.tab, 'data-qpwt')}</div><button class="btn sm" data-qpwout="${QPW.tab}" title="Open in a separate small Chrome window">↗</button><button class="btn sm" id="qpw-max">${max ? 'Smaller' : 'Full size'}</button><button class="btn sm" id="qpw-x" aria-label="Close">✕</button></div><div class="qpw-b" id="qpw-b"></div><i class="qpw-grip" aria-hidden="true"></i>`;
+  qpwFill($('#qpw-b'), pl, QPW.tab); }
+function qpwCtxLead(t) { if (t.closest('#qpw')) return QPW.pl; const live = QD.cur || QD.wrap;
+  const it = t.closest('.qa-prop') && live ? live.it : (typeof qdaTarget === 'function' ? qdaTarget() : null); if (!it) return null; return qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''}; }
+qdBindProp = function () { const live = QD.cur || QD.wrap; if (!live) return; const pl = qdLeadOf(live.it) || {owner: live.it.name, addr: live.it.addr, city: ''}, bx = $('#qd-pvsv'); if (!bx) return;
+  try { const h = +localStorage.getItem(KEY + '.qpwin'); if (h > 100) bx.style.height = h + 'px'; } catch (e) {}
+  if (!bx.dataset.ro) { bx.dataset.ro = '1'; try { new ResizeObserver(() => { clearTimeout(QPW.ih); QPW.ih = setTimeout(() => { const h = Math.round(bx.getBoundingClientRect().height); if (h > 100) try { localStorage.setItem(KEY + '.qpwin', h); } catch (e) {} }, 300); }).observe(bx); } catch (e) {} }
+  qpwFill(bx, pl, QD.pv || QPW.tab); };
+document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; let b;
+  if ((b = t.closest('#s-qdial [data-qdpv]'))) { e.stopImmediatePropagation(); const live = QD.cur || QD.wrap; if (!live) return; QD.pv = QPW.tab = b.dataset.qdpv; try { localStorage.setItem(KEY + '.qpwtab', QPW.tab); } catch (x) {}
+    $$('#s-qdial [data-qdpv]').forEach(x => x.classList.toggle('on', x === b)); qpwFill($('#qd-pvsv'), qdLeadOf(live.it) || {owner: live.it.name, addr: live.it.addr, city: ''}, QD.pv); return; }
+  if ((b = t.closest('[data-qpwpop]'))) { const pl = qpwCtxLead(b); if (pl) qpwOpen(pl, QD.pv || QPW.tab); return; }
+  if ((b = t.closest('[data-qpwt]'))) { QPW.tab = b.dataset.qpwt; try { localStorage.setItem(KEY + '.qpwtab', QPW.tab); } catch (x) {} qpwPaint(); return; }
+  if ((b = t.closest('[data-qpwout]'))) { const pl = qpwCtxLead(b); if (pl) qpwOut(pl, b.dataset.qpwout || QPW.tab); return; }
+  if (t.closest('#qpw-x')) { const w = $('#qpw'); if (w) { w.hidden = true; w.innerHTML = ''; } return; }
+  if (t.closest('#qpw-max')) { const w = $('#qpw'); if (!w) return; const m = !w.classList.contains('max'); w.classList.toggle('max', m); const mb = $('#qpw-max'); if (mb) mb.textContent = m ? 'Smaller' : 'Full size'; return; }
+}, true);
+document.addEventListener('mousedown', e => { const h = e.target.closest && e.target.closest('#qpw-h'); if (!h || e.target.closest('button')) return; const w = $('#qpw'); if (!w || w.classList.contains('max')) return;
+  e.preventDefault(); const r = w.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; w.classList.add('drag');
+  const mv = ev => { w.style.left = Math.max(-r.width + 120, Math.min(innerWidth - 120, ev.clientX - dx)) + 'px'; w.style.top = Math.max(0, Math.min(innerHeight - 40, ev.clientY - dy)) + 'px'; };
+  const up = () => { w.classList.remove('drag'); removeEventListener('mousemove', mv); removeEventListener('mouseup', up); qpwSave(w); };
+  addEventListener('mousemove', mv); addEventListener('mouseup', up); });
+document.addEventListener('mousedown', e => { const w = e.target.closest && e.target.closest('#qpw'); if (!w) return; const r = w.getBoundingClientRect(); if (e.clientX > r.right - 22 && e.clientY > r.bottom - 22) { w.classList.add('drag'); const up = () => { w.classList.remove('drag'); removeEventListener('mouseup', up); }; addEventListener('mouseup', up); } }, true);
 
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();

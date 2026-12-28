@@ -1922,3 +1922,27 @@ html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,ht
 #s-qdial .qd-dial.qda .qd-dpad button{width:auto!important;height:46px!important;aspect-ratio:auto!important;border-radius:9px!important;display:flex;align-items:center;justify-content:center}
 #s-qdial .qd-dial.qda .qd-dpad button small{display:none}
 #s-qdial .qd-dial.qda .qd-drow .btn{width:100%!important}
+/* 9.40 property window: resizable box, pop-out window you can drag, resize and make full size */
+#s-qdial .qa-pvt{display:flex!important;gap:4px;padding:3px;border-radius:9px;background:#0e1014}
+#s-qdial .qa-pvt button{flex:1}
+#s-qdial .qa-pvt .qpw-pop{flex:none;width:32px;height:30px;border:0;border-radius:8px;background:transparent;color:#9aa1ab;font-size:15px;cursor:pointer}
+#s-qdial .qa-pvt .qpw-pop:hover{background:#2a2f38;color:#e6e8eb}
+#s-qdial .qpw-in{margin-top:10px;height:220px;min-height:120px;max-height:85vh;resize:vertical;overflow:hidden;border-radius:10px;background:#1a1e25;position:relative}
+#s-qdial .qpw-in>iframe,#s-qdial .qpw-in>.qd-svp,.qpw-b>iframe,.qpw-b>.qd-svp{width:100%;height:100%;border:0;display:block}
+#s-qdial .qa-rsv{resize:vertical;min-height:120px;max-height:85vh;height:220px}
+#s-qdial .qa-rsv>iframe{width:100%;height:100%;border:0}
+.qpw-msg{margin:0;padding:16px;text-align:center;color:#9aa1ab;font:13px Inter,sans-serif}
+.qpw-need{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:100%;padding:16px;box-sizing:border-box;text-align:center;color:#9aa1ab;font:13px Inter,sans-serif}
+.qpw-need p{margin:0}
+.qpw{position:fixed;z-index:8000;display:flex;flex-direction:column;min-width:320px;min-height:240px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);resize:both;overflow:hidden;border-radius:14px;background:#15181e;border:1px solid #2f343d;box-shadow:0 18px 50px rgba(0,0,0,.55);color:#e6e8eb;font:13px Inter,sans-serif}
+.qpw[hidden]{display:none}
+.qpw.max{left:12px!important;top:12px!important;width:calc(100vw - 24px)!important;height:calc(100vh - 24px)!important;resize:none}
+.qpw.drag iframe{pointer-events:none}
+.qpw-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #23272f;cursor:move;user-select:none;flex:none}
+.qpw-h b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.qpw-t{display:flex;gap:4px;padding:3px;border-radius:9px;background:#0e1014}
+.qpw-t button{height:28px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#9aa1ab;font:500 12.5px Inter,sans-serif;cursor:pointer}
+.qpw-t button.on{background:#2a2f38;color:#e6e8eb}
+.qpw .btn.sm{height:28px;padding:0 9px;font-size:12.5px;border-radius:8px;border:1px solid #2a2f38;background:#181b21;color:#e6e8eb;cursor:pointer;box-shadow:none}
+.qpw-b{flex:1;min-height:0;background:#1a1e25}
+.qpw-grip{position:absolute;right:3px;bottom:3px;width:12px;height:12px;border-right:2px solid #4a515c;border-bottom:2px solid #4a515c;pointer-events:none;border-radius:0 0 3px 0}
