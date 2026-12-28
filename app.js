@@ -12047,6 +12047,7 @@ function qdaFixNames(items) { if (!items || !items.length || !QDA_NM.d) return; 
     const r = w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return; const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0]));
     if (b > a * 1.4 + .05) rv++; else if (a > b * 1.4 + .05) kp++; loose.push(key); });
   if (rv >= 5 && rv > kp * 2) loose.forEach(k => { if (!QDA_NM.fix[k]) QDA_NM.fix[k] = qdaPut(k.replace(/\b\w/g, c => c.toUpperCase())).replace(/\b(\w)(\w*)/g, (x, c, r) => c.toUpperCase() + r); }); }
+window.qdaNameDebug = () => { const q = (QD.queue || []).map(x => x.name); let rv = 0, kp = 0; q.forEach(raw => { if (!raw || raw === raw.toUpperCase() || /,/.test(raw)) return; const r = qdaSplit(qdaBase(raw)).w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return; const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0])); if (b > a * 1.4 + .05) rv++; else if (a > b * 1.4 + .05) kp++; }); return {n: q.length, rv, kp, sample: q.slice(0, 15), fix: Object.entries(QDA_NM.fix).slice(0, 15)}; };
 function qdaOrderName(s) { s = String(s || '').trim(); if (!s) return s; const k = s.toLowerCase(), ov = (qdCfg().nmO || {})[k]; if (ov) return ov; return QDA_NM.fix[k] || s; }
 try { const _b = qdBuild; qdBuild = function () { const r = _b.apply(this, arguments); try { qdaFixNames(QD.queue); if (QD.fileQ) qdaFixNames(QD.fileQ); } catch (e) {} return r; }; } catch (e) {}
 qdaNmLoad();
