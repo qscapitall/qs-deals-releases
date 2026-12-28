@@ -1903,3 +1903,8 @@ html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,ht
 #s-qdial .qd-live.qa{display:block!important;max-width:none!important;margin:0!important;background-image:none!important;border-width:1px!important}
 #s-qdial .qd-ctl.qa{grid-template-columns:repeat(6,minmax(0,1fr))!important;justify-content:stretch!important;width:100%}
 #s-qdial .qd-lines.qa{height:auto!important;max-height:none!important;overflow:visible!important}
+#s-qdial .qd-m .qd-card,#s-qdial .qd-l .qd-card,#s-qdial .qd-r .qd-card,#s-qdial .qd-callg .qd-card{height:auto!important;min-height:0!important;max-height:none!important;font-size:13px}
+#s-qdial .qd-m,#s-qdial .qd-l,#s-qdial .qd-r{font-size:13px}
+#s-qdial .qd-outs.qa .btn{gap:8px;font-size:13px!important}
+#s-qdial .qd-outs.qa .btn .k{flex:none!important;width:auto!important;overflow:visible!important}
+#s-qdial .qd-outs.qa .btn kbd{display:none}
