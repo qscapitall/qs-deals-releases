@@ -1896,3 +1896,10 @@ html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,ht
 #s-qdial .qa-pill{font-size:11.5px;padding:3px 8px;border-radius:6px;background:#1d2128;color:#c9cdd3;white-space:nowrap}
 #s-qdial .qa-pill.un{color:#93b4f5}
 #s-qdial .qd-upn,#s-qdial .qd-ltabrow,#s-qdial .qd-barhide,#s-qdial .qd-ltog,#s-qdial .qd-floatctl{display:none!important}
+#s-qdial .qd-b{overflow:auto!important;min-height:0}
+#s-qdial .qd-m,#s-qdial .qd-l,#s-qdial .qd-r{overflow:visible!important;height:auto!important;max-height:none!important}
+#s-qdial .qd-m>*,#s-qdial .qd-l>*,#s-qdial .qd-r>*,#s-qdial .qd-cc>*,#s-qdial .qd-cl>*,#s-qdial .qd-cr>*,#s-qdial .qa-ring>*{flex:none!important}
+#s-qdial .qd-callg.qa{justify-content:stretch!important;width:100%}
+#s-qdial .qd-live.qa{display:block!important;max-width:none!important;margin:0!important;background-image:none!important;border-width:1px!important}
+#s-qdial .qd-ctl.qa{grid-template-columns:repeat(6,minmax(0,1fr))!important;justify-content:stretch!important;width:100%}
+#s-qdial .qd-lines.qa{height:auto!important;max-height:none!important;overflow:visible!important}
