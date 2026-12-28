@@ -1608,3 +1608,5 @@ html:not(.dark) .qd-menu{background:#fff}
 .qd-sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:rgba(127,127,127,.35);cursor:pointer;flex:none;padding:0}.qd-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
 .qd-sw.on{background:#3b82f6}.qd-sw.on i{left:19px}
 @media (prefers-reduced-motion:reduce){.qd-sw i{transition:none}}
+#qd-setmenu.wide:has(.qd-sfx){width:460px;max-width:92vw}
+.qd-owner .qd-who p{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.qd-owner .qd-who p>.lu:first-child{display:none}
