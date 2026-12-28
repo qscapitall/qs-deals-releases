@@ -11195,10 +11195,12 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { qdScRefresh(); return; }
     const msg = qdScSet(id, e.key); if (msg && /Use one/.test(msg)) toast(msg); else toast('Shortcut saved' + (msg ? ' · ' + msg : ''));
     qdScRefresh(); return; }
-  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === 'Escape') e.target.blur(); return; }
+  /* 1-9 still pick the result when a menu (mic, caller ID) was the last thing clicked; typing in notes or the script is left alone */
+  if (e.target && (e.target.isContentEditable || /INPUT|TEXTAREA/.test(e.target.tagName) || (e.target.tagName === 'SELECT' && !(/^[1-9]$/.test(e.key) && (QD.cur || QD.wrap))))) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.target && e.target.tagName === 'SELECT') e.target.blur();
   if ($('#sheet.on')) return; const k = e.key.toLowerCase(), live = QD.cur || QD.wrap, SC = qdScKeys();
   if (QD.kp && QD.cur && /^[0-9*#]$/.test(e.key)) { e.preventDefault(); return qdDtmf(e.key); }
-  if (QD.ltab === 'dial' && $('#qd-dnum')) { if (/^[0-9*#+]$/.test(e.key) && !(QD.cur || QD.wrap)) { e.preventDefault(); return qdDialKey(e.key); } if (k === 'backspace' && !(QD.cur || QD.wrap)) { e.preventDefault(); return qdDialKey('del'); } if (k === 'enter' && !(QD.cur || QD.wrap) && QD.dnum) { e.preventDefault(); return qdManual(); } if (/^[0-9*#]$/.test(e.key) && QD.cur) { e.preventDefault(); return qdDtmf(e.key); } }
+  if (QD.ltab === 'dial' && $('#qd-dnum')) { if (/^[0-9*#+]$/.test(e.key) && !(QD.cur || QD.wrap)) { e.preventDefault(); return qdDialKey(e.key); } if (k === 'backspace' && !(QD.cur || QD.wrap)) { e.preventDefault(); return qdDialKey('del'); } if (k === 'enter' && !(QD.cur || QD.wrap) && QD.dnum) { e.preventDefault(); return qdManual(); } if (/^[0-9*#]$/.test(e.key) && QD.cur && (QD.cur.manual || !/^[1-9]$/.test(e.key))) { e.preventDefault(); return qdDtmf(e.key); } }
   if (/^[1-9]$/.test(k) && live) { const o = qdOuts()[+k - 1]; if (o) { e.preventDefault(); if (o[0] === 'cb') { QD.cbOpen = true; qdPaint(); } else qdOutcome(o[0]); } return; }
   if (k === SC.mute) { e.preventDefault(); qdMute(); } else if (k === SC.hold && QD.cur) { e.preventDefault(); qdHold(); } else if (k === SC.keypad && QD.cur) { e.preventDefault(); QD.kp = !QD.kp; qdPaint(); }
   else if (k === SC.vm && QD.cur) { e.preventDefault(); qdDrop(); } else if (k === SC.note && live) { e.preventDefault(); const n = $('#qd-note'); if (n) n.focus(); }
@@ -12067,6 +12069,8 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   const c = qdCfg(); c.nmO = c.nmO || {}; c.nmO[base.toLowerCase()] = next; qdSaveCfg();
   const h2 = $('#qd-m .qa-owner h2'); if (h2 && h2.firstChild && h2.firstChild.nodeType === 3) h2.firstChild.textContent = qdNm(live.it.name);
   QD.histSig = ''; try { qdHistPaint(); } catch (er) {} toast('Saved: ' + qdNm(live.it.name)); }, true);
+/* 9.48 a click inside Zillow / Street View / SpotCrime keeps the keyboard in that frame, so 1-8 stopped working: when the mouse comes back to the dialer, the keyboard comes back too */
+document.addEventListener('mousemove', () => { const f = document.activeElement; if (f && f.tagName === 'IFRAME' && S.ui.tab === 'qdial' && (QD.cur || QD.wrap)) { try { f.blur(); window.focus(); } catch (e) {} } }, {passive: true});
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
