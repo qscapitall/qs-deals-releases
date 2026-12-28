@@ -2003,3 +2003,167 @@ html.qd-focus #s-qdial .qd-m{max-width:1400px;margin:0 auto}
 #s-qdial .qd-focusb{order:99}
 #s-qdial .qd-ti{display:inline-flex!important;align-items:center;gap:8px!important}
 #s-qdial .qd-ti img.qd-logo{width:22px;height:22px;border-radius:6px;display:block}
+
+/* 9.42 light mode for the dialer (generated from the dark colours) */
+html:not(.dark) #s-qdial .qd-outs [data-qdo="int"]{color:#15803d!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="ni"]{color:#b42318!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="wrong"]{color:#4b5563!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="vm"]{color:#a16207!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="sold"]{color:#4b5563!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="inv"]{color:#6d28d9!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="cb"]{color:#1d4ed8!important}
+html:not(.dark) #s-qdial .qd-outs [data-qdo="dnc"]{color:#b42318!important}
+html:not(.dark) #qd-mute{color:#c2410c}
+html:not(.dark) #qd-hold{color:#a16207}
+html:not(.dark) #qd-kp{color:#1d4ed8}
+html:not(.dark) #qd-vm{color:#6d28d9}
+html:not(.dark) #qd-ai{color:#0f766e}
+html:not(.dark) #s-qdial .qd-pill.g{color:#5f6773!important}
+html:not(.dark) #s-qdial .qd-ltabs{background:var(--card,#ffffff)}
+html:not(.dark) #s-qdial .qd-ltabs button.on,html:not(.dark) #s-qdial .qd-seg button.on{background:#dde2e8!important}
+html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,html:not(.dark) #s-qdial .qd-snd{background:#ffffff!important;border:1px solid #dde2e8!important;color:#1f2329!important}
+html:not(.dark) #s-qdial .qd-snd.off{color:#5f6773!important}
+html:not(.dark) #qd-l .qd-sech>.lu:last-child{color:#6b7380!important}
+html:not(.dark) #qd-l .qd-sech .qd-chev,html:not(.dark) #s-qdial .qd-sech .qd-chev{color:#6b7380!important}
+html:not(.dark) #s-qdial .qd{background:#f4f5f7;color:#1f2329}
+html:not(.dark) #s-qdial .lb{color:#6b7380}
+html:not(.dark) #s-qdial .k{border:1px solid #c9ced6;color:#5f6773}
+html:not(.dark) #s-qdial .mu{color:#5f6773}
+html:not(.dark) #s-qdial .qa-a{color:#1d4ed8}
+html:not(.dark) #s-qdial .qa-a:hover{color:#1e40af}
+html:not(.dark) #s-qdial .btn{border:1px solid #dde2e8;background:#ffffff;color:#1f2329}
+html:not(.dark) #s-qdial .btn:hover{background:#f0f2f5}
+html:not(.dark) #s-qdial .qd-card{background:#ffffff!important;border:1px solid #e3e6ea!important}
+html:not(.dark) #s-qdial .qa-in,html:not(.dark) #s-qdial .qd-f select,html:not(.dark) #s-qdial .qd-f input,html:not(.dark) #s-qdial select.qa-in{border:1px solid #dde2e8;background:#f4f5f7;color:#1f2329}
+html:not(.dark) #s-qdial .qd-ck{color:#3b424c}
+html:not(.dark) #s-qdial .qd-h{border-bottom:1px solid #e3e6ea;background:#f4f5f7}
+html:not(.dark) #s-qdial .qd-pill{color:#5f6773!important}
+html:not(.dark) #s-qdial .qd-stats>div,html:not(.dark) #s-qdial .qd-stats .qd-wal>div{border-left:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qd-stats small{color:#6b7380!important}
+html:not(.dark) #s-qdial .qd-stats b{color:#1f2329}
+html:not(.dark) #s-qdial .qd-stats .qd-wal.low .qd-walb b{color:#b42318!important}
+html:not(.dark) #s-qdial .qd-menu{background:#ffffff!important;border:1px solid #d5dae1!important;color:#1f2329}
+html:not(.dark) #s-qdial .qa-row{border-top:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qa-row small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-row em{color:#1d4ed8}
+html:not(.dark) #s-qdial .qa-row .k.wait{color:#1d4ed8}
+html:not(.dark) #s-qdial .qa-reset{color:#6b7380}
+html:not(.dark) #s-qdial .qd-txn{border:1px solid #c9ced6;color:#5f6773!important}
+html:not(.dark) #s-qdial #qd-setmenu:not([hidden]){background:#ffffff!important}
+html:not(.dark) #s-qdial .qa-srow{border-top:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qa-srow small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-sub{color:#5f6773}
+html:not(.dark) #s-qdial .qd-ltabs.qda{background:#ffffff;border:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qd-ltabs.qda button{color:#1f2329}
+html:not(.dark) #s-qdial .qd-ltabs.qda button.on{background:#dde2e8}
+html:not(.dark) #s-qdial .qa-sec .qd-seg button{border:1px solid #dde2e8;background:#ffffff;color:#1f2329}
+html:not(.dark) #s-qdial .qa-sec .qd-seg button.on{background:#e9edf2}
+html:not(.dark) #s-qdial .qa-left{color:#5f6773}
+html:not(.dark) #s-qdial .qa-left b{color:#1f2329}
+html:not(.dark) #s-qdial .qd-sech.qda .qd-chev{color:#6b7380!important}
+html:not(.dark) #s-qdial .qa-sec .qd-f{color:#5f6773}
+html:not(.dark) #s-qdial .qa-sec .qd-f span{color:#5f6773}
+html:not(.dark) #s-qdial .qd-go .qa-pause{background:#dde2e8!important;border-color:#dde2e8!important}
+html:not(.dark) #s-qdial .qa-stop{color:#6b7380}
+html:not(.dark) #s-qdial .qd-dial.qda .qd-dnum{border:1px solid #dde2e8;background:#f4f5f7}
+html:not(.dark) #s-qdial .qa-del{color:#1f2329}
+html:not(.dark) #s-qdial .qa-del:hover{background:#f0f2f5}
+html:not(.dark) #s-qdial .qd-dial.qda .qd-dcid{color:#6b7380}
+html:not(.dark) #s-qdial .qd-dial.qda .qd-dpad button{border:1px solid #dde2e8;background:#ffffff;color:#1f2329}
+html:not(.dark) #s-qdial .qd-dial.qda .qd-dpad button:hover{background:#f0f2f5}
+html:not(.dark) #s-qdial .qd-dial.qda .qd-dhang{background:#fde2e2!important;border-color:#f5b5b5!important;color:#b42318!important}
+html:not(.dark) #s-qdial #qd-dcard>*{border:1px solid #dde2e8!important}
+html:not(.dark) #s-qdial .qd-idle{background:#ffffff;border:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qd-idle p{color:#5f6773!important}
+html:not(.dark) #s-qdial .qd-lines.qda .qd-ln{border:1px solid #dde2e8!important}
+html:not(.dark) #s-qdial .qd-av{background:#e9edf2!important;color:#1f2329!important}
+html:not(.dark) #s-qdial .qd-lines.qda .qd-lnb>small{color:#5f6773}
+html:not(.dark) #s-qdial .qd-lines.qda .qd-lns,html:not(.dark) #s-qdial .qd-lines.qda .qd-lns small,html:not(.dark) #s-qdial .qd-lines.qda .qd-lns span{color:#5f6773}
+html:not(.dark) #s-qdial .qa-addr{color:#3b424c}
+html:not(.dark) #s-qdial .qa-facts>div{background:#f3f5f8}
+html:not(.dark) #s-qdial .qa-facts small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-last{background:#f3f5f8;color:#3b424c}
+html:not(.dark) #s-qdial .qa-pvt{background:#f4f5f7}
+html:not(.dark) #s-qdial .qa-pvt button{color:#5f6773}
+html:not(.dark) #s-qdial .qa-pvt button.on{background:#dde2e8;color:#1f2329}
+html:not(.dark) #s-qdial .qa-prop .qd-svw{background:#f3f5f8}
+html:not(.dark) #s-qdial .qd-live.qda{background:#ffffff!important;border:1px solid #e3e6ea!important}
+html:not(.dark) #s-qdial .qd-live.qda .qd-chip{background:#eef1f5!important;color:#5f6773!important}
+html:not(.dark) #s-qdial .qd-live.qda .qd-chip.st{color:#5f6773!important}
+html:not(.dark) #s-qdial .qd-live.qda.on .qd-chip.st{color:#15803d!important}
+html:not(.dark) #s-qdial .qd-live.qda .qd-chip.r{background:#fde8e8!important;color:#b42318!important}
+html:not(.dark) #s-qdial .qd-live.qda .qd-chip.a{color:#a16207!important}
+html:not(.dark) #s-qdial .qd-live.qda .qd-next{color:#6b7380}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb{border:1px solid #dde2e8!important;background:#ffffff!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.m{color:#c2410c!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.h{color:#a16207!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.kp{color:#1d4ed8!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.v{color:#6d28d9!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.ai{color:#0f766e!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.act{background:#dde2e8!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.m.act{background:#fde2e2!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.ai.act{background:#dbe7fb!important}
+html:not(.dark) #s-qdial .qd-kp.qda .qd-kpv{background:#f4f5f7;border:1px solid #dde2e8}
+html:not(.dark) #s-qdial .qa-vmp{color:#a16207}
+html:not(.dark) #s-qdial .qa-end{color:#5f6773}
+html:not(.dark) #s-qdial .qd-txc.qda .qd-txh{border-bottom:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qd-txc.qda .qd-txh small{color:#6b7380}
+html:not(.dark) #s-qdial .qd-cr .qd-note{border:1px solid #dde2e8;background:#f4f5f7;color:#1f2329}
+html:not(.dark) #s-qdial .qd-outs.qda .btn{background:#ffffff!important;border:1px solid #dde2e8!important}
+html:not(.dark) #s-qdial .qa-rvh .mu{color:#6b7380}
+html:not(.dark) #s-qdial .qd-rvtabs.qda .btn.on{background:#e9edf2;border-color:#b9c0ca}
+html:not(.dark) #s-qdial .qd-rvtabs.qda em{color:#6b7380}
+html:not(.dark) #s-qdial .qa-rvr{border-top:1px solid #e3e6ea}
+html:not(.dark) #s-qdial .qa-rvr:hover{background:#ffffff}
+html:not(.dark) #s-qdial .qa-rvb small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-rvn{color:#3b424c}
+html:not(.dark) #s-qdial .qa-rvt{color:#6b7380}
+html:not(.dark) #s-qdial .qa-rtabs .btn.on{background:#dde2e8;border-color:#b9c0ca}
+html:not(.dark) #s-qdial .qa-who small{color:#5f6773}
+html:not(.dark) #s-qdial .qa-note{color:#3b424c}
+html:not(.dark) #s-qdial .qa-rsv{background:#f3f5f8}
+html:not(.dark) #s-qdial .qa-hh .btn.on{background:#e9edf2}
+html:not(.dark) #s-qdial .qa-hh small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-hi{border-top:1px solid #e9ecf0}
+html:not(.dark) #s-qdial .qa-hib small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-pill{background:#eef1f5;color:#3b424c}
+html:not(.dark) #s-qdial .qa-pill.un{color:#1d4ed8}
+html:not(.dark) #s-qdial .qa-pvt{background:#f4f5f7}
+html:not(.dark) #s-qdial .qa-pvt .qpw-pop{color:#5f6773}
+html:not(.dark) #s-qdial .qa-pvt .qpw-pop:hover{background:#dde2e8;color:#1f2329}
+html:not(.dark) #s-qdial .qpw-in{background:#f3f5f8}
+html:not(.dark) .qpw-msg{color:#5f6773}
+html:not(.dark) .qpw-need{color:#5f6773}
+html:not(.dark) .qpw{background:#ffffff;border:1px solid #d5dae1;color:#1f2329}
+html:not(.dark) .qpw-h{border-bottom:1px solid #e3e6ea}
+html:not(.dark) .qpw-t{background:#f4f5f7}
+html:not(.dark) .qpw-t button{color:#5f6773}
+html:not(.dark) .qpw-t button.on{background:#dde2e8;color:#1f2329}
+html:not(.dark) .qpw .btn.sm{border:1px solid #dde2e8;background:#ffffff;color:#1f2329}
+html:not(.dark) .qpw-b{background:#f3f5f8}
+html:not(.dark) .qpw-grip{border-right:2px solid #9aa2ad;border-bottom:2px solid #9aa2ad}
+html:not(.dark) #s-qdial .qd-trs .qd-txl small{color:#6b7380}
+html:not(.dark) #s-qdial .qd-trs .qd-txl p{background:#f0f2f5;color:#1f2329}
+html:not(.dark) #s-qdial .qd-trs .qd-txl.you p{background:#dbe7fb}
+html:not(.dark) #s-qdial .qd-trs .qd-txl .qd-txf{color:#1d4ed8}
+html:not(.dark) #s-qdial .qa-modep{color:#6b7380}
+html:not(.dark) #s-qdial .qa-ph{border:1px solid #dde2e8}
+html:not(.dark) #s-qdial .qa-ph i{border:2px solid #9aa2ad}
+html:not(.dark) #s-qdial .qa-ph.on{background:#e6efff}
+html:not(.dark) #s-qdial .qa-ph small{color:#6b7380}
+html:not(.dark) #s-qdial .qa-rvbar .qd-chip.st{background:#eef1f5;color:#5f6773}
+html:not(.dark) #s-qdial .qa-rvbar .mu{color:#6b7380}
+html:not(.dark) #s-qdial .qa-saved{background:#e7f6ec;border:1px solid #9fd8b2;color:#166534}
+html:not(.dark) #s-qdial .qd-focusb.on{background:#e6efff;color:#1d4ed8}
+html:not(.dark).qd-focus #s-qdial .qa-rvwho{color:#3b424c}
+html:not(.dark) #s-qdial [data-qdo="int"],html:not(.dark) #s-qdial [data-qrres="int"],html:not(.dark) #s-qdial [data-qdrvt="int"]{color:#15803d!important}
+html:not(.dark) #s-qdial [data-qdo="ni"],html:not(.dark) #s-qdial [data-qrres="ni"],html:not(.dark) #s-qdial [data-qdrvt="ni"],html:not(.dark) #s-qdial [data-qdo="dnc"],html:not(.dark) #s-qdial [data-qrres="dnc"],html:not(.dark) #s-qdial [data-qdrvt="dnc"]{color:#b42318!important}
+html:not(.dark) #s-qdial [data-qdo="vm"],html:not(.dark) #s-qdial [data-qrres="vm"],html:not(.dark) #s-qdial [data-qdrvt="vm"]{color:#a16207!important}
+html:not(.dark) #s-qdial [data-qdo="cb"],html:not(.dark) #s-qdial [data-qrres="cb"],html:not(.dark) #s-qdial [data-qdrvt="cb"]{color:#1d4ed8!important}
+html:not(.dark) #s-qdial [data-qdo="inv"],html:not(.dark) #s-qdial [data-qrres="inv"],html:not(.dark) #s-qdial [data-qdrvt="inv"]{color:#6d28d9!important}
+html:not(.dark) #s-qdial [data-qdo="wrong"],html:not(.dark) #s-qdial [data-qrres="wrong"],html:not(.dark) #s-qdial [data-qdrvt="wrong"],html:not(.dark) #s-qdial [data-qdo="sold"],html:not(.dark) #s-qdial [data-qrres="sold"],html:not(.dark) #s-qdial [data-qdrvt="sold"]{color:#4b5563!important}
+html:not(.dark) #s-qdial,html:not(.dark) #s-qdial .qd,html:not(.dark) #s-qdial .qd-h{background:#f4f5f7!important;color:#1f2329!important}
+html:not(.dark) #s-qdial .qd-ctl.qda .qd-cb.end,html:not(.dark) #s-qdial .btn.pri,html:not(.dark) #s-qdial .qd-dial.qda .qd-dcall,html:not(.dark) #s-qdial .qa-rvbar .qa-call{color:#fff!important}
+html:not(.dark) #s-qdial .qd-card,html:not(.dark) #s-qdial .qd-idle{box-shadow:0 1px 2px rgba(16,24,40,.05)!important}
+html:not(.dark) .qpw{box-shadow:0 18px 50px rgba(16,24,40,.25)}
+#s-qdial .qd-themeb{order:98}

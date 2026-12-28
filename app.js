@@ -11936,6 +11936,8 @@ function qdaFocus(on) { document.documentElement.classList.toggle('qd-focus', !!
 try { if (localStorage.getItem(KEY + '.qdfocus') === '1') document.documentElement.classList.add('qd-focus'); } catch (e) {}
 function qdaHeader2() { const h = $('#s-qdial .qd-h'); if (!h) return; const on = document.documentElement.classList.contains('qd-focus');
   if (!$('#qd-focus')) { const s = $('#qd-snd'); const b = document.createElement('button'); b.className = 'btn sm qd-focusb'; b.id = 'qd-focus'; b.title = 'Hide the side panels and the app menu'; h.append(b); }
+  if (!$('#qd-theme')) { const b = document.createElement('button'); b.className = 'btn sm qd-themeb'; b.id = 'qd-theme'; b.title = 'Switch between light and dark'; $('#qd-focus').before(b); b.onclick = () => { try { setTheme(S.ui.dark ? 'light' : 'dark'); } catch (e) {} qdaHeader2(); }; }
+  $('#qd-theme').textContent = S.ui.dark ? '☀ Light' : '☾ Dark';
   const fb = $('#qd-focus'); fb.textContent = on ? 'Exit focus' : 'Focus'; fb.classList.toggle('on', on);
   if (!$('#qd-peek')) { const b = document.createElement('button'); b.className = 'btn sm qd-peekb'; b.id = 'qd-peek'; b.textContent = '‹ Session'; b.title = 'Show your session settings during the call'; h.prepend(b); } }
 { const _r2 = qdRender; qdRender = function () { const r = _r2.apply(this, arguments); try { qdaHeader2(); qdaOnePaint(true); } catch (e) {} return r; }; }
