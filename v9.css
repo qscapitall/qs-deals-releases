@@ -2239,3 +2239,4 @@ html:not(.dark) #s-qdial .qa-hist .qd-hist::-webkit-scrollbar-thumb{background:#
 #s-qdial .qa-hist .qa-hh{flex:none}
 #s-qdial .qa-hist .qd-hist{flex:1 1 auto;min-height:0!important;max-height:none!important;overflow-y:auto!important}
 #s-qdial .qd-r{max-height:calc(100dvh - 140px)!important}
+#s-qdial .qd-r{max-height:calc(100dvh - 170px)!important}
