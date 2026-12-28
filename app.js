@@ -11289,20 +11289,19 @@ async function qdTxStart(ln) {
   ln.txOn = true; ln.srs = [];
   const you = ln.ls || QD.mic, them = (ln.el && ln.el.srcObject) || (ln.call && ln.call.remoteStream);
   const run = (who, stream) => { const track = stream && stream.getAudioTracks()[0]; if (!track) return false; const r = new SR(); r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1; let map = {}, fails = 0;
-    let started = false; r.onstart = () => { map = {}; started = true; };
-    setTimeout(() => { if (!started && ln.txOn && !ln.srFb) qdTxFallback(ln); }, 5000);
+    r.onstart = () => { map = {}; };
     r.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i], txt = String(res[0].transcript || '').trim(); if (!txt) continue; let x = map[i];
         if (!x) { x = map[i] = {who, text: txt, t: Date.now(), live: true}; ln.tx.push(x); } x.text = txt.charAt(0).toUpperCase() + txt.slice(1); x.live = !res.isFinal; }
       fails = 0; ln.txErr = ''; ln.tx.sort((p, q) => p.t - q.t); qdTxPaint(ln); };
     r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { ln.txErr = 'Chrome blocked the transcript. Allow the microphone for this site'; qdTxPaint(ln); } else if (e.error === 'network') { ln.txErr = 'Transcript paused: no connection to Google'; qdTxPaint(ln); } };
-    r.onend = () => { Object.values(map).forEach(x => { x.live = false; }); if (ln.txOn && track.readyState === 'live' && fails < 20) { fails++; setTimeout(() => { if (ln.txOn) try { r.start(track); } catch (er) {} }, 300); } else qdTxPaint(ln); };
+    r.onend = () => { Object.values(map).forEach(x => { x.live = false; }); if (ln.txOn && track.readyState === 'live') { fails++; setTimeout(() => { if (ln.txOn) try { r.start(track); } catch (er) {} }, fails > 30 ? 1500 : 150); } else qdTxPaint(ln); };
     try { r.start(track); ln.srs.push(r); return true; } catch (er) { console.error('qd tx', who, er); return false; } };
   /* if Chrome's speech service doesn't start (old Chrome, blocked), fall back to the previous transcript service so you still get one */
   const qdTxFallback = async l => { l.srFb = true; (l.srs || []).forEach(r => { try { r.onend = null; r.stop(); } catch (e) {} }); let key = null; try { key = await aiKey(); } catch (e) {}
     if (!key || !/^gsk_/.test(key)) { l.txErr = 'Chrome speech did not start. Update Chrome or allow the microphone'; return qdTxPaint(l); }
     l.txKey = key; l.txAc = new (window.AudioContext || window.webkitAudioContext)(); if (you) qdTxSide(l, 'you', you, 0.02); if (them) qdTxSide(l, 'them', them, 0.012); qdTxPaint(l); };
   const okY = run('you', you), okT = run('them', them);
-  if (!okY && !okT) { ln.txOn = false; ln.txErr = 'Update Chrome to see the transcript (needs Chrome 135 or newer)'; }
+  if (!okY && !okT) { qdTxFallback(ln); }
   qdTxPaint(ln);
 }
 function qdTxSide(ln, who, stream, th) {

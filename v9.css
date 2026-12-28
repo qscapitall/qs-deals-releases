@@ -2240,3 +2240,13 @@ html:not(.dark) #s-qdial .qa-hist .qd-hist::-webkit-scrollbar-thumb{background:#
 #s-qdial .qa-hist .qd-hist{flex:1 1 auto;min-height:0!important;max-height:none!important;overflow-y:auto!important}
 #s-qdial .qd-r{max-height:calc(100dvh - 140px)!important}
 #s-qdial .qd-r{max-height:calc(100dvh - 170px)!important}
+/* transcript: You = blue on the right, Them = gray on the left, every sentence labelled */
+#s-qdial .qd-trs .qd-txl.you p{background:#2563eb!important;color:#fff!important}
+#s-qdial .qd-trs .qd-txl.them p{background:#2a2f38!important;color:#e6e8eb!important}
+#s-qdial .qd-trs .qd-txl.you small{color:#60a5fa!important;font-weight:600}
+#s-qdial .qd-trs .qd-txl.them small{color:#e58b8b!important;font-weight:600}
+html:not(.dark) #s-qdial .qd-trs .qd-txl.them p{background:#e9edf2!important;color:#1f2329!important}
+html:not(.dark) #s-qdial .qd-trs .qd-txl.you small{color:#1d4ed8!important}
+html:not(.dark) #s-qdial .qd-trs .qd-txl.them small{color:#b42318!important}
+#s-qdial .qd-trs .qd-txl.live p{opacity:.7}
+#s-qdial .qa-txv p.you{background:#2563eb!important;color:#fff!important}
