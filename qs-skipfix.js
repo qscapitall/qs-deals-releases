@@ -31,6 +31,19 @@
       if (lt.length > 1) lt = lt.filter(function (x) { return x.length > 1; });
       return {first: ft[0] || '', last: lt.length ? lt[lt.length - 1] : ''};
     };
+    (function applySkipTarget() {
+      var tgt = sessionStorage.getItem('qs_skipfix_target'); if (!tgt) return;
+      var j = loadJob(); if (!j || !j.rows) return;
+      var parts = tgt.split('|'), last = parts[0], first = parts[1] || '', done = false;
+      j.rows.forEach(function (r) { if (done || r.s !== 'q' || !r.in) return;
+        var who = ((r.in.owner || '') + ' ' + (r.in.first || '') + ' ' + (r.in.last || '')).toUpperCase();
+        if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'skip'; done = true; } });
+      if (done) { j.i = j.rows.filter(function (r) { return r.s !== 'q'; }).length; j.paused = true; j.running = false; saveJob(j);
+        sessionStorage.removeItem('qs_skipfix_target'); sessionStorage.setItem('qs_skipfix_resume', '1');
+        if (!sessionStorage.getItem('qs_skipfix_skiploaded')) { sessionStorage.setItem('qs_skipfix_skiploaded', '1');
+          setTimeout(function () { location.reload(); }, 300); } }
+      else sessionStorage.removeItem('qs_skipfix_target');
+    })();
     (function cleanStored() {
       var j = loadJob(); if (!j || !j.rows) return;
       var changed = false;
@@ -52,29 +65,29 @@
     };
     var toast2 = function (m) { var t = document.querySelector('#toast'); if (t) { t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2200); } };
     var skipping = false;
+    var markSkip = function (last, first) {
+      var j = loadJob(); if (!j || !j.rows) return false;
+      var done = false;
+      j.rows.forEach(function (r) { if (done || r.s !== 'q' || !r.in) return;
+        var who = ((r.in.owner || '') + ' ' + (r.in.first || '') + ' ' + (r.in.last || '')).toUpperCase();
+        if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'skip'; done = true; } });
+      if (!done) { var q = j.rows.find(function (r) { return r.s === 'q'; }); if (q) { q.s = 'skip'; done = true; } }
+      if (done) { j.i = j.rows.filter(function (r) { return r.s !== 'q'; }).length; j.paused = true; j.running = false; saveJob(j); }
+      return done;
+    };
     var skipCurrent = function () {
       if (skipping) return; skipping = true;
+      var btn = document.querySelector('#sk-skipone-btn'); if (btn) { btn.textContent = 'Skipping…'; btn.disabled = true; }
       var name = curName(), parts = name.toUpperCase().split(/\s+/).filter(function (x) { return x.length > 1; });
       var last = parts.length ? parts[parts.length - 1] : '', first = parts[0] || '';
+      sessionStorage.setItem('qs_skipfix_target', last + '|' + first);
+      sessionStorage.removeItem('qs_skipfix_skiploaded');
       toast2('Skipping this person…');
+      markSkip(last, first);
       var pause = document.querySelector('#s-skip .skrun [data-skpause]');
       if (pause) pause.click();
-      setTimeout(function () {
-        var j = loadJob();
-        if (j && j.rows) {
-          var done = false;
-          j.rows.forEach(function (r) {
-            if (done || r.s !== 'q' || !r.in) return;
-            var who = ((r.in.owner || '') + ' ' + (r.in.first || '') + ' ' + (r.in.last || '')).toUpperCase();
-            if (last && who.indexOf(last) >= 0 && (!first || who.indexOf(first) >= 0)) { r.s = 'skip'; done = true; }
-          });
-          if (!done) { var q = j.rows.find(function (r) { return r.s === 'q'; }); if (q) q.s = 'skip'; }
-          j.i = j.rows.filter(function (r) { return r.s !== 'q'; }).length;
-          j.paused = true; j.running = false; saveJob(j);
-        }
-        sessionStorage.setItem('qs_skipfix_resume', '1');
-        location.reload();
-      }, pause ? 2000 : 300);
+      [400, 900, 1400, 1900].forEach(function (ms) { setTimeout(function () { markSkip(last, first); }, ms); });
+      setTimeout(function () { markSkip(last, first); sessionStorage.setItem('qs_skipfix_resume', '1'); location.reload(); }, pause ? 2200 : 600);
     };
     var userPaused = false;
     document.addEventListener('click', function (e) {
