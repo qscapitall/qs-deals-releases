@@ -11813,7 +11813,7 @@ async function qpwFill(box, pl, tab) { const addr = leadAddr(pl); if (!box) retu
   await qpwAllow(); if (box.dataset.k !== key) return;
   const pos = tab === 'zil' ? null : await qpwPos(pl); if (box.dataset.k !== key) return;
   const f = document.createElement('iframe'); f.className = 'qpw-f'; f.setAttribute('allow', 'fullscreen; geolocation');
-  if (tab === 'sv') f.name = 'zsv-sv|' + (pos ? pos.lat + ',' + pos.lon : '') + '|' + addr;
+  if (tab === 'sv') f.name = 'zsv-sv|' + (pos ? pos.lat + ',' + pos.lon : '') + '|' + addr; else if (tab === 'zil' && !(pl.url && /^https?:/i.test(pl.url))) f.name = 'zsv-zil|' + addr;
   f.src = qpwUrl(pl, tab, pos); box.innerHTML = ''; box.append(f); }
 function qpwTabsHtml(cur, attr) { return [['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button ${attr}="${k}" class="${cur === k ? 'on' : ''}">${n}</button>`).join(''); }
 function qpwGeo() { try { return JSON.parse(localStorage.getItem(KEY + '.qpw') || 'null'); } catch (e) { return null; } }
