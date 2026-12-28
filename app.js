@@ -10899,7 +10899,7 @@ function qdInRingStart() { if (QD.irg || !qdSfxOn('inc')) return; try { const ac
 function qdInRingStop() { const r = QD.irg; if (!r) return; QD.irg = null; clearInterval(r.iv); try { r.o.stop(); r.g.disconnect(); } catch (e) {} }
 /* ---- screen ---- */
 /* names in the order you say them: county lists write LAST FIRST (GERALD MICHAEL → Michael Gerald, BAKEMAN, NORMAN → Norman Bakeman) */
-const qdNm = n => { const t = String(n || '').trim(); if (!t) return ''; if (/\b(llc|inc|corp|co|company|trust|ltd|lp|llp|bank|church|city|county|holdings|properties|investments?|group|partners|estate)\b/i.test(t)) return tcase(t).replace(/\bLlc\b/g, 'LLC'); try { const r = sayName(t).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]) || t; return typeof qdaOrderName === 'function' ? qdaOrderName(r) : r; } catch (e) { return t; } };
+const qdNm = n => { const t = String(n || '').trim(); if (!t) return ''; if (/\b(llc|inc|corp|co|company|trust|ltd|lp|llp|bank|church|city|county|holdings|properties|investments?|group|partners|estate)\b/i.test(t)) return tcase(t).replace(/\bLlc\b/g, 'LLC'); try { const r = sayName(t).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]) || t; return typeof qdaOrderName === 'function' ? qdaOrderName(r, t) : r; } catch (e) { return t; } };
 const qdT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const qdIni = n => String(n || '?').split(/[\s,]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 function qdStatePill() { const m = {off: ['Not connected', 'r'], conn: ['Connecting…', 'a'], ready: ['Connected', 'g'], err: ['Login failed', 'r']}[QD.st] || ['Not connected', 'r']; return `<span class="qd-pill ${m[1]}" data-st="${QD.st}"><i></i>${m[0]}</span>`; }
@@ -12039,19 +12039,24 @@ function qdaPut(s, firstIdx) { const {w, suf, rest} = qdaSplit(s), isI = x => /^
    2) otherwise the whole list is checked: if most of its names are written Last First, that list gets flipped; a First Last list is left alone;
    3) ⇄ on a call saves a fix for that exact name */
 QDA_NM.fix = QDA_NM.fix || {}; var QDA_K = 4;
+function qdaLook(raw) { /* one name: which way its own words point */
+  if (!raw || QDA_BIZ.test(raw) || /,/.test(raw)) return null; const asIs = qdaBase(raw.toLowerCase()), r = qdaSplit(asIs).w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return null;
+  const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0]));
+  return {asIs, g: raw === raw.toUpperCase() ? 1 : 0, v: b > a * 1.4 + .05 ? 1 : a > b * 1.4 + .05 ? -1 : 0, strong: b > a * QDA_K + .1 ? 1 : a > b * QDA_K + .1 ? -1 : 0}; }
+QDA_NM.dec = {list: [0, 0], sure: [false, false]};
+function qdaDecide(o) { const D = QDA_NM.dec, d = D.sure[o.g] ? D.list[o.g] : o.strong || D.list[o.g] || o.v; return d < 0 ? o.asIs : d > 0 ? qdaPut(o.asIs) : null; }
 function qdaFixNames(items) { if (!items || !items.length || !QDA_NM.d) return; const rv = [0, 0], kp = [0, 0], loose = [];
-  items.forEach(it => { const raw = String(it.name || '').trim(); if (!raw || QDA_BIZ.test(raw)) return; const base = qdaBase(raw), key = base.toLowerCase(); if (QDA_NM.fix[key]) return;
+  items.forEach(it => { const raw = String(it.name || '').trim(); if (!raw || QDA_BIZ.test(raw)) return; const base = qdaBase(raw), key = base.toLowerCase();
     const pf = String(it.pf || '').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '');
     if (pf && pf.length > 1) { const w = qdaSplit(base).w, i = w.findIndex(x => x.toLowerCase().replace(/[^a-z]/g, '') === pf); if (i > -1) { QDA_NM.fix[key] = qdaPut(base, i); return; } }
-    if (/,/.test(raw)) return; /* "Last, First" is never in doubt */
-    const asIs = qdaBase(raw.toLowerCase()), r = qdaSplit(asIs).w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return;
-    const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0])), v = b > a * 1.4 + .05 ? 1 : a > b * 1.4 + .05 ? -1 : 0, strong = b > a * QDA_K + .1 ? 1 : a > b * QDA_K + .1 ? -1 : 0;
-    const g = raw === raw.toUpperCase() ? 1 : 0; if (v > 0) rv[g]++; else if (v < 0) kp[g]++; loose.push({key, asIs, v, g, strong}); });
+    const o = qdaLook(raw); if (!o) return; if (o.v > 0) rv[o.g]++; else if (o.v < 0) kp[o.g]++; o.key = key; loose.push(o); });
   /* ALL CAPS names and normal names usually come from different sources, so each group gets its own vote */
   const list = [0, 1].map(g => rv[g] + kp[g] >= 5 ? (rv[g] > kp[g] * 2 ? 1 : kp[g] > rv[g] * 2 ? -1 : 0) : 0);
-  const sure = [0, 1].map(g => list[g] && Math.max(rv[g], kp[g]) >= (rv[g] + kp[g]) * .9);
-  loose.forEach(o => { const d = sure[o.g] ? list[o.g] : o.strong || list[o.g] || o.v; if (d < 0) QDA_NM.fix[o.key] = o.asIs; else if (d > 0) QDA_NM.fix[o.key] = qdaPut(o.asIs); }); }
-function qdaOrderName(s) { s = String(s || '').trim(); if (!s) return s; const k = s.toLowerCase(), ov = (qdCfg().nmO || {})[k]; if (ov) return ov; return QDA_NM.fix[k] || s; }
+  const sure = [0, 1].map(g => !!list[g] && Math.max(rv[g], kp[g]) >= (rv[g] + kp[g]) * .9);
+  [0, 1].forEach(g => { if (rv[g] + kp[g] >= 5) { QDA_NM.dec.list[g] = list[g]; QDA_NM.dec.sure[g] = sure[g]; } });
+  loose.forEach(o => { const r = qdaDecide(o); if (r) QDA_NM.fix[o.key] = r; }); }
+function qdaOrderName(s, raw) { s = String(s || '').trim(); if (!s) return s; const k = s.toLowerCase(), ov = (qdCfg().nmO || {})[k]; if (ov) return ov; if (QDA_NM.fix[k]) return QDA_NM.fix[k];
+  if (raw && QDA_NM.d) { const o = qdaLook(String(raw).trim()); if (o) { const r = qdaDecide(o); if (r) return QDA_NM.fix[k] = r; } } return s; }
 try { const _b = qdBuild; qdBuild = function () { const r = _b.apply(this, arguments); try { qdaFixNames(QD.queue); if (QD.fileQ) qdaFixNames(QD.fileQ); } catch (e) {} return r; }; } catch (e) {}
 qdaNmLoad();
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-nmsw'); if (!b) return; e.stopImmediatePropagation(); const live = QD.cur || QD.wrap; if (!live) return;
