@@ -2232,3 +2232,9 @@ html:not(.dark) #s-qdial .qa-scrh{border-color:#e3e6ea}
 #s-qdial .qa-hist .qd-hist::-webkit-scrollbar{width:8px}
 #s-qdial .qa-hist .qd-hist::-webkit-scrollbar-thumb{background:#2f343d;border-radius:8px}
 html:not(.dark) #s-qdial .qa-hist .qd-hist::-webkit-scrollbar-thumb{background:#cfd4db}
+/* right side fits the screen: the Calls list scrolls inside its card, card keeps its rounded bottom */
+#s-qdial .qd-r{position:sticky!important;top:0;max-height:calc(100dvh - 100px)!important;min-height:0}
+#s-qdial .qd-r>#qd-upnext{flex:none!important}
+#s-qdial .qd-r>#qd-histcard,#s-qdial .qd-r #qd-histcard{flex:1 1 auto!important;min-height:200px;display:flex!important;flex-direction:column;overflow:hidden;box-sizing:border-box}
+#s-qdial .qa-hist .qa-hh{flex:none}
+#s-qdial .qa-hist .qd-hist{flex:1 1 auto;min-height:0!important;max-height:none!important;overflow-y:auto!important}
