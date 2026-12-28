@@ -1946,3 +1946,54 @@ html:not(.dark) #s-qdial .qd-h .btn.sm,html:not(.dark) #s-qdial .qd-h .qd-txb,ht
 .qpw .btn.sm{height:28px;padding:0 9px;font-size:12.5px;border-radius:8px;border:1px solid #2a2f38;background:#181b21;color:#e6e8eb;cursor:pointer;box-shadow:none}
 .qpw-b{flex:1;min-height:0;background:#1a1e25}
 .qpw-grip{position:absolute;right:3px;bottom:3px;width:12px;height:12px;border-right:2px solid #4a515c;border-bottom:2px solid #4a515c;pointer-events:none;border-radius:0 0 3px 0}
+/* 9.41 fixes from the screenshot, one by one mode, focus mode */
+#s-qdial .qd-go{flex:none!important;height:auto!important;min-height:0!important;overflow:visible!important}
+#s-qdial .qd-go .qd-big{flex:none!important;min-height:46px!important;height:46px!important;line-height:1!important;padding:0 16px!important}
+#s-qdial .qd-sech.qda .qd-chev{font-size:15px!important;width:auto!important;height:auto!important;line-height:1}
+#s-qdial .qd-up.qda-in,#s-qdial label.qd-up{display:flex;align-items:center;justify-content:flex-start;height:auto!important;min-height:34px;padding:6px 10px!important;white-space:normal!important;text-align:left;line-height:1.3;font-size:12.5px!important;overflow-wrap:anywhere}
+#s-qdial .qa-facts b{overflow-wrap:anywhere;word-break:normal}
+/* transcript bubbles like the mockup */
+#s-qdial .qd-trs .qd-txl{max-width:75%;display:flex;flex-direction:column;gap:3px;align-self:flex-start;background:none!important;border:0!important;padding:0!important;margin:0!important}
+#s-qdial .qd-trs .qd-txl.you{align-self:flex-end;align-items:flex-end}
+#s-qdial .qd-trs .qd-txl small{font-size:11px;color:#8a919c}
+#s-qdial .qd-trs .qd-txl p{margin:0;padding:9px 13px;border-radius:14px;background:#20242c;font-size:14px;line-height:1.45;color:#e6e8eb}
+#s-qdial .qd-trs .qd-txl.you p{background:#1c2a44}
+#s-qdial .qd-trs .qd-txl .qd-txf{font-size:11.5px;color:#93b4f5}
+#s-qdial .qd-trs>.mu{margin:auto;text-align:center}
+/* one by one */
+#s-qdial .qa-mode{padding:12px!important}
+#s-qdial .qa-modep{margin:8px 0 0;color:#8a919c;font-size:12px}
+#s-qdial .qd-b.oneon .qa-sec:has([data-qdsec="dialing"]),#s-qdial .qd-b.oneon .qd-go,#s-qdial .qd-b.oneon #qd-histcard{display:none!important}
+#s-qdial #qd-onel{display:flex;flex-direction:column;gap:12px}
+#s-qdial #qd-onel:empty{display:none}
+#s-qdial .qa-ph{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;margin-top:5px;border-radius:9px;border:1px solid #2a2f38}
+#s-qdial .qa-ph i{width:14px;height:14px;border-radius:50%;border:2px solid #4a515c;box-sizing:border-box;flex:none;position:relative}
+#s-qdial .qa-ph.on{border-color:#3b82f6;background:#16213a}
+#s-qdial .qa-ph.on i{border-color:#3b82f6}
+#s-qdial .qa-ph.on i::after{content:"";position:absolute;inset:2px;border-radius:50%;background:#3b82f6}
+#s-qdial .qa-ph b{display:block;font-weight:500}
+#s-qdial .qa-ph small{color:#8a919c;font-size:12px}
+#s-qdial .qa-rvbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px!important}
+#s-qdial .qa-rvbar .qd-chip.st{font-size:12.5px;padding:5px 11px;border-radius:999px;background:#1d2128;color:#9aa1ab;font-weight:600}
+#s-qdial .qa-rvbar .mu{font-size:12px;color:#8a919c}
+#s-qdial .qa-rvwho{display:none}
+#s-qdial .qa-rvbar .btn{height:34px}
+#s-qdial .qa-rvbar .qa-call{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}
+#s-qdial .qa-rvbar .qa-call .k{color:#fff;border-color:rgba(255,255,255,.4)}
+#s-qdial .qa-rvbox{height:300px}
+#s-qdial .qa-saved{border-radius:12px;padding:12px 14px;background:#132a1c;border:1px solid #1f6b3a;color:#bbf7d0}
+#s-qdial .qa-focusres{display:none}
+#s-qdial .qa-resrow{display:flex;flex-wrap:wrap;gap:6px}
+#s-qdial .qa-resrow .btn{height:36px}
+/* focus mode */
+#s-qdial .qd-focusb.on{background:#16213a;border-color:#3b82f6;color:#93b4f5}
+html.qd-focus #s-qdial .qd-l,html.qd-focus #s-qdial .qd-r{display:none!important}
+html.qd-focus #tabbar,html.qd-focus #topbar{display:none!important}
+html.qd-focus #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+html.qd-focus main.screens{grid-column:1;grid-row:1}
+html.qd-focus #s-qdial .qa-focusres{display:block}
+html.qd-focus #s-qdial .qa-rvwho{display:inline;color:#c9cdd3}
+html.qd-focus #s-qdial .qd-m{max-width:1400px;margin:0 auto}
+/* ‹ Session during a call */
+#s-qdial .qd-peekb[hidden]{display:none}
+#s-qdial .qd-b.calling.peek .qd-l{display:flex!important}

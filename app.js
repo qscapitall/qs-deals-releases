@@ -10597,9 +10597,9 @@ function qdFromBuyers() { const out = [], c = qdCfg();
     ds.forEach(d => { if (isDnc(d) || (c.skipCalled && QD.called[d])) return; out.push({name: b.name || b.llc || 'Buyer', d, addr: (b.mail || '').split(',')[0], ref: {t: 'buyer', id: b.id}, grp: 'B' + b.id}); }); });
   return out; }
 async function qdFromFile(file) { const X = await loadXlsx(), wb = X.read(await file.arrayBuffer(), {type: 'array'}), rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''}); if (!rows.length) return [];
-  const h = rows[0].map(x => String(x).toLowerCase()), col = re => h.findIndex(x => re.test(x)), ni0 = col(/full name|owner name|^owner$|^name$/), fni = col(/first name/), lni = col(/last name/), ni = ni0 > -1 ? ni0 : col(/name|owner/), nm = r => ni0 < 0 && fni > -1 ? [r[fni], lni > -1 ? r[lni] : ''].map(x => String(x).trim()).filter(Boolean).join(' ') : ni > -1 ? String(r[ni]) : 'Contact', pick = (re, no) => { let i = h.findIndex(x => re.test(x) && !/mail/.test(x) && !(no && no.test(x))); return i > -1 ? i : h.findIndex(x => re.test(x) && !(no && no.test(x))); }, ai = pick(/address|street|property/, /city|state|zip|county/), ci = pick(/city|town/), si = pick(/^st$|state/), zi = pick(/zip|postal/), full = r => { const st = ai > -1 ? String(r[ai]).trim() : '', c = ci > -1 ? String(r[ci]).trim() : '', s = si > -1 ? String(r[si]).trim() : '', z = zi > -1 ? String(r[zi]).trim() : ''; if (!st) return ''; if (!c || st.toLowerCase().includes(c.toLowerCase())) return st; return [st, c, [s, z].filter(Boolean).join(' ')].filter(Boolean).join(', '); }, phs = h.map((x, i) => /phone|cell|mobile|number|tel/.test(x) ? i : -1).filter(i => i > -1), out = [];
+  const h = rows[0].map(x => String(x).toLowerCase()), col = re => h.findIndex(x => re.test(x)), ni0 = col(/full name|owner name|^owner$|^name$/), fni = col(/first name/), lni = col(/last name/), ni = ni0 > -1 ? ni0 : col(/name|owner/), nm = r => ni0 < 0 && fni > -1 ? [r[fni], lni > -1 ? r[lni] : ''].map(x => String(x).trim()).filter(Boolean).join(' ') : ni > -1 ? String(r[ni]) : 'Contact', pick = (re, no) => { let i = h.findIndex(x => re.test(x) && !/mail/.test(x) && !(no && no.test(x))); return i > -1 ? i : h.findIndex(x => re.test(x) && !(no && no.test(x))); }, ai = pick(/address|street|property/, /city|state|zip|county/), ci = pick(/city|town/), si = pick(/^st$|state/), zi = pick(/zip|postal/), mci = h.findIndex(x => /mail/.test(x) && /city/.test(x)), msi = h.findIndex(x => /mail/.test(x) && /state/.test(x)), agi = h.findIndex(x => /^age$/.test(x)), xs = r => { const o = {}; const mc = mci > -1 ? String(r[mci]).trim() : '', ms = msi > -1 ? String(r[msi]).trim() : ''; if (mc) o['Owner lives'] = [mc, ms].filter(Boolean).join(', '); if (agi > -1 && String(r[agi]).trim()) o['Age'] = String(r[agi]).trim(); return o; }, full = r => { const st = ai > -1 ? String(r[ai]).trim() : '', c = ci > -1 ? String(r[ci]).trim() : '', s = si > -1 ? String(r[si]).trim() : '', z = zi > -1 ? String(r[zi]).trim() : ''; if (!st) return ''; if (!c || st.toLowerCase().includes(c.toLowerCase())) return st; return [st, c, [s, z].filter(Boolean).join(' ')].filter(Boolean).join(', '); }, phs = h.map((x, i) => /phone|cell|mobile|number|tel/.test(x) ? i : -1).filter(i => i > -1), out = [];
   rows.slice(1).forEach((r, k) => { const ds = new Set(); phs.forEach(i => String(r[i]).split(/[;,/|]/).forEach(x => { const d = dig10(x); if (d.length === 10) ds.add(d); }));
-    ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), ref: null, grp: 'F' + k}); }); });
+    ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k}); }); });
   return out; }
 function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else QD.queue = (QD.fileQ || []).filter(x => !(c.skipCalled && QD.called[x.d]) && !isDnc(x.d)); }
 /* ---- dialing ---- */
@@ -11271,7 +11271,7 @@ async function qdSvEmbed(l, box) {
   } catch (e) { if (box.isConnected) map(); }
 }
 const qdTxState = ln => ln.txErr ? ln.txErr : ln.txOn ? (ln.tx && ln.tx.length ? 'Listening' : 'Listening… words show up a few seconds after they are said') : ln.tx && ln.tx.length ? 'Call ended' : 'Starts when the call connects';
-const qdTxRows = ln => (ln.tx || []).map(x => `<div class="qd-txl ${x.who}"><small>${x.who === 'you' ? 'You' : 'Them'} · ${esc(qdT(Math.max(0, x.t - (ln.ta || x.t))))}</small><p>${esc(x.text)}</p></div>`).join('') || '<p class="mu">Nothing said yet.</p>';
+const qdTxRows = ln => (ln.tx || []).map(x => `<div class="qd-txl ${x.who}"><small>${x.who === 'you' ? 'You' : 'Them'} · ${esc(qdT(Math.max(0, x.t - (ln.ta || x.t))))}</small><p>${esc(x.text)}</p>${x.flag ? `<small class="qd-txf">${esc(x.flag)}</small>` : ''}</div>`).join('') || '<p class="mu">Nothing said yet.</p>';
 function qdTxPaint(ln) { if ((QD.cur || QD.wrap) !== ln) return; const b = $('#qd-trs'), s = $('#qd-txs');
   if (s) { const v = qdTxState(ln); if (s.textContent !== v) s.textContent = v; }
   if (b) { const html = qdTxRows(ln);
@@ -11691,7 +11691,7 @@ function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur
   const last = l && l.h && l.h.length ? l.h[l.h.length - 1] : null;
   const lastTxt = last ? `Last call ${fmtWhen(last.t)}: ${said ? '"' + said + '"' : last.n ? '"' + String(last.n).slice(0, 90) + '"' : (LOUT_NAME[last.o] || last.o || '')}` : said ? '"' + said + '"' : '';
   const tz = qdaTheirTime(it), nx = QD.queue && QD.queue[0] ? qdNm(QD.queue[0].name || '') : '', pv = QD.pv || 'zil';
-  const facts = qdaFacts(l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]);
+  const facts = qdaFactsIt(it, l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]);
   const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Hear how to say the name">Say it</button>' : ''}</h2>
     <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr">${esc(it.addr)}${sp ? '<button class="btn sm" id="qd-eara" title="Hear the address">Say it</button>' : ''}</p>` : ''}
     ${qdaFactGrid(facts)}${lastTxt ? `<p class="qa-last">${esc(lastTxt)}</p>` : ''}</div>`;
@@ -11748,7 +11748,7 @@ function qdaTarget() { const ln = QD.lines.find(x => !x.end); return ln ? ln.it 
 qdUpNextHtml = function () { const it = qdaTarget(); if (!it) return '<div class="qd-card qa-rt"><p class="mu">Nobody left to call in this list.</p></div>';
   const rt = QD.rt || 'lead', l = qdLeadOf(it), first = qdNm(it.name).split(' ')[0], conv = (QTX.list || []).find(x => dig10(x.ph) === dig10(it.d));
   let body = '';
-  if (rt === 'lead') body = `<div class="qa-who"><b>${esc(qdNm(it.name))}</b><small>${esc(fmtPh(it.d))}${it.addr ? ' · ' + esc(it.addr) : ''}</small></div>${qdaFactGrid(qdaFacts(l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]))}`;
+  if (rt === 'lead') body = `<div class="qa-who"><b>${esc(qdNm(it.name))}</b><small>${esc(fmtPh(it.d))}${it.addr ? ' · ' + esc(it.addr) : ''}</small></div>${qdaFactGrid(qdaFactsIt(it, l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]))}`;
   else if (rt === 'notes') { const nl = (l && l.nlog) || [], hn = ((l && l.h) || []).filter(h => h.n), all = [...nl.map(x => ({t: x.t, n: x.txt})), ...hn.map(h => ({t: h.t, n: h.n}))].sort((a, b) => b.t - a.t).slice(0, 8);
     body = all.length ? all.map(x => `<p class="qa-note">${esc(fmtWhen(x.t))} · ${esc(String(x.n).slice(0, 300))}</p>`).join('') : `<p class="mu">No notes for ${esc(first)} yet.</p>`; }
   else if (rt === 'script') body = `<div id="qd-scr2">${scrCard(l || {owner: it.name, addr: it.addr, city: ''})}</div>`;
@@ -11827,7 +11827,7 @@ function qpwSave(w) { try { const r = w.getBoundingClientRect(); localStorage.se
 function qpwPaint() { const w = $('#qpw'); if (!w || !QPW.pl) return; const pl = QPW.pl, max = w.classList.contains('max');
   w.innerHTML = `<div class="qpw-h" id="qpw-h"><b title="Drag to move">${esc(leadAddr(pl) || qdNm(pl.owner || ''))}</b><div class="qpw-t">${qpwTabsHtml(QPW.tab, 'data-qpwt')}</div><button class="btn sm" data-qpwout="${QPW.tab}" title="Open in a separate small Chrome window">↗</button><button class="btn sm" id="qpw-max">${max ? 'Smaller' : 'Full size'}</button><button class="btn sm" id="qpw-x" aria-label="Close">✕</button></div><div class="qpw-b" id="qpw-b"></div><i class="qpw-grip" aria-hidden="true"></i>`;
   qpwFill($('#qpw-b'), pl, QPW.tab); }
-function qpwCtxLead(t) { if (t.closest('#qpw')) return QPW.pl; const live = QD.cur || QD.wrap;
+function qpwCtxLead(t) { if (t.closest('#qpw')) return QPW.pl; const live = QD.cur || QD.wrap; if (typeof qdaOneActive === 'function' && qdaOneActive()) { const c = qdaRvCur(); if (c) return qdLeadOf(c.it) || {owner: c.it.name, addr: c.it.addr, city: ''}; }
   const it = t.closest('.qa-prop') && live ? live.it : (typeof qdaTarget === 'function' ? qdaTarget() : null); if (!it) return null; return qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''}; }
 qdBindProp = function () { const live = QD.cur || QD.wrap; if (!live) return; const pl = qdLeadOf(live.it) || {owner: live.it.name, addr: live.it.addr, city: ''}, bx = $('#qd-pvsv'); if (!bx) return;
   try { const h = +localStorage.getItem(KEY + '.qpwin'); if (h > 100) bx.style.height = h + 'px'; } catch (e) {}
@@ -11848,6 +11848,107 @@ document.addEventListener('mousedown', e => { const h = e.target.closest && e.ta
   const up = () => { w.classList.remove('drag'); removeEventListener('mousemove', mv); removeEventListener('mouseup', up); qpwSave(w); };
   addEventListener('mousemove', mv); addEventListener('mouseup', up); });
 document.addEventListener('mousedown', e => { const w = e.target.closest && e.target.closest('#qpw'); if (!w) return; const r = w.getBoundingClientRect(); if (e.clientX > r.right - 22 && e.clientY > r.bottom - 22) { w.classList.add('drag'); const up = () => { w.classList.remove('drag'); removeEventListener('mouseup', up); }; addEventListener('mouseup', up); } }, true);
+
+/* 9.41 One by one (review each lead, call it yourself), Focus mode, CSV facts, notes picked up from the transcript */
+function qdOne() { return qdCfg().mode === 'one'; }
+function qdaFactsIt(it, l, n) { return l ? qdaFacts(l, n) : Object.entries((it && it.x) || {}).filter(([k, v]) => String(v || '').trim()).slice(0, n); }
+qdaListName = function (it, l) { const n = l && (LL.lists || []).find(x => x.id === l.l) ? (LL.lists || []).find(x => x.id === l.l).name : it.ref && it.ref.t === 'buyer' ? 'Buyers' : it.ref ? '' : QD.fileName || 'CSV'; return String(n || '').replace(/\.(xlsx|xls|csv)$/i, '').replace(/[_-]+/g, ' ').slice(0, 40); };
+function qdaModeHtml() { const one = qdOne(); return `<div class="qd-card qa-mode"><span class="lb">How to call</span><div class="qa-pvt">${[['power', 'Power dial'], ['one', 'One by one']].map(([k, t]) => `<button data-qdmode="${k}" class="${(one ? 'one' : 'power') === k ? 'on' : ''}">${t}</button>`).join('')}</div><p class="qa-modep">${one ? 'You see one lead at a time and call it yourself. Nothing dials on its own.' : 'Rings several numbers at once and connects you to the first person who answers.'}</p></div>`; }
+{ const _src = qdSrcHtml; qdSrcHtml = function () { let h = _src(); if (QD.ltab === 'dial') return h; const i = h.indexOf('<div class="qd-card qa-sec">'); if (i < 0) return h;
+  return h.slice(0, i) + qdaModeHtml() + (qdOne() ? '<div id="qd-onel"></div>' : '') + h.slice(i); }; }
+/* the leads to review: one entry per lead (all its phones together), in list order */
+function qdaRvList() { const seen = new Map(); (QD.queue || []).forEach(it => { const g = it.grp || it.d; if (QD.rDone && QD.rDone.has(g)) return; if (!seen.has(g)) seen.set(g, {g, it, ds: []}); const e = seen.get(g); if (!e.ds.includes(it.d)) e.ds.push(it.d); }); return [...seen.values()]; }
+function qdaRvCur() { const G = qdaRvList(); if (!G.length) return null; let i = QD.rCur ? G.findIndex(x => x.g === QD.rCur) : -1; if (i < 0) { i = Math.max(0, Math.min(QD.rIdx || 0, G.length - 1)); QD.rCur = G[i].g; } QD.rIdx = i; return Object.assign({i, n: G.length}, G[i]); }
+function qdaRvPhones(c) { const l = qdLeadOf(c.it); if (l && l.ph) return l.ph.filter(p => p.s !== 'x' && p.s !== 'd' && !isDnc(p.d)).map(p => ({d: p.d, note: [p.lt ? ({mobile: 'Mobile', landline: 'Landline', fixedVoip: 'VoIP', nonFixedVoip: 'VoIP'}[p.lt] || p.lt) : '', p.o ? (LOUT_NAME[p.o] || p.o) + (p.t ? ' ' + fmtWhen(p.t) : '') : 'not called yet'].filter(Boolean).join(' · ')}));
+  return c.ds.map(d => ({d, note: QD.called && QD.called[d] ? 'called ' + fmtWhen(QD.called[d]) : 'not called yet'})); }
+function qdaRvPhone(c) { const ps = qdaRvPhones(c); if (!ps.length) return ''; return ps.some(p => p.d === QD.rPh) ? QD.rPh : (QD.rPh = ps[0].d); }
+function qdaOneLeft() { const c = qdaRvCur(); if (!c) return ''; const it = c.it, l = qdLeadOf(it), sp = 'speechSynthesis' in window, tz = qdaTheirTime(it), cur = qdaRvPhone(c);
+  const past = l ? [...(l.h || []).map(h => ({t: h.t, a: fmtWhen(h.t) + ' · ' + (LOUT_NAME[h.o] || h.o || ''), n: h.n || ''})), ...((l.nlog || []).map(x => ({t: x.t, a: fmtWhen(x.t) + ' · Note', n: x.txt})))].sort((a, b) => b.t - a.t).slice(0, 6) : [];
+  return `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" data-qrsay="name">Say it</button>' : ''}</h2>
+    <p class="mu">${tz ? 'Their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr">${esc(it.addr)}${sp ? '<button class="btn sm" data-qrsay="addr">Say it</button>' : ''}</p>` : ''}
+    ${qdaFactGrid(qdaFactsIt(it, l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]))}</div>
+    <div class="qd-card"><span class="lb">Phones · pick one to call</span>${qdaRvPhones(c).map(p => `<button type="button" class="qa-ph ${p.d === cur ? 'on' : ''}" data-qrph="${p.d}"><i></i><span><b>${esc(fmtPh(p.d))}</b><small>${esc(p.note)}</small></span></button>`).join('') || '<p class="mu">No phone numbers you can call.</p>'}</div>
+    <div class="qd-card"><span class="lb">Past calls and notes</span>${past.map(x => `<p class="qa-note"><small class="mu">${esc(x.a)}</small><br>${esc(String(x.n || '').slice(0, 240))}</p>`).join('') || '<p class="mu">No calls yet. First time calling this lead.</p>'}</div>`; }
+function qdaOneCenter() { const c = qdaRvCur(); if (!c) return `<div class="qd-idle"><h3>Nobody left to review</h3><p>Every lead in this list has a result. Pick another list on the left, or turn on "Skip numbers already called" off to see them again.</p></div>`;
+  const ph = qdaRvPhone(c), SC = qdScKeys(); const list = (QD.srcK || 'leads') === 'file' ? qdaListName(c.it, null) : (QD.srcK === 'buyers' ? 'Buyers' : qdResListName());
+  return `<div class="qd-card qa-rvbar"><span class="qd-chip st">Reviewing</span><span class="mu">Lead ${(c.i + 1).toLocaleString('en-US')} of ${c.n.toLocaleString('en-US')} · ${esc(list)}</span><span class="qa-rvwho"><b>${esc(qdNm(c.it.name))}</b>${c.it.addr ? ' · ' + esc(c.it.addr) : ''}</span><span class="qa-sp"></span>
+    <button class="btn" data-qrgo="prev">‹ Previous <span class="k">←</span></button><button class="btn" data-qrgo="skip">Skip <span class="k">S</span></button>${ph ? `<button class="btn qa-call" data-qrgo="call">Call ${esc(fmtPh(ph))} <span class="k">Space</span></button>` : ''}</div>
+    <div class="qd-card qa-prop qa-rvpv"><div class="qa-pvt">${qpwTabsHtml(QD.pv || QPW.tab, 'data-qrpv')}<button class="qpw-pop" data-qpwpop title="Pop out: drag it, resize it, make it full size">⤢</button></div><div class="qpw-in qa-rvbox" id="qd-rvpv"></div><p class="mu qa-small">Drag the bottom corner to make it taller or shorter · ⤢ pops it out</p></div>
+    <div class="qd-card qa-focusres"><span class="lb">Result · press the number</span><div class="qa-resrow">${qdOuts().slice(0, 9).map((o, i) => `<button class="btn" data-qrres="${o[0]}" style="color:${QDA_COL[o[0]] || '#a8b0bb'}"><span class="k">${i + 1}</span>${esc(o[1])}</button>`).join('')}</div></div>`; }
+function qdaOneRight() { if (!qdaRvCur()) return ''; return `<div class="qd-card"><span class="lb">Notes for this lead <span class="k">${esc(qdScLabel(qdScKeys().note))}</span></span><textarea id="qd-rnote" class="qd-note" rows="5" placeholder="Price, condition, timeline">${esc(QD.noteDraft || '')}</textarea></div>
+  ${QD.rCb ? `<div class="qd-card qd-cbp qda"><span class="lb">When should we call back?</span><div class="qd-chips">${[['1h', 'In 1 hour'], ['t18', 'Today 6 PM'], ['m10', 'Tomorrow 10 AM'], ['d3', 'In 3 days'], ['w', 'Next week']].map(([k, t]) => `<button class="btn" data-qrcb="${k}">${t}</button>`).join('')}</div></div>` : ''}
+  <div class="qd-card"><span class="lb">Result · press the number</span><div class="qd-outs qda">${qdOuts().map((o, i) => `<button class="btn" data-qrres="${o[0]}" style="color:${QDA_COL[o[0]] || '#a8b0bb'}">${i < 9 ? `<span class="k">${i + 1}</span>` : ''}${esc(o[1])}</button>`).join('')}</div><p class="mu qa-small">You can pick a result without calling, for example Wrong number or Sold.</p></div>
+  ${QD.rSaved ? `<div class="qa-saved">${esc(QD.rSaved)}</div>` : ''}`; }
+function qdaOneActive() { return qdOne() && !QD.run && !(QD.cur || QD.wrap) && !QD.inc && !QD.review && !QD.lines.some(x => !x.end); }
+{ const _c5 = qdCenterHtml; qdCenterHtml = function () { if (qdaOneActive()) return qdaOneCenter(); return _c5(); }; }
+{ const _ck = qdCenterKey; qdCenterKey = function () { const k = _ck(); return qdaOneActive() ? 'one|' + (QD.rCur || '') + '|' + (QD.rPh || '') + '|' + (QD.pv || '') + '|' + qdaRvList().length : k; }; }
+function qdaOnePaint(force) { const b = $('#s-qdial .qd-b'); if (b) { b.classList.toggle('one', qdOne()); b.classList.toggle('oneon', qdaOneActive()); }
+  const pk = $('#qd-peek'); if (pk) pk.hidden = !(QD.cur || QD.wrap) || !!QD.inc;
+  if (!qdaOneActive()) return; const c = qdaRvCur(), k = (c ? c.g : '') + '|' + (QD.rPh || '') + '|' + (QD.rSaved || '') + '|' + (QD.rCb ? 1 : 0) + '|' + qdaRvList().length;
+  const L = $('#qd-onel'), R = $('#qd-upnext'), it0 = QD.queue && QD.queue[0]; if (R) R.dataset.k = it0 ? it0.d + '|' + QD.queue.length : '';
+  if (force || QD.rKey !== k || (L && !L.innerHTML) || (R && !R.querySelector('#qd-rnote') && c)) { QD.rKey = k;
+    if (L) L.innerHTML = qdaOneLeft(); if (R) { R.innerHTML = qdaOneRight(); R.dataset.qa = 'one'; }
+    const n = $('#qd-rnote'); if (n) n.oninput = () => { QD.noteDraft = n.value; }; }
+  const pv = $('#qd-rvpv'); if (pv && c) { if (!pv.dataset.ro) { pv.dataset.ro = 1; try { const h = +localStorage.getItem(KEY + '.qrvh'); if (h > 100) pv.style.height = h + 'px'; } catch (e) {} try { new ResizeObserver(() => { clearTimeout(QD.rvh); QD.rvh = setTimeout(() => { const h = Math.round(pv.getBoundingClientRect().height); if (h > 100) try { localStorage.setItem(KEY + '.qrvh', h); } catch (e) {} }, 300); }).observe(pv); } catch (e) {} }
+    qpwFill(pv, qdLeadOf(c.it) || {owner: c.it.name, addr: c.it.addr, city: ''}, QD.pv || QPW.tab); } }
+{ const _p6 = qdPaintNow; qdPaintNow = function () { const r = _p6.apply(this, arguments); try { qdaOnePaint(); } catch (e) { console.error(e); } return r; }; }
+{ const _ar = qdaRightPaint; qdaRightPaint = function (force) { if (qdaOneActive()) return; const R = $('#qd-upnext'); if (R && R.dataset.qa === 'one') { R.dataset.qa = ''; force = true; } return _ar(force); }; }
+function qdaRvGo(dir) { const G = qdaRvList(); if (!G.length) return; const c = qdaRvCur(); QD.rHist = QD.rHist || [];
+  if (dir === 'prev') { const g = QD.rHist.pop(); if (g) { if (QD.rDone) QD.rDone.delete(g); QD.rCur = g; } else if (c.i > 0) QD.rCur = G[c.i - 1].g; else return toast('This is the first lead'); }
+  else if (dir === 'done') { QD.rHist.push(c.g); (QD.rDone = QD.rDone || new Set()).add(c.g); const G2 = qdaRvList(); QD.rIdx = Math.min(c.i, Math.max(0, G2.length - 1)); QD.rCur = G2[QD.rIdx] ? G2[QD.rIdx].g : null; }
+  else { const nx = G[c.i + 1]; if (!nx) return toast('This is the last lead in the list'); QD.rHist.push(c.g); QD.rCur = nx.g; }
+  QD.rPh = ''; QD.noteDraft = ''; QD.rCb = false; QD.keys.m = ''; qdPaint(); qdaOnePaint(true); }
+function qdaRvSave(code, cbAt) { const c = qdaRvCur(); if (!c) return; const it = Object.assign({}, c.it, {d: qdaRvPhone(c) || c.it.d}), l = qdLeadOf(it), note = QD.noteDraft || '';
+  let cbTxt = ''; if (code === 'cb') { cbAt = cbAt || cbTime('m10'); cbTxt = 'Callback ' + fmtWhen(cbAt); }
+  if (l) { const p = l.ph.find(x => x.d === it.d) || l.ph[0]; if (p) try { if (code === 'cb') l.cb = cbAt; logCall(l, p, code, ['QDialer · reviewed', cbTxt, note].filter(Boolean).join(' · ')); } catch (e) { console.error(e); } }
+  else if (code === 'dnc') try { optOut(c.ds, 'Asked not to be called'); } catch (e) {}
+  QD.hist.unshift({t: Date.now(), it, o: (LOUT_NAME[code] || code) + (cbTxt ? ' · ' + fmtWhen(cbAt) : ''), code, note});
+  try { qdSfx('dispo'); } catch (e) {} QD.rSaved = 'Saved as ' + (LOUT_NAME[code] || code) + '. Next lead is ready to review.'; clearTimeout(QD.rst); QD.rst = setTimeout(() => { QD.rSaved = ''; qdaOnePaint(); }, 2500);
+  qdSessSave(); qdaRvGo('done'); }
+async function qdaRvCall() { const c = qdaRvCur(); if (!c) return; const d = qdaRvPhone(c); if (!d) return toast('No phone number you can call');
+  if (QD.cur || QD.wrap || QD.lines.some(x => !x.end)) return toast('Finish the current call first'); if (isDnc(d)) return toast('That number is on your do-not-call list');
+  if (qdCfg().hours && !qdHoursOk(c.it)) toast('Heads up: it is outside 9 AM–8 PM where they live');
+  if (!(await qdConnect())) return toast(QD.err || 'Telnyx is not connected. Open Settings'); try { await qdMic(); } catch (e) { return toast('Allow the microphone to call'); }
+  const it = Object.assign({}, c.it, {d}); QD.rCallG = c.g; const ln = qdDial(it); clearTimeout(ln.tm); ln.tm = setTimeout(() => { if (!ln.end && QD.cur !== ln) { ln.st = 'na'; ln.why = 'No answer'; try { ln.call.hangup(); } catch (e) {} } }, (+qdCfg().ring || 25) * 1000 + 5000); ln.manual = true; ln.one = c.g;
+  QD.lines = [ln]; if (!QD.stats.t0) QD.stats.t0 = Date.now(); qdPaint(); qdSessSave(); }
+{ const _o = qdOutcome; qdOutcome = function (code, cbAt, autoWhy) { const ln = QD.wrap || QD.cur; const r = _o.apply(this, arguments);
+    if (ln && ln.one && !QD.cur && !QD.wrap && QD.rCallG === ln.one) { QD.rCallG = null; if (QD.rCur === ln.one) { QD.rSaved = 'Saved as ' + (LOUT_NAME[code] || code) + '. Next lead is ready to review.'; clearTimeout(QD.rst); QD.rst = setTimeout(() => { QD.rSaved = ''; qdaOnePaint(); }, 2500); qdaRvGo('done'); } }
+    return r; }; }
+/* a one-by-one call that nobody answered still needs a result: the call view stays until you pick one */
+document.addEventListener('click', e => { const t = e.target; if (!t.closest || !t.closest('#s-qdial')) return; let b;
+  if ((b = t.closest('[data-qdmode]'))) { if (QD.run) return toast('Stop dialing first'); const c = qdCfg(); c.mode = b.dataset.qdmode === 'one' ? 'one' : 'power'; qdSaveCfg(); QD.keys.m = ''; QD.rKey = ''; const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); const g = $('#qd-go'); if (g) g.dataset.k = ''; } qdPaint(); qdaOnePaint(true); return; }
+  if ((b = t.closest('[data-qrph]'))) { QD.rPh = b.dataset.qrph; QD.keys.m = ''; qdPaint(); qdaOnePaint(true); return; }
+  if ((b = t.closest('[data-qrgo]'))) { const a = b.dataset.qrgo; if (a === 'call') qdaRvCall(); else qdaRvGo(a); return; }
+  if ((b = t.closest('[data-qrres]'))) { if (b.dataset.qrres === 'cb') { QD.rCb = true; qdaOnePaint(true); return; } qdaRvSave(b.dataset.qrres); return; }
+  if ((b = t.closest('[data-qrcb]'))) { QD.rCb = false; qdaRvSave('cb', cbTime(b.dataset.qrcb)); return; }
+  if ((b = t.closest('[data-qrpv]'))) { QD.pv = QPW.tab = b.dataset.qrpv; try { localStorage.setItem(KEY + '.qpwtab', QPW.tab); } catch (x) {} $$('#s-qdial [data-qrpv]').forEach(x => x.classList.toggle('on', x === b)); const c = qdaRvCur(); if (c) qpwFill($('#qd-rvpv'), qdLeadOf(c.it) || {owner: c.it.name, addr: c.it.addr, city: ''}, QD.pv); return; }
+  if ((b = t.closest('[data-qrsay]'))) { const c = qdaRvCur(); if (!c) return; const l = qdLeadOf(c.it); try { if (b.dataset.qrsay === 'name') sayIt(sayName(c.it.name) || c.it.name, b); else { const parts = String(c.it.addr || '').split(','); sayIt(sayAddr(l || {addr: parts[0], city: (parts[1] || '').trim()}), b); } } catch (x) {} return; }
+  if (t.closest('#qd-focus')) { qdaFocus(!document.documentElement.classList.contains('qd-focus')); return; }
+  if (t.closest('#qd-peek')) { const g = $('#s-qdial .qd-b'); if (g) g.classList.toggle('peek'); const p = $('#qd-peek'); if (p) p.textContent = g && g.classList.contains('peek') ? 'Hide session' : '‹ Session'; return; }
+}, true);
+document.addEventListener('keydown', e => { if (!qdaOneActive() || S.ui.tab !== 'qdial' || e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(tg.tagName))) return; if ($('#sheet.on')) return;
+  const k = e.key; if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); qdaRvCall(); return; } if (k === 'ArrowLeft') { e.preventDefault(); e.stopImmediatePropagation(); qdaRvGo('prev'); return; } if (k === 's' || k === 'S' || k === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); qdaRvGo('skip'); return; }
+  if (/^[1-9]$/.test(k)) { const o = qdOuts()[+k - 1]; if (!o) return; e.preventDefault(); e.stopImmediatePropagation(); if (o[0] === 'cb') { QD.rCb = true; qdaOnePaint(true); } else qdaRvSave(o[0]); return; }
+  if (k.toLowerCase() === String(qdScKeys().note)) { const n = $('#qd-rnote'); if (n) { e.preventDefault(); e.stopImmediatePropagation(); n.focus(); } } }, true);
+
+/* Focus mode: hides both side panels and the app menu, only the dialer in the middle */
+function qdaFocus(on) { document.documentElement.classList.toggle('qd-focus', !!on); try { localStorage.setItem(KEY + '.qdfocus', on ? '1' : '0'); } catch (e) {} const b = $('#qd-focus'); if (b) { b.textContent = on ? 'Exit focus' : 'Focus'; b.classList.toggle('on', !!on); } }
+try { if (localStorage.getItem(KEY + '.qdfocus') === '1') document.documentElement.classList.add('qd-focus'); } catch (e) {}
+function qdaHeader2() { const h = $('#s-qdial .qd-h'); if (!h) return; const on = document.documentElement.classList.contains('qd-focus');
+  if (!$('#qd-focus')) { const s = $('#qd-snd'); const b = document.createElement('button'); b.className = 'btn sm qd-focusb'; b.id = 'qd-focus'; b.title = 'Hide the side panels and the app menu'; if (s) s.before(b); else h.append(b); }
+  const fb = $('#qd-focus'); fb.textContent = on ? 'Exit focus' : 'Focus'; fb.classList.toggle('on', on);
+  if (!$('#qd-peek')) { const b = document.createElement('button'); b.className = 'btn sm qd-peekb'; b.id = 'qd-peek'; b.textContent = '‹ Session'; b.title = 'Show your session settings during the call'; h.prepend(b); } }
+{ const _r2 = qdRender; qdRender = function () { const r = _r2.apply(this, arguments); try { qdaHeader2(); qdaOnePaint(true); } catch (e) {} return r; }; }
+
+/* notes picked up from what they say: a price, or something the house needs */
+function qdaTxPick(text) { const t = String(text || ''), out = []; const W = {twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100};
+  let m = t.match(/\$\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(k|thousand)?/i) || t.match(/\b(\d{2,3}(?:,\d{3})?)\s*(k|thousand|grand)\b/i);
+  let v = 0; if (m) { v = +String(m[1]).replace(/,/g, ''); if (m[2] || v < 1000) v *= 1000; } else if ((m = t.match(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\s*(thousand|grand|k)\b/i))) v = W[m[1].toLowerCase()] * 1000;
+  if (v >= 5000 && v < 5e7) out.push(['price', 'Price said: $' + v.toLocaleString('en-US'), 'Asking around $' + v.toLocaleString('en-US') + '.']);
+  const n = t.match(/\bneeds?\s+(?:a\s+)?(?:new\s+)?(roof|furnace|boiler|water heater|windows?|plumbing|electrical|foundation|kitchen|bathroom|paint|repairs?|work)\b/i);
+  if (n) out.push(['cond', 'Condition noted: needs ' + n[1].toLowerCase(), 'Needs ' + (/repairs?|work/i.test(n[1]) ? '' : 'a new ') + n[1].toLowerCase() + '.']); return out; }
+{ const _tp = qdTxPaint; qdTxPaint = function (ln) { try { (ln.tx || []).forEach(x => { if (x.who === 'you' || x.qp) return; x.qp = 1; const f = qdaTxPick(x.text); if (!f.length) return; x.flag = f.map(y => y[1]).join(' · ') + ' · added to notes';
+      const add = f.map(y => y[2]).filter(s => !String(QD.noteDraft || '').includes(s)); if (add.length) { QD.noteDraft = [QD.noteDraft, ...add].filter(Boolean).join('\n'); const n = $('#qd-note'); if (n && document.activeElement !== n) n.value = QD.noteDraft; } }); } catch (e) {} return _tp.apply(this, arguments); }; }
 
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
