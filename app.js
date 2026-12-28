@@ -12038,16 +12038,19 @@ function qdaPut(s, firstIdx) { const {w, suf, rest} = qdaSplit(s), isI = x => /^
    1) the skip-traced person's name (Person Found column) says which word is the first name;
    2) otherwise the whole list is checked: if most of its names are written Last First, that list gets flipped; a First Last list is left alone;
    3) ⇄ on a call saves a fix for that exact name */
-QDA_NM.fix = QDA_NM.fix || {};
-function qdaFixNames(items) { if (!items || !items.length || !QDA_NM.d) return; let rv = 0, kp = 0; const loose = [];
+QDA_NM.fix = QDA_NM.fix || {}; var QDA_K = 4;
+function qdaFixNames(items) { if (!items || !items.length || !QDA_NM.d) return; const rv = [0, 0], kp = [0, 0], loose = [];
   items.forEach(it => { const raw = String(it.name || '').trim(); if (!raw || QDA_BIZ.test(raw)) return; const base = qdaBase(raw), key = base.toLowerCase(); if (QDA_NM.fix[key]) return;
-    const {w} = qdaSplit(base), pf = String(it.pf || '').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '');
-    if (pf && pf.length > 1) { const i = w.findIndex(x => x.toLowerCase().replace(/[^a-z]/g, '') === pf); if (i > -1) { QDA_NM.fix[key] = qdaPut(base, i); return; } }
-    if (raw === raw.toUpperCase() || /,/.test(raw)) return; /* sayName already reads LAST FIRST caps and "Last, First" */
-    const r = w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return; const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0]));
-    if (b > a * 1.4 + .05) rv++; else if (a > b * 1.4 + .05) kp++; loose.push(key); });
-  if (rv >= 5 && rv > kp * 2) loose.forEach(k => { if (!QDA_NM.fix[k]) QDA_NM.fix[k] = qdaPut(k.replace(/\b\w/g, c => c.toUpperCase())).replace(/\b(\w)(\w*)/g, (x, c, r) => c.toUpperCase() + r); }); }
-window.qdaNameDebug = () => { const q = (QD.queue || []).map(x => x.name); let rv = 0, kp = 0; q.forEach(raw => { if (!raw || raw === raw.toUpperCase() || /,/.test(raw)) return; const r = qdaSplit(qdaBase(raw)).w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return; const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0])); if (b > a * 1.4 + .05) rv++; else if (a > b * 1.4 + .05) kp++; }); return {n: q.length, rv, kp, sample: q.slice(0, 15), fix: Object.entries(QDA_NM.fix).slice(0, 15)}; };
+    const pf = String(it.pf || '').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '');
+    if (pf && pf.length > 1) { const w = qdaSplit(base).w, i = w.findIndex(x => x.toLowerCase().replace(/[^a-z]/g, '') === pf); if (i > -1) { QDA_NM.fix[key] = qdaPut(base, i); return; } }
+    if (/,/.test(raw)) return; /* "Last, First" is never in doubt */
+    const asIs = qdaBase(raw.toLowerCase()), r = qdaSplit(asIs).w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return;
+    const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0])), v = b > a * 1.4 + .05 ? 1 : a > b * 1.4 + .05 ? -1 : 0, strong = b > a * QDA_K + .1 ? 1 : a > b * QDA_K + .1 ? -1 : 0;
+    const g = raw === raw.toUpperCase() ? 1 : 0; if (v > 0) rv[g]++; else if (v < 0) kp[g]++; loose.push({key, asIs, v, g, strong}); });
+  /* ALL CAPS names and normal names usually come from different sources, so each group gets its own vote */
+  const list = [0, 1].map(g => rv[g] + kp[g] >= 5 ? (rv[g] > kp[g] * 2 ? 1 : kp[g] > rv[g] * 2 ? -1 : 0) : 0);
+  const sure = [0, 1].map(g => list[g] && Math.max(rv[g], kp[g]) >= (rv[g] + kp[g]) * .9);
+  loose.forEach(o => { const d = sure[o.g] ? list[o.g] : o.strong || list[o.g] || o.v; if (d < 0) QDA_NM.fix[o.key] = o.asIs; else if (d > 0) QDA_NM.fix[o.key] = qdaPut(o.asIs); }); }
 function qdaOrderName(s) { s = String(s || '').trim(); if (!s) return s; const k = s.toLowerCase(), ov = (qdCfg().nmO || {})[k]; if (ov) return ov; return QDA_NM.fix[k] || s; }
 try { const _b = qdBuild; qdBuild = function () { const r = _b.apply(this, arguments); try { qdaFixNames(QD.queue); if (QD.fileQ) qdaFixNames(QD.fileQ); } catch (e) {} return r; }; } catch (e) {}
 qdaNmLoad();
