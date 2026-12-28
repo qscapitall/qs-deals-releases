@@ -11715,7 +11715,7 @@ function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur
   const right = `<div class="qd-card"><span class="lb">Notes for this call <span class="k">${K('note')}</span></span><textarea id="qd-note" class="qd-note" rows="5" placeholder="Price, condition, timeline">${esc(QD.noteDraft || '')}</textarea></div>
     ${QD.cbOpen ? `<div class="qd-card qd-cbp qda"><span class="lb">When should we call back?</span><div class="qd-chips">${[['1h', 'In 1 hour'], ['t18', 'Today 6 PM'], ['m10', 'Tomorrow 10 AM'], ['d3', 'In 3 days'], ['w', 'Next week']].map(([k, t]) => `<button class="btn" data-cbq="${k}">${t}</button>`).join('')}</div><div class="qa-btns"><input type="datetime-local" id="qd-cbt" class="qa-in" aria-label="Pick a date and time"><button class="btn pri" id="qd-cbset">Set</button><button class="btn" id="qd-cbx">Cancel</button></div></div>` : ''}
     <div class="qd-card"><span class="lb">Result · press the number</span><div class="qd-outs qda">${outs.map((o, i) => `<button class="btn" data-qdo="${o[0]}" style="color:${QDA_COL[o[0]] || 'var(--rc,#a8b0bb)'}">${i < 9 ? `<span class="k">${i + 1}</span>` : ''}${esc(o[1])}</button>`).join('')}</div></div>`;
-  return `<div class="qd-callg qda"><div class="qd-cl">${owner}${prop}</div><div class="qd-cc">${main}</div><div class="qd-cr">${right}</div></div>`; }
+  return live.manual ? `<div class="qd-callg qda nocl"><div class="qd-cc">${main}</div><div class="qd-cr">${right}</div></div>` : `<div class="qd-callg qda"><div class="qd-cl">${owner}</div><div class="qd-cc">${main}</div><div class="qd-cr">${right}</div></div>`; }
 qdLiveSoftPaint = function () { const live = QD.cur || QD.wrap; if (!live) return; const on = !!QD.cur, SC = qdScKeys();
   const state = on ? (live.st === 'vm' ? 'Leaving voicemail' : QD.held ? 'On hold' : live.machine ? 'Answering machine' : 'Connected') : 'Call ended';
   const se = $('#qd-state'); if (se && se.textContent !== state) se.textContent = state;
@@ -11887,7 +11887,7 @@ function qdaOneActive() { return qdOne() && !QD.run && !(QD.cur || QD.wrap) && !
 { const _c5 = qdCenterHtml; qdCenterHtml = function () { if (qdaOneActive()) return qdaOneCenter(); return _c5(); }; }
 { const _ck = qdCenterKey; qdCenterKey = function () { const k = _ck(); return qdaOneActive() ? 'one|' + (QD.rCur || '') + '|' + (QD.rPh || '') + '|' + (QD.pv || '') + '|' + qdaRvList().length : k; }; }
 function qdaOnePaint(force) { const b = $('#s-qdial .qd-b'); if (b) { b.classList.toggle('one', qdOne()); b.classList.toggle('oneon', qdaOneActive()); }
-  const pk = $('#qd-peek'); if (pk) pk.hidden = !(QD.cur || QD.wrap) || !!QD.inc;
+  const pk = $('#qd-peek'); if (pk) pk.hidden = !(QD.cur || QD.wrap) || !!QD.inc; { const lv = QD.cur || QD.wrap, man = !!(lv && lv.manual && !QD.inc); if (b) b.classList.toggle('manual', man); if (pk && man) pk.hidden = true; if (man && QD.ltab !== 'dial') { QD.ltab = 'dial'; const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); } } }
   if (!qdaOneActive()) return; const c = qdaRvCur(), k = (c ? c.g : '') + '|' + (QD.rPh || '') + '|' + (QD.rSaved || '') + '|' + (QD.rCb ? 1 : 0) + '|' + qdaRvList().length;
   const L = $('#qd-onel'), R = $('#qd-upnext'), it0 = QD.queue && QD.queue[0]; if (R) R.dataset.k = it0 ? it0.d + '|' + QD.queue.length : '';
   if (force || QD.rKey !== k || (L && !L.innerHTML) || (R && !R.querySelector('#qd-rnote') && c)) { QD.rKey = k;

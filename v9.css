@@ -2204,3 +2204,7 @@ html:not(.dark) #s-qdial .qa-txv p.you{background:#dbe7fb}
 html:not(.dark) #s-qdial .qa-micc .qd-micb{background:#fff;border-color:#d9dde3;color:#1f2329}
 html:not(.dark) #s-qdial .qa-micc .qd-micb.off{background:#fde2e2;border-color:#f5b5b5;color:#b42318}
 html:not(.dark) #s-qdial .qa-lvl{background:#eef1f5;border-color:#e3e6ea}
+/* calls you make from the dial pad: keep the dial pad and mic on the left, no property window */
+#s-qdial .qd-b.calling.manual .qd-l{display:flex!important}
+#s-qdial .qd-callg.qda.nocl{grid-template-columns:minmax(0,1fr) 330px}
+@media (max-width:1250px){#s-qdial .qd-callg.qda.nocl{grid-template-columns:minmax(0,1fr)}}
