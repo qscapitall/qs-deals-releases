@@ -366,6 +366,10 @@ export default {
         let ev = {}; try { ev = JSON.parse(raw); } catch (e) {} ctx.waitUntil(hook(env, ev)); return J({ok: true});
       }
       if (path === 'dev/poll') return J(await devPoll(env, url));
+      if (path === 'tts') { const q = String(url.searchParams.get('q') || '').slice(0, 180).trim(); if (!q) return J({error: 'q'}, 400);
+        const r = await fetch('https://translate.google.com/translate_tts?ie=UTF-8&tl=en-US&client=tw-ob&total=1&idx=0&textlen=' + q.length + '&q=' + encodeURIComponent(q), {headers: {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36', 'Referer': 'https://translate.google.com/'}, cf: {cacheTtl: 86400, cacheEverything: true}});
+        if (!r.ok) return J({error: 'tts ' + r.status}, 502);
+        return new Response(r.body, {headers: {'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*'}}); }
       if (path.startsWith('m/')) { const r = await one(env, 'SELECT type, data FROM media WHERE id=?', path.slice(2).split('/')[0]); if (!r) return J({error: 'not found'}, 404);
         const bin = Uint8Array.from(atob(r.data), c => c.charCodeAt(0)); return new Response(bin, {headers: {'Content-Type': r.type || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000', 'Access-Control-Allow-Origin': '*'}}); }
       if (path.startsWith('api/')) { const me = await who(req, env); let b = {}; if (req.method === 'POST') { try { b = await req.json(); } catch (e) {} }
