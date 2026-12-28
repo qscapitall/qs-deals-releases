@@ -11710,8 +11710,8 @@ function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur
   const lastTxt = last ? `Last call ${fmtWhen(last.t)}: ${said ? '"' + said + '"' : last.n ? '"' + String(last.n).slice(0, 90) + '"' : (LOUT_NAME[last.o] || last.o || '')}` : said ? '"' + said + '"' : '';
   const tz = qdaTheirTime(it), nx = QD.queue && QD.queue[0] ? qdNm(QD.queue[0].name || '') : '', pv = QD.pv || 'zil';
   const facts = qdaFactsIt(it, l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]);
-  const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Hear how to say the name">Say it</button>' : ''}</h2>
-    <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr">${esc(it.addr)}${sp ? '<button class="btn sm" id="qd-eara" title="Hear the address">Say it</button>' : ''}</p>` : ''}
+  const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Click: first name · Double-click: last name">Say it</button>' : ''}</h2>
+    <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr"><span id="qd-addrtxt">${esc(it.addr)}</span>${sp ? '<button class="btn sm" id="qd-eara" title="Hear the street name">Say it</button>' : ''}</p>` : ''}
     ${qdaFactGrid(facts)}${lastTxt ? `<p class="qa-last">${esc(lastTxt)}</p>` : ''}</div>`;
   const prop = `<div class="qd-card qa-prop qa-prop2"><span class="lb">Property</span><div class="qa-pbtns">${[['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button class="btn" data-qpwopen="${k}">${n}</button>`).join('')}</div><p class="mu qa-small">Opens in a window right here. Drag it, resize it, or make it full size.</p></div>`;
   const ctl = on ? `<div class="qd-ctl qda">
@@ -12004,6 +12004,25 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest) re
 function qdaSizable(el, key) { if (!el || el.dataset.sz) return; el.dataset.sz = 1; try { const h = +localStorage.getItem(KEY + '.' + key); if (h > 60) el.style.height = h + 'px'; } catch (e) {}
   try { new ResizeObserver(() => { clearTimeout(el._szt); el._szt = setTimeout(() => { const h = Math.round(el.getBoundingClientRect().height); if (h > 60) try { localStorage.setItem(KEY + '.' + key, h); } catch (e) {} }, 300); }).observe(el); } catch (e) {} }
 { const _bp2 = qdBindProp; qdBindProp = function () { const r = _bp2.apply(this, arguments); try { qdaSizable($('#qd-trs'), 'qdtrsh'); qdaSizable($('#qd-cscr .dscr-b'), 'qdscrh'); } catch (e) {} return r; }; }
+/* 9.46 Say it: click = first name, double-click = last name; address says only the street, spelled out (Street, Avenue, Road); full street shown */
+function qdaSay(text) { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .95; const v = speechSynthesis.getVoices().find(x => /en-US/i.test(x.lang) && /Google|Natural|Aria|Jenny|Guy/i.test(x.name)) || speechSynthesis.getVoices().find(x => /en-US/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
+function qdaNameParts(raw) { const full = sayName(raw) || String(raw || ''); if (/\b(L L C|Inc\.|Corp|Trust|Ltd|L P|Bank|Church|Holdings|Properties|Investments?)\b/i.test(full)) return {first: full, last: full};
+  const w = full.replace(/\s+(Junior|Senior|the \w+)$/, '').split(' ').filter(x => x && !/^[A-Z]\.$/.test(x)); return {first: w[0] || full, last: w[w.length - 1] || full}; }
+function qdaStreetSay(addr) { const street = String(addr || '').split(',')[0]; return String(sayAddr({addr: street, city: ''}) || '').split(',')[0].trim(); }
+document.addEventListener('click', e => { const t = e.target; if (!t.closest) return; const live = QD.cur || QD.wrap; let b;
+  if ((b = t.closest('#qd-ear'))) { e.stopImmediatePropagation(); e.preventDefault(); if (!live) return; const n = qdaNameParts(live.it.name);
+    if (e.detail >= 2) { clearTimeout(QD.sayT); qdaSay(n.last); } else { clearTimeout(QD.sayT); QD.sayT = setTimeout(() => qdaSay(n.first), 280); } return; }
+  if ((b = t.closest('#qd-eara'))) { e.stopImmediatePropagation(); e.preventDefault(); if (!live) return; const l = qdLeadOf(live.it); qdaSay(qdaStreetSay(l ? l.addr : live.it.addr)); return; }
+}, true);
+/* full street name (with St / Ave / Rd) for the owner card, looked up free when the list left it off */
+const QDA_AF = new Map();
+async function qdaFullAddr(it) { if (!it || !it.addr) return; const l = qdLeadOf(it);
+  if (l) { const before = leadAddr(l); try { await fixAddr(l); } catch (e) {} const after = leadAddr(l); if (after && after !== before) it.addr = after; else if (after) it.addr = after; }
+  else { const st = String(it.addr).split(',')[0]; if (addrComplete(st)) return; if (!QDA_AF.has(it.addr)) QDA_AF.set(it.addr, censusGeo(it.addr).catch(() => null)); const g = await QDA_AF.get(it.addr);
+    const p = g && g.a ? g.a.split(',').map(x => x.trim()) : []; const num = (st.match(/^\s*(\d+)/) || [])[1];
+    if (p.length >= 4 && num && p[0].startsWith(num + ' ')) it.addr = tcase(p[0]) + ', ' + tcase(p[1]) + ', ' + p[2].toUpperCase() + ' ' + p[3]; }
+  const live = QD.cur || QD.wrap, el = $('#qd-addrtxt'); if (el && live && live.it === it && el.textContent !== it.addr) el.textContent = it.addr; }
+{ const _bp3 = qdBindProp; qdBindProp = function () { const r = _bp3.apply(this, arguments); const live = QD.cur || QD.wrap; if (live) qdaFullAddr(live.it); return r; }; }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
