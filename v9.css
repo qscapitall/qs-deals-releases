@@ -2227,3 +2227,8 @@ html:not(.dark) #s-qdial .qa-scrh{border-color:#e3e6ea}
 #s-qdial .qa-pbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #s-qdial .qa-pbtns .btn{height:38px;padding:0 6px}
 #s-qdial .qa-prop2 .qa-small{margin:8px 0 0}
+/* Calls / Texts list scrolls by itself, not the whole page */
+#s-qdial .qa-hist .qd-hist{max-height:calc(100vh - 380px)!important;min-height:160px;overflow-y:auto!important;overscroll-behavior:contain;padding-right:4px!important}
+#s-qdial .qa-hist .qd-hist::-webkit-scrollbar{width:8px}
+#s-qdial .qa-hist .qd-hist::-webkit-scrollbar-thumb{background:#2f343d;border-radius:8px}
+html:not(.dark) #s-qdial .qa-hist .qd-hist::-webkit-scrollbar-thumb{background:#cfd4db}
