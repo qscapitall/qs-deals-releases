@@ -3793,7 +3793,7 @@ const lsync = (() => {
       const qch = s => onLists(s.docChanges().map(ch => ({type:ch.type, id:ch.doc.id, x:{...ch.doc.data(), id:ch.doc.id}})));
       const onChunks = async s => {
         const put = [];
-        s.docChanges().forEach(ch => { if (ch.type === 'removed') return; (ch.doc.data().leads || []).forEach(r => { const loc = lPend.get(r.id) || LL.byId.get(r.id); if (!loc || (r.u || 0) > (loc.u || 0)) put.push(r); }); });
+        s.docChanges().forEach(ch => { if (ch.type === 'removed') return; (ch.doc.data().leads || []).forEach(r => { if (!r || !r.id || (!r.del && !r.ph && !r.l && !r.owner && !r.addr)) return; if (!r.del && !Array.isArray(r.ph)) r.ph = []; const loc = lPend.get(r.id) || LL.byId.get(r.id); if (!loc || (r.u || 0) > (loc.u || 0)) put.push(r); }); });
         if (!put.length) return; await lPutMany('leads', put).catch(() => {});
         put.forEach(r => { if (r.del) LL.byId.delete(r.id); else LL.byId.set(r.id, r); });
         LL.all = [...LL.byId.values()].filter(l => listOk(l.l)); if (S.ui.tab === 'leads' && !DIAL.on) renderLeadsSoon();
