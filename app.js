@@ -12071,6 +12071,18 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   QD.histSig = ''; try { qdHistPaint(); } catch (er) {} toast('Saved: ' + qdNm(live.it.name)); }, true);
 /* 9.48 a click inside Zillow / Street View / SpotCrime keeps the keyboard in that frame, so 1-8 stopped working: when the mouse comes back to the dialer, the keyboard comes back too */
 document.addEventListener('mousemove', () => { const f = document.activeElement; if (f && f.tagName === 'IFRAME' && S.ui.tab === 'qdial' && (QD.cur || QD.wrap)) { try { f.blur(); window.focus(); } catch (e) {} } }, {passive: true});
+/* 9.49 Mute really mutes: the mic track sent to the call is switched off at every level (our stream, Telnyx, the connection itself),
+   so the other side hears nothing and the live transcript gets silence for "You". The buttons are wired once for every screen. */
+function qdaMuteApply() { const off = !!QD.muted;
+  QD.lines.forEach(ln => { if (!ln || ln.end) return;
+    try { (ln.ls ? ln.ls.getAudioTracks() : []).forEach(t => { t.enabled = !off; }); } catch (e) {}
+    try { off ? ln.call.muteAudio() : ln.call.unmuteAudio(); } catch (e) {}
+    try { const pc = ln.call && (ln.call.peer && (ln.call.peer.instance || ln.call.peer)); (pc && pc.getSenders ? pc.getSenders() : []).forEach(s => { if (s.track && s.track.kind === 'audio') s.track.enabled = !off; }); } catch (e) {}
+    try { const st = ln.call && ln.call.localStream; (st ? st.getAudioTracks() : []).forEach(t => { t.enabled = !off; }); } catch (e) {} });
+  try { if (QD.inc && QD.inc.call) { const pc = QD.inc.call.peer && (QD.inc.call.peer.instance || QD.inc.call.peer); (pc && pc.getSenders ? pc.getSenders() : []).forEach(s => { if (s.track && s.track.kind === 'audio') s.track.enabled = !off; }); } } catch (e) {} }
+qdMute = function () { QD.muted = !QD.muted; qdaMuteApply(); toast(QD.muted ? 'Muted: they can’t hear you' : 'Mic on'); try { qdPaint(); } catch (e) {} try { qdDialPaint(); } catch (e) {} };
+setInterval(() => { if (QD.muted && QD.lines.some(l => l && !l.end)) qdaMuteApply(); }, 1000); /* keeps new calls and answered calls muted too */
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-mute, #qd-dmute'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); qdMute(); }, true);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
