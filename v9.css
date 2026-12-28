@@ -1637,3 +1637,5 @@ html:not(.dark) #s-qdial .qd-ltabs button.on,html:not(.dark) #s-qdial .qd-seg bu
 /* /dialer link: the dialer alone */
 html.dialer-only #tabbar,html.dialer-only .topbar,html.dialer-only header.top,html.dialer-only #topbar{display:none!important}
 html.dialer-only main,html.dialer-only .main{margin-left:0!important;padding-left:0!important}
+html.dialer-only #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+html.dialer-only main.screens{grid-column:1!important;grid-row:1!important}
