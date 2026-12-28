@@ -67,10 +67,17 @@
         if (typeof SK === 'undefined' || typeof SKIP === 'undefined') return;
         /* Skip this person button next to Pause */
         var pause = document.querySelector('#s-skip .skrun [data-skpause]');
-        if (pause && !document.querySelector('#sk-skipone-btn')) {
+        var contBtn = document.querySelector('#s-skip .skrun [data-skcont]');
+        var anchor = pause || contBtn;
+        if (anchor && !document.querySelector('#sk-skipone-btn')) {
           var b = document.createElement('button'); b.className = 'btn sm'; b.id = 'sk-skipone-btn'; b.textContent = 'Skip this person';
-          b.onclick = function () { SKIP.skipOne = true; try { toast('Skipping this person…'); } catch (e) {} };
-          pause.after(b);
+          b.onclick = function () {
+            var parts = String(SK.cur || '').toUpperCase().split(/\s+/).filter(function (x) { return x.length > 1; });
+            if (parts.length) forceSkip = parts[parts.length - 1];
+            SKIP.skipOne = true; try { toast('Skipping this person…'); } catch (e) {}
+            var c = document.querySelector('#s-skip .skrun [data-skcont]'); if (c) c.click();
+          };
+          anchor.after(b);
         }
         /* alarm sound picker in Timers card */
         var apply = document.querySelector('#sk-apply');
