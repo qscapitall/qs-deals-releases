@@ -2001,3 +2001,5 @@ html.qd-focus #s-qdial .qd-m{max-width:1400px;margin:0 auto}
 #s-qdial .qa-rvbar>*{flex:none}
 #s-qdial .qa-rvbar .qa-sp{flex:1}
 #s-qdial .qd-focusb{order:99}
+#s-qdial .qd-ti{display:inline-flex!important;align-items:center;gap:8px!important}
+#s-qdial .qd-ti img.qd-logo{width:22px;height:22px;border-radius:6px;display:block}
