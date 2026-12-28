@@ -8066,27 +8066,6 @@ function skipAlarm(on, kind) { // kind: 'check' (human check) or 'vpn' (VPN off)
     if (SK.chk) SK.chk.open = true; clearInterval(SK.alarmT); SK.alarmT = null; skipShow(true); sw.disabled = true; sw.textContent = 'Check is open';
     const t = $('#sk-chktxt'); if (t) t.innerHTML = 'Tap the check in the window that opened. This closes and skip trace continues as soon as it passes.'; };
 }
-/* soft stop alarm: any time the run stops and the button flips to Continue (not only a human check),
-   a gentle two-note chime repeats every 20 seconds until Continue is pressed */
-let skStopT = null;
-function skStopChime() {
-  if (SK.mute) return; try { skAC = skAC || new (window.AudioContext || window.webkitAudioContext)(); if (skAC.state === 'suspended') skAC.resume();
-    [523.25, 783.99].forEach((f, i) => { const o = skAC.createOscillator(), g = skAC.createGain(), at = skAC.currentTime + i * 0.28; o.type = 'sine'; o.frequency.setValueAtTime(f, at);
-      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.55); o.connect(g).connect(skAC.destination); o.start(at); o.stop(at + 0.6); });
-    if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
-}
-function skStopAlarm(on) {
-  clearInterval(skStopT); skStopT = null; const old = $('#sk-stopalarm'); if (old) old.remove();
-  if (!on) return; const j = SK.job; if (!j) return;
-  skStopChime(); skStopT = setInterval(skStopChime, 20000);
-  skNotify('Skip trace stopped', `Paused at ${qbN(j.i)} of ${qbN(j.rows.length)}. Press Continue in QS Deals.`);
-  const d = document.createElement('div'); d.id = 'sk-stopalarm';
-  d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:210;display:flex;align-items:center;gap:10px;background:#1760F0;color:#fff;padding:12px 16px;border-radius:999px;box-shadow:0 12px 32px rgba(23,96,240,.4);font-size:14px;cursor:pointer;max-width:92vw';
-  d.innerHTML = `${lu('bell')}<span><b>Skip trace stopped</b> · ${qbN(j.i)} of ${qbN(j.rows.length)} — press Continue</span><button id="sk-stopmute" style="background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px">${SK.mute ? 'Unmute' : 'Mute'}</button>`;
-  document.body.appendChild(d);
-  d.onclick = e => { if (e.target.id === 'sk-stopmute') return; SK.tab = 'run'; go('skip'); };
-  $('#sk-stopmute').onclick = e => { e.stopPropagation(); SK.mute = !SK.mute; e.target.textContent = SK.mute ? 'Unmute' : 'Mute'; if (!SK.mute) skStopChime(); };
-}
 /* the section */
 function skMount() {
   if (document.getElementById('s-skip')) return;
@@ -8358,7 +8337,7 @@ function skStart() {
 }
 async function skLoop() {
   const j = SK.job; if (!j || SK.run) return; if (SKIP.busy) return toast('A skip trace is already running');
-  SK.run = true; skStopAlarm(false); skKeepAwake(true); SK.vpnStop = false; SK.downStop = false; j.paused = false; j.running = true; SKIP.stop = false; SKIP.busy = true; SK.t0 = Date.now(); SK.d0 = j.rows.filter(x => x.s !== 'q').length; skRender(); audit('leads', `Started skip trace: ${j.file}`);
+  SK.run = true; skKeepAwake(true); SK.vpnStop = false; SK.downStop = false; j.paused = false; j.running = true; SKIP.stop = false; SKIP.busy = true; SK.t0 = Date.now(); SK.d0 = j.rows.filter(x => x.s !== 'q').length; skRender(); audit('leads', `Started skip trace: ${j.file}`);
   try { while (!SKIP.stop) {
     let k = j.rows.findIndex(r => r.s === 'q'); if (k < 0) break;
     if (cbSet().order === 'random') { const qs = []; j.rows.forEach((r, x) => { if (r.s === 'q') qs.push(x); }); k = qs[Math.floor(Math.random() * qs.length)]; } const r = j.rows[k]; SK.cur = r.in.owner || [r.in.first, r.in.last].filter(Boolean).join(' ') || fmtPh(dig10(r.in.phone)); SKIP.skipOne = false; skPaint();
@@ -8373,11 +8352,8 @@ async function skLoop() {
   } } finally { SK.run = false; skKeepAwake(false); SKIP.busy = false; j.paused = j.rows.some(r => r.s === 'q'); if (!j.paused && SK.job === j) setTimeout(() => skFinish(j), 0); j.running = j.paused && !SKIP.stop && !SK.vpnStop && !SK.downStop ? j.running : false; if (SKIP.stop) j.running = false; j.i = j.rows.filter(x => x.s !== 'q').length; skJobSave(); skipAlarm(false); }
   if (!j.paused) { j.done = Date.now(); skJobSave(); try { if (APP && APP.notify) APP.notify('Skip trace finished', `${j.file}: phones for ${j.rows.filter(r => r.s === 'ok').length} owners`); else if (document.hidden && window.Notification) new Notification('Skip trace finished', {body: j.file}); } catch (e) {} SK.tab = 'results'; }
   if (S.ui.tab === 'skip') skRender();
-  const willRetry = SK.downStop && !SKIP.stop && j.rows.some(r => r.s === 'q') && (SK.autoN = (SK.autoN || 0) + 1) <= 20;
-  if (willRetry) { toast('QConnect stopped answering. Trying again in 30 seconds…'); skipWait(30000).then(() => { if (!SK.run && !SKIP.stop && SK.job === j) { SK.downStop = false; skLoop(); } }); }
+  if (SK.downStop && !SKIP.stop && j.rows.some(r => r.s === 'q') && (SK.autoN = (SK.autoN || 0) + 1) <= 20) { toast('QConnect stopped answering. Trying again in 30 seconds…'); skipWait(30000).then(() => { if (!SK.run && !SKIP.stop && SK.job === j) { SK.downStop = false; skLoop(); } }); }
   else if (!SK.downStop) SK.autoN = 0;
-  /* stopped and waiting on Continue (not paused by the user, not auto-retrying): soft alarm until Continue */
-  if (j.paused && j.rows.some(r => r.s === 'q') && !SKIP.stop && !willRetry) skStopAlarm(true); else if (!j.paused) skStopAlarm(false);
 }
 async function skVpnWait() { // VPN dropped mid-run: alert, wait for it to come back (up to 30 min), then continue by itself
   if (skipPlat() !== 'qc') return false; SK.vpnShown = false; skipAlarm(true, 'vpn'); cbTimer('vpn'); let ok = false; const end = Date.now() + 30 * 6e4;
@@ -8547,7 +8523,7 @@ function skClick(e) {
   if ('skcancel' in d) { SK.up = null; return skRender(); }
   if ('skstart' in d) return skStart();
   if ('skqnext' in d) { if (SK.job) skFinish(SK.job, true); return; }
-  if ('skpause' in d) { SKIP.stop = true; skStopAlarm(false); if (SK.job) { SK.job.running = false; skJobSave(); } toast('Pausing…'); return; }
+  if ('skpause' in d) { SKIP.stop = true; if (SK.job) { SK.job.running = false; skJobSave(); } toast('Pausing…'); return; }
   if (t.id === 'sk-apply') { const o = {}; $$('#s-skip [data-skset]').forEach(i => o[i.dataset.skset] = ['mode', 'order'].includes(i.dataset.skset) ? i.value : Math.max(0, +i.value || 0)); S.set.cbs = o; save(); t.classList.remove('dirty'); return toast('Timers applied'); }
   if ('skcont' in d) return skLoop();
   if (d.skf) { SK.f = d.skf; return skRender(); }
@@ -10963,7 +10939,7 @@ function qdBindMenus() { const c = qdCfg();
     qdRender(); }); }
 function qdRender() {
   const sc = $('#s-qdial'); if (!sc) return; if (!qdUid() && !QD.noUid) { sc.innerHTML = `<div class="qd"><div class="qd-idle" style="margin-top:80px">${lu('phone-call', 'big')}<h3>Loading your dialer…</h3></div></div>`; qdCfg(); clearTimeout(QD.nu); QD.nu = setTimeout(() => { if (!qdUid()) { QD.noUid = true; if (S.ui.tab === 'qdial') qdRender(); } }, 8000); return; } const c = qdCfg(); qdSessLoad(); const setup = !c.sipUser || !c.sipPass;
-  sc.innerHTML = `<div class="qd"><div class="qd-h"><b class="qd-ti">${lu('phone-call')}QDialer</b>${qdStatePill()}${(c.nums || []).length ? `<span class="qd-cid" title="The number people see when you call">${lu('phone')}Caller ID <b>${esc(fmtPh(dig10(c.nums[0])))}</b></span>` : ''}<div class="qd-stats" id="qd-stats">${qdStatsHtml()}</div><button class="qd-snd ${c.ringSnd === false ? 'off' : ''}" id="qd-snd" title="${c.ringSnd === false ? 'Sounds are off. Click to turn on' : 'Turn off ringing and pick-up sounds'}">${lu(c.ringSnd === false ? 'volume-x' : 'volume-2')}</button>${setup || QD.showSet ? '' : `<span class="qd-mwrap"><button class="btn sm" id="qd-scb" aria-haspopup="menu">${lu('grid-3x3')}Shortcuts${lu('chevron-down')}</button><div class="qd-menu" id="qd-scmenu" hidden></div></span><span class="qd-mwrap"><button class="btn sm" id="qd-resb" aria-haspopup="menu">${lu('chart-column')}Results${lu('chevron-down')}</button><div class="qd-menu" id="qd-resmenu" hidden></div></span>`}<span class="qd-mwrap"><button class="btn sm" id="qd-set" aria-haspopup="menu">${lu('settings')}${setup || QD.showSet ? 'Dialer' : 'Settings' + lu('chevron-down')}</button><div class="qd-menu" id="qd-setmenu" hidden></div></span></div>
+  sc.innerHTML = `<div class="qd"><div class="qd-h"><b class="qd-ti">${lu('phone-call')}QDialer</b>${qdStatePill()}${(c.nums || []).length ? `<span class="qd-cid" title="The number people see when you call">${lu('phone')}Caller ID <b>${esc(fmtPh(dig10(c.nums[0])))}</b></span>` : ''}<div class="qd-stats" id="qd-stats">${qdStatsHtml()}</div><button class="qd-snd ${c.ringSnd === false ? 'off' : ''}" id="qd-snd" title="${c.ringSnd === false ? 'Sounds are off. Click to turn on' : 'Turn off ringing and pick-up sounds'}">${lu(c.ringSnd === false ? 'volume-x' : 'volume-2')}</button><div class="qd-tx" id="qd-tx"></div>${setup || QD.showSet ? '' : `<span class="qd-mwrap"><button class="btn sm" id="qd-scb" aria-haspopup="menu">${lu('grid-3x3')}Shortcuts${lu('chevron-down')}</button><div class="qd-menu" id="qd-scmenu" hidden></div></span><span class="qd-mwrap"><button class="btn sm" id="qd-resb" aria-haspopup="menu">${lu('chart-column')}Results${lu('chevron-down')}</button><div class="qd-menu" id="qd-resmenu" hidden></div></span>`}<span class="qd-mwrap"><button class="btn sm" id="qd-set" aria-haspopup="menu">${lu('settings')}${setup || QD.showSet ? 'Dialer' : 'Settings' + lu('chevron-down')}</button><div class="qd-menu" id="qd-setmenu" hidden></div></span></div>
     ${setup || QD.showSet ? qdSetupHtml() : `<div class="qd-b ${qdLHide() ? 'lhide' : ''}"><div class="qd-l" id="qd-l">${qdSrcHtml()}</div><div class="qd-m" id="qd-m"></div><div class="qd-r" id="qd-r"><div id="qd-upnext"></div>${qdHistHtml()}</div><button class="qd-ltog" id="qd-ltog" title="Show the Session / Dial sidebar">${lu('chevron-right')}</button><div class="qd-floatctl" id="qd-floatctl" hidden></div></div>`}</div>`;
   const qdMenuToggle = (btnId, menuId, fill) => { const b = $(btnId), m = $(menuId); if (!b || !m) return;
     b.onclick = e => { e.stopPropagation(); const open = m.hidden; qdMenuClose(); if (open) { m.innerHTML = fill(); m.hidden = false; qdBindMenus(); qdBindSc(); } }; };
@@ -10973,7 +10949,7 @@ function qdRender() {
   else qdMenuToggle('#qd-set', '#qd-setmenu', qdSetMenuHtml);
   if (!QD.menuDoc) { QD.menuDoc = true; document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('.qd-mwrap')) qdMenuClose(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') qdMenuClose(); }); }
-  QD.keys = {}; qdEnsureLists(); const sb = $('#qd-snd'); if (sb) sb.onclick = qdSndToggle; const pb = $('#qd-pipb'); if (pb) pb.onclick = qdPipOpen;
+  QD.keys = {}; qdEnsureLists(); try { qtxMount(); } catch (e) {} const sb = $('#qd-snd'); if (sb) sb.onclick = qdSndToggle; const pb = $('#qd-pipb'); if (pb) pb.onclick = qdPipOpen;
   if (setup || QD.showSet) qdBindSetup(); else { qdBindSrc(); qdPaint(); if (!QD.ready && QD.st !== 'conn') qdConnect(); }
   clearInterval(QD.tt); QD.tt = setInterval(qdTick, 1000); qdWallet(); clearInterval(QD.wt2); QD.wt2 = setInterval(() => { if (S.ui.tab === 'qdial') qdWallet(); }, 60000);
 }
@@ -11617,6 +11593,10 @@ function qdUpNextHtml() { const it = QD.queue && QD.queue[0]; if (!it) return ''
   const l = qdLeadOf(it), facts = l ? Object.entries(l.x || {}).filter(([k, v]) => String(v == null ? '' : v).trim() && String(v).length < 40 && !/motivation|phone|owner|name|address|city|state|zip/i.test(k)).slice(0, 4) : [];
   return `<div class="qd-card qd-upn"><span class="qd-lbl">Up next</span><div class="qd-upnw"><div class="qd-av sm">${esc(qdIni(qdNm(it.name)))}</div><div><b>${esc(qdNm(it.name))}</b><small>${esc(fmtPh(it.d))}</small>${it.addr ? `<small>${esc(it.addr)}</small>` : ''}</div></div>${facts.length ? `<div class="qd-facts">${facts.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(String(v))}</b></div>`).join('')}</div>` : ''}<small class="qd-upq">${QD.queue.length.toLocaleString('en-US')} numbers in line</small></div>`; }
 { const _p3 = qdPaintNow; qdPaintNow = function () { const r = _p3(); try { const box = $('#qd-upnext'); if (box) { const it = QD.queue && QD.queue[0], k = it ? it.d + '|' + QD.queue.length : ''; if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = qdUpNextHtml(); } } } catch (e) {} return r; }; }
+/* 9.36 app.quicksellhomesllc.com/dialer: QDialer on its own, no app menu around it */
+if (/[?&]dialer\b/.test(location.search)) { document.documentElement.classList.add('dialer-only'); document.title = 'QDialer · QS Deals';
+  let n = 0; const t = setInterval(() => { n++; if ($('#tabbar [data-go="qdial"]') && typeof go === 'function' && $('#s-qdial')) { clearInterval(t); try { go('qdial'); } catch (e) {} } else if (n > 60) clearInterval(t); }, 250);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#tabbar [data-go]'); if (b && b.dataset.go !== 'qdial' && b.dataset.go !== 'msgs') { e.preventDefault(); e.stopPropagation(); location.href = '/'; } }, true); }
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

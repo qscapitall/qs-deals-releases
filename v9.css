@@ -1550,13 +1550,6 @@ html:not(.dark) .qd-menu{background:#fff}
 #qd-histcard .qd-hist{max-height:440px;overflow:auto}
 .qd-cnt{margin-left:2px}
 
-/* QDialer: hiding left sidebar must not collapse the centre/call panel */
-.qd-b.lhide{grid-template-columns:minmax(0,1fr)}
-.qd-b.lhide .qd-m{grid-column:1;min-width:0}
-.qd-b{position:relative}
-.qd-floatctl{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:6;display:flex;gap:10px}
-.qd-floatctl[hidden]{display:none}
-.qd-floatctl .btn{min-width:160px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 /* 9.34 QDialer layout A: calmer colours, three columns, call view */
 #s-qdial .qd{--qg:#16a34a;--qa:#3b82f6}
 #s-qdial .qd-b{grid-template-columns:var(--lw,320px) minmax(0,1fr) 340px!important}
@@ -1641,3 +1634,6 @@ html:not(.dark) #s-qdial .qd-ltabs button.on,html:not(.dark) #s-qdial .qd-seg bu
 .qd-upq{display:block;margin-top:10px;font-size:11.5px;opacity:.55}
 #qd-upnext:empty{display:none}
 #s-qdial .qd-barhide,#s-qdial .qd-ltog{display:none!important}
+/* /dialer link: the dialer alone */
+html.dialer-only #tabbar,html.dialer-only .topbar,html.dialer-only header.top,html.dialer-only #topbar{display:none!important}
+html.dialer-only main,html.dialer-only .main{margin-left:0!important;padding-left:0!important}
