@@ -2210,7 +2210,7 @@ html:not(.dark) #s-qdial .qa-lvl{background:#eef1f5;border-color:#e3e6ea}
 @media (max-width:1250px){#s-qdial .qd-callg.qda.nocl{grid-template-columns:minmax(0,1fr)}}
 #s-qdial .qd-trs .qd-txl.live p{opacity:.65;font-style:italic}
 /* call view: short transcript, editable script under it */
-#s-qdial .qd-txc.qda .qd-trs{height:140px!important}
+#s-qdial .qd-txc.qda .qd-trs{height:140px}
 #s-qdial .qa-cscr{padding:0!important;overflow:hidden}
 #s-qdial .qa-scrh{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid #23272f}
 #s-qdial .qa-scrh b{font-weight:600}
