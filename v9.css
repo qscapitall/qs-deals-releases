@@ -1997,3 +1997,7 @@ html.qd-focus #s-qdial .qd-m{max-width:1400px;margin:0 auto}
 /* ‹ Session during a call */
 #s-qdial .qd-peekb[hidden]{display:none}
 #s-qdial .qd-b.calling.peek .qd-l{display:flex!important}
+#s-qdial .qa-rvbar{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important}
+#s-qdial .qa-rvbar>*{flex:none}
+#s-qdial .qa-rvbar .qa-sp{flex:1}
+#s-qdial .qd-focusb{order:99}
