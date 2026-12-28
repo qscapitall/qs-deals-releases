@@ -8066,6 +8066,27 @@ function skipAlarm(on, kind) { // kind: 'check' (human check) or 'vpn' (VPN off)
     if (SK.chk) SK.chk.open = true; clearInterval(SK.alarmT); SK.alarmT = null; skipShow(true); sw.disabled = true; sw.textContent = 'Check is open';
     const t = $('#sk-chktxt'); if (t) t.innerHTML = 'Tap the check in the window that opened. This closes and skip trace continues as soon as it passes.'; };
 }
+/* soft stop alarm: any time the run stops and the button flips to Continue (not only a human check),
+   a gentle two-note chime repeats every 20 seconds until Continue is pressed */
+let skStopT = null;
+function skStopChime() {
+  if (SK.mute) return; try { skAC = skAC || new (window.AudioContext || window.webkitAudioContext)(); if (skAC.state === 'suspended') skAC.resume();
+    [523.25, 783.99].forEach((f, i) => { const o = skAC.createOscillator(), g = skAC.createGain(), at = skAC.currentTime + i * 0.28; o.type = 'sine'; o.frequency.setValueAtTime(f, at);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.55); o.connect(g).connect(skAC.destination); o.start(at); o.stop(at + 0.6); });
+    if (navigator.vibrate) navigator.vibrate(60); } catch (e) {}
+}
+function skStopAlarm(on) {
+  clearInterval(skStopT); skStopT = null; const old = $('#sk-stopalarm'); if (old) old.remove();
+  if (!on) return; const j = SK.job; if (!j) return;
+  skStopChime(); skStopT = setInterval(skStopChime, 20000);
+  skNotify('Skip trace stopped', `Paused at ${qbN(j.i)} of ${qbN(j.rows.length)}. Press Continue in QS Deals.`);
+  const d = document.createElement('div'); d.id = 'sk-stopalarm';
+  d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:210;display:flex;align-items:center;gap:10px;background:#1760F0;color:#fff;padding:12px 16px;border-radius:999px;box-shadow:0 12px 32px rgba(23,96,240,.4);font-size:14px;cursor:pointer;max-width:92vw';
+  d.innerHTML = `${lu('bell')}<span><b>Skip trace stopped</b> · ${qbN(j.i)} of ${qbN(j.rows.length)} — press Continue</span><button id="sk-stopmute" style="background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px">${SK.mute ? 'Unmute' : 'Mute'}</button>`;
+  document.body.appendChild(d);
+  d.onclick = e => { if (e.target.id === 'sk-stopmute') return; SK.tab = 'run'; go('skip'); };
+  $('#sk-stopmute').onclick = e => { e.stopPropagation(); SK.mute = !SK.mute; e.target.textContent = SK.mute ? 'Unmute' : 'Mute'; if (!SK.mute) skStopChime(); };
+}
 /* the section */
 function skMount() {
   if (document.getElementById('s-skip')) return;
@@ -8337,7 +8358,7 @@ function skStart() {
 }
 async function skLoop() {
   const j = SK.job; if (!j || SK.run) return; if (SKIP.busy) return toast('A skip trace is already running');
-  SK.run = true; skKeepAwake(true); SK.vpnStop = false; SK.downStop = false; j.paused = false; j.running = true; SKIP.stop = false; SKIP.busy = true; SK.t0 = Date.now(); SK.d0 = j.rows.filter(x => x.s !== 'q').length; skRender(); audit('leads', `Started skip trace: ${j.file}`);
+  SK.run = true; skStopAlarm(false); skKeepAwake(true); SK.vpnStop = false; SK.downStop = false; j.paused = false; j.running = true; SKIP.stop = false; SKIP.busy = true; SK.t0 = Date.now(); SK.d0 = j.rows.filter(x => x.s !== 'q').length; skRender(); audit('leads', `Started skip trace: ${j.file}`);
   try { while (!SKIP.stop) {
     let k = j.rows.findIndex(r => r.s === 'q'); if (k < 0) break;
     if (cbSet().order === 'random') { const qs = []; j.rows.forEach((r, x) => { if (r.s === 'q') qs.push(x); }); k = qs[Math.floor(Math.random() * qs.length)]; } const r = j.rows[k]; SK.cur = r.in.owner || [r.in.first, r.in.last].filter(Boolean).join(' ') || fmtPh(dig10(r.in.phone)); SKIP.skipOne = false; skPaint();
@@ -8352,8 +8373,11 @@ async function skLoop() {
   } } finally { SK.run = false; skKeepAwake(false); SKIP.busy = false; j.paused = j.rows.some(r => r.s === 'q'); if (!j.paused && SK.job === j) setTimeout(() => skFinish(j), 0); j.running = j.paused && !SKIP.stop && !SK.vpnStop && !SK.downStop ? j.running : false; if (SKIP.stop) j.running = false; j.i = j.rows.filter(x => x.s !== 'q').length; skJobSave(); skipAlarm(false); }
   if (!j.paused) { j.done = Date.now(); skJobSave(); try { if (APP && APP.notify) APP.notify('Skip trace finished', `${j.file}: phones for ${j.rows.filter(r => r.s === 'ok').length} owners`); else if (document.hidden && window.Notification) new Notification('Skip trace finished', {body: j.file}); } catch (e) {} SK.tab = 'results'; }
   if (S.ui.tab === 'skip') skRender();
-  if (SK.downStop && !SKIP.stop && j.rows.some(r => r.s === 'q') && (SK.autoN = (SK.autoN || 0) + 1) <= 20) { toast('QConnect stopped answering. Trying again in 30 seconds…'); skipWait(30000).then(() => { if (!SK.run && !SKIP.stop && SK.job === j) { SK.downStop = false; skLoop(); } }); }
+  const willRetry = SK.downStop && !SKIP.stop && j.rows.some(r => r.s === 'q') && (SK.autoN = (SK.autoN || 0) + 1) <= 20;
+  if (willRetry) { toast('QConnect stopped answering. Trying again in 30 seconds…'); skipWait(30000).then(() => { if (!SK.run && !SKIP.stop && SK.job === j) { SK.downStop = false; skLoop(); } }); }
   else if (!SK.downStop) SK.autoN = 0;
+  /* stopped and waiting on Continue (not paused by the user, not auto-retrying): soft alarm until Continue */
+  if (j.paused && j.rows.some(r => r.s === 'q') && !SKIP.stop && !willRetry) skStopAlarm(true); else if (!j.paused) skStopAlarm(false);
 }
 async function skVpnWait() { // VPN dropped mid-run: alert, wait for it to come back (up to 30 min), then continue by itself
   if (skipPlat() !== 'qc') return false; SK.vpnShown = false; skipAlarm(true, 'vpn'); cbTimer('vpn'); let ok = false; const end = Date.now() + 30 * 6e4;
@@ -8523,7 +8547,7 @@ function skClick(e) {
   if ('skcancel' in d) { SK.up = null; return skRender(); }
   if ('skstart' in d) return skStart();
   if ('skqnext' in d) { if (SK.job) skFinish(SK.job, true); return; }
-  if ('skpause' in d) { SKIP.stop = true; if (SK.job) { SK.job.running = false; skJobSave(); } toast('Pausing…'); return; }
+  if ('skpause' in d) { SKIP.stop = true; skStopAlarm(false); if (SK.job) { SK.job.running = false; skJobSave(); } toast('Pausing…'); return; }
   if (t.id === 'sk-apply') { const o = {}; $$('#s-skip [data-skset]').forEach(i => o[i.dataset.skset] = ['mode', 'order'].includes(i.dataset.skset) ? i.value : Math.max(0, +i.value || 0)); S.set.cbs = o; save(); t.classList.remove('dirty'); return toast('Timers applied'); }
   if ('skcont' in d) return skLoop();
   if (d.skf) { SK.f = d.skf; return skRender(); }
