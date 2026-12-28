@@ -11276,7 +11276,7 @@ function qdTxPaint(ln) { if ((QD.cur || QD.wrap) !== ln) return; const b = $('#q
   if (s) { const v = qdTxState(ln); if (s.textContent !== v) s.textContent = v; }
   if (b) { const html = qdTxRows(ln);
     if (b.dataset.h !== html) { const end = b.scrollHeight - b.scrollTop - b.clientHeight < 40, keep = b.scrollTop;
-      b.dataset.h = html; b.innerHTML = html; b.scrollTop = end ? b.scrollHeight : keep; } }
+      b.dataset.h = html; b.innerHTML = html; b.scrollTop = (end || (QD.cur === ln && ln.txOn)) ? b.scrollHeight : keep; } }
   if (ln.tx && ln.tx.length && !$('#qd-txcp')) { const hd = $('#qd-m .qd-txh'); if (hd) { const btn = document.createElement('button');
     btn.className = 'qd-lnk'; btn.id = 'qd-txcp'; btn.title = 'Copy the transcript'; btn.innerHTML = lu('copy');
     btn.onclick = () => { const lv = QD.cur || QD.wrap; if (lv) { copyText((lv.tx || []).map(x => (x.who === 'you' ? 'You: ' : 'Them: ') + x.text).join('\n')); toast('Transcript copied'); } };
