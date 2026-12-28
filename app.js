@@ -10597,9 +10597,9 @@ function qdFromBuyers() { const out = [], c = qdCfg();
     ds.forEach(d => { if (isDnc(d) || (c.skipCalled && QD.called[d])) return; out.push({name: b.name || b.llc || 'Buyer', d, addr: (b.mail || '').split(',')[0], ref: {t: 'buyer', id: b.id}, grp: 'B' + b.id}); }); });
   return out; }
 async function qdFromFile(file) { const X = await loadXlsx(), wb = X.read(await file.arrayBuffer(), {type: 'array'}), rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''}); if (!rows.length) return [];
-  const h = rows[0].map(x => String(x).toLowerCase()), col = re => h.findIndex(x => re.test(x)), ni0 = col(/full name|owner name|^owner$|^name$/), fni = col(/first name/), lni = col(/last name/), ni = ni0 > -1 ? ni0 : col(/name|owner/), nm = r => ni0 < 0 && fni > -1 ? [r[fni], lni > -1 ? r[lni] : ''].map(x => String(x).trim()).filter(Boolean).join(' ') : ni > -1 ? String(r[ni]) : 'Contact', pick = (re, no) => { let i = h.findIndex(x => re.test(x) && !/mail/.test(x) && !(no && no.test(x))); return i > -1 ? i : h.findIndex(x => re.test(x) && !(no && no.test(x))); }, ai = pick(/address|street|property/, /city|state|zip|county/), ci = pick(/city|town/), si = pick(/^st$|state/), zi = pick(/zip|postal/), mci = h.findIndex(x => /mail/.test(x) && /city/.test(x)), msi = h.findIndex(x => /mail/.test(x) && /state/.test(x)), agi = h.findIndex(x => /^age$/.test(x)), xs = r => { const o = {}; const mc = mci > -1 ? String(r[mci]).trim() : '', ms = msi > -1 ? String(r[msi]).trim() : ''; if (mc) o['Owner lives'] = [mc, ms].filter(Boolean).join(', '); if (agi > -1 && String(r[agi]).trim()) o['Age'] = String(r[agi]).trim(); return o; }, full = r => { const st = ai > -1 ? String(r[ai]).trim() : '', c = ci > -1 ? String(r[ci]).trim() : '', s = si > -1 ? String(r[si]).trim() : '', z = zi > -1 ? String(r[zi]).trim() : ''; if (!st) return ''; if (!c || st.toLowerCase().includes(c.toLowerCase())) return st; return [st, c, [s, z].filter(Boolean).join(' ')].filter(Boolean).join(', '); }, phs = h.map((x, i) => /phone|cell|mobile|number|tel/.test(x) ? i : -1).filter(i => i > -1), out = [];
+  const h = rows[0].map(x => String(x).toLowerCase()), col = re => h.findIndex(x => re.test(x)), ni0 = col(/full name|owner name|^owner$|^name$/), fni = col(/first name/), lni = col(/last name/), pfi = col(/person found|matched name|found name/), ni = ni0 > -1 ? ni0 : col(/name|owner/), nm = r => ni0 < 0 && fni > -1 ? [r[fni], lni > -1 ? r[lni] : ''].map(x => String(x).trim()).filter(Boolean).join(' ') : ni > -1 ? String(r[ni]) : 'Contact', pick = (re, no) => { let i = h.findIndex(x => re.test(x) && !/mail/.test(x) && !(no && no.test(x))); return i > -1 ? i : h.findIndex(x => re.test(x) && !(no && no.test(x))); }, ai = pick(/address|street|property/, /city|state|zip|county/), ci = pick(/city|town/), si = pick(/^st$|state/), zi = pick(/zip|postal/), mci = h.findIndex(x => /mail/.test(x) && /city/.test(x)), msi = h.findIndex(x => /mail/.test(x) && /state/.test(x)), agi = h.findIndex(x => /^age$/.test(x)), xs = r => { const o = {}; const mc = mci > -1 ? String(r[mci]).trim() : '', ms = msi > -1 ? String(r[msi]).trim() : ''; if (mc) o['Owner lives'] = [mc, ms].filter(Boolean).join(', '); if (agi > -1 && String(r[agi]).trim()) o['Age'] = String(r[agi]).trim(); return o; }, full = r => { const st = ai > -1 ? String(r[ai]).trim() : '', c = ci > -1 ? String(r[ci]).trim() : '', s = si > -1 ? String(r[si]).trim() : '', z = zi > -1 ? String(r[zi]).trim() : ''; if (!st) return ''; if (!c || st.toLowerCase().includes(c.toLowerCase())) return st; return [st, c, [s, z].filter(Boolean).join(' ')].filter(Boolean).join(', '); }, phs = h.map((x, i) => /phone|cell|mobile|number|tel/.test(x) ? i : -1).filter(i => i > -1), out = [];
   rows.slice(1).forEach((r, k) => { const ds = new Set(); phs.forEach(i => String(r[i]).split(/[;,/|]/).forEach(x => { const d = dig10(x); if (d.length === 10) ds.add(d); }));
-    ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k}); }); });
+    ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k, pf: pfi > -1 ? String(r[pfi] || '').trim() : ''}); }); });
   return out; }
 function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else QD.queue = (QD.fileQ || []).filter(x => !(c.skipCalled && QD.called[x.d]) && !isDnc(x.d)); }
 /* ---- dialing ---- */
@@ -12026,29 +12026,38 @@ async function qdaFullAddr(it) { if (!it || !it.addr) return; const l = qdLeadOf
     if (p.length >= 4 && num && p[0].startsWith(num + ' ')) it.addr = tcase(p[0]) + ', ' + tcase(p[1]) + ', ' + p[2].toUpperCase() + ' ' + p[3]; }
   const live = QD.cur || QD.wrap, el = $('#qd-addrtxt'); if (el && live && live.it === it && el.textContent !== it.addr) el.textContent = it.addr; }
 { const _bp3 = qdBindProp; qdBindProp = function () { const r = _bp3.apply(this, arguments); const live = QD.cur || QD.wrap; if (live) qdaFullAddr(live.it); return r; }; }
-/* 9.47 names in the right order: first name first, using US first-name and surname counts (SSA baby names, Census surnames); ⇄ fixes one and teaches the dialer */
+/* 9.47 names in the right order, read from the sheet (Person Found column, then the whole list's order); ⇄ saves a fix for one name */
 const QDA_NM = {d: null, p: null};
-function qdaNmLoad() { if (QDA_NM.p) return QDA_NM.p; QDA_NM.p = fetch('/qd/names.json').then(r => r.json()).then(d => { QDA_NM.d = d.f || d; QDA_NM.s = new Set(String(d.s || '').split(' ')); try { QD.keys.m = ''; QD.histSig = ''; if (S.ui.tab === 'qdial') qdRender(); } catch (e) {} }).catch(() => {}); return QDA_NM.p; }
+function qdaNmLoad() { if (QDA_NM.p) return QDA_NM.p; QDA_NM.p = fetch('/qd/names.json').then(r => r.json()).then(d => { QDA_NM.d = d.f || d; QDA_NM.s = new Set(String(d.s || '').split(' ')); try { qdaFixNames(QD.queue); if (QD.fileQ) qdaFixNames(QD.fileQ); } catch (e) {} try { QD.keys.m = ''; QD.histSig = ''; if (S.ui.tab === 'qdial') qdRender(); } catch (e) {} }).catch(() => {}); return QDA_NM.p; }
 function qdaP(t) { const k = String(t).toLowerCase().replace(/[^a-z]/g, ''); if (!k) return .1; const L = qdCfg().nmL || {}; if (L[k] != null) return +L[k]; const d = QDA_NM.d; if (d && d[k] != null) return d[k] / 100; if (QDA_NM.s && QDA_NM.s.has(k)) return .02; return .5; }
-function qdaOrderName(s) { s = String(s || '').trim(); if (!s) return s; const ov = (qdCfg().nmO || {})[s.toLowerCase()]; if (ov) return ov; if (!QDA_NM.d) return s;
-  if (/\b(llc|inc|corp|trust|ltd|lp|llp|bank|church|holdings|properties|investments?|group|partners|estate|company|city|county)\b/i.test(s)) return s;
-  const m = s.match(/^(.*?)((?:\s+(?:Jr\.|Sr\.|II|III|IV))?)((?:\s*&.*)?)$/); if (!m) return s; const core = m[1], suf = m[2] || '', rest = m[3] || '';
-  const w = core.split(' ').filter(Boolean); if (w.length < 2 || w.length > 4) return s; const isI = x => /^[A-Za-z]\.?$/.test(x);
-  const idx = w.map((x, i) => i).filter(i => !isI(w[i])); if (idx.length < 2) return s;
-  const lastOf = i => i === idx[0] ? idx[idx.length - 1] : idx[0], score = i => qdaP(w[i]) * (1 - qdaP(w[lastOf(i)]));
-  const keep = score(idx[0]); let best = idx[0], bs = keep; idx.forEach(i => { const v = score(i); if (v > bs) { bs = v; best = i; } });
-  if (best === idx[0] || bs < keep * 1.4 + .05) return s; const last = lastOf(best);
-  return [w[best], ...w.filter((x, i) => i !== best && i !== last), w[last]].join(' ') + suf + rest; }
+function qdaBase(t) { t = String(t || '').trim(); try { return sayName(t).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]) || t; } catch (e) { return t; } }
+const QDA_BIZ = /\b(llc|inc|corp|trust|ltd|lp|llp|bank|church|holdings|properties|investments?|group|partners|estate|company|city|county)\b/i;
+function qdaSplit(s) { const m = String(s).match(/^(.*?)((?:\s+(?:Jr\.|Sr\.|II|III|IV))?)((?:\s*(?:&|\band\b).*)?)$/i); return m ? {w: m[1].split(' ').filter(Boolean), suf: m[2] || '', rest: m[3] || ''} : {w: String(s).split(' '), suf: '', rest: ''}; }
+function qdaPut(s, firstIdx) { const {w, suf, rest} = qdaSplit(s), isI = x => /^[A-Za-z]\.?$/.test(x), idx = w.map((x, i) => i).filter(i => !isI(w[i])); if (idx.length < 2) return s; const f = firstIdx == null ? idx[idx.length - 1] : firstIdx; if (f === idx[0]) return s; const l = idx[0]; return [w[f], ...w.filter((x, i) => i !== f && i !== l), w[l]].join(' ') + suf + rest; }
+/* order comes from the sheet itself, never a guess per name:
+   1) the skip-traced person's name (Person Found column) says which word is the first name;
+   2) otherwise the whole list is checked: if most of its names are written Last First, that list gets flipped; a First Last list is left alone;
+   3) ⇄ on a call saves a fix for that exact name */
+QDA_NM.fix = QDA_NM.fix || {};
+function qdaFixNames(items) { if (!items || !items.length || !QDA_NM.d) return; let rv = 0, kp = 0; const loose = [];
+  items.forEach(it => { const raw = String(it.name || '').trim(); if (!raw || QDA_BIZ.test(raw)) return; const base = qdaBase(raw), key = base.toLowerCase(); if (QDA_NM.fix[key]) return;
+    const {w} = qdaSplit(base), pf = String(it.pf || '').trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, '');
+    if (pf && pf.length > 1) { const i = w.findIndex(x => x.toLowerCase().replace(/[^a-z]/g, '') === pf); if (i > -1) { QDA_NM.fix[key] = qdaPut(base, i); return; } }
+    if (raw === raw.toUpperCase() || /,/.test(raw)) return; /* sayName already reads LAST FIRST caps and "Last, First" */
+    const r = w.filter(x => !/^[A-Za-z]\.?$/.test(x)); if (r.length < 2) return; const a = qdaP(r[0]) * (1 - qdaP(r[r.length - 1])), b = qdaP(r[r.length - 1]) * (1 - qdaP(r[0]));
+    if (b > a * 1.4 + .05) rv++; else if (a > b * 1.4 + .05) kp++; loose.push(key); });
+  if (rv >= 5 && rv > kp * 2) loose.forEach(k => { if (!QDA_NM.fix[k]) QDA_NM.fix[k] = qdaPut(k.replace(/\b\w/g, c => c.toUpperCase())).replace(/\b(\w)(\w*)/g, (x, c, r) => c.toUpperCase() + r); }); }
+function qdaOrderName(s) { s = String(s || '').trim(); if (!s) return s; const k = s.toLowerCase(), ov = (qdCfg().nmO || {})[k]; if (ov) return ov; return QDA_NM.fix[k] || s; }
+try { const _b = qdBuild; qdBuild = function () { const r = _b.apply(this, arguments); try { qdaFixNames(QD.queue); if (QD.fileQ) qdaFixNames(QD.fileQ); } catch (e) {} return r; }; } catch (e) {}
 qdaNmLoad();
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-nmsw'); if (!b) return; e.stopImmediatePropagation(); const live = QD.cur || QD.wrap; if (!live) return;
   const base = (() => { try { return sayName(String(live.it.name || '').trim()).replace(/ (Junior|Senior)$/, (x, s) => s === 'Junior' ? ' Jr.' : ' Sr.').replace(/ the (Second|Third|Fourth)$/, (x, s) => ({Second: ' II', Third: ' III', Fourth: ' IV'})[s]); } catch (er) { return String(live.it.name || ''); } })();
   const cur = qdNm(live.it.name), m = cur.match(/^(.*?)((?:\s+(?:Jr\.|Sr\.|II|III|IV))?)((?:\s*&.*)?)$/), w = (m ? m[1] : cur).split(' ').filter(Boolean); if (w.length < 2) return;
   const isI = x => /^[A-Za-z]\.?$/.test(x), real = w.filter(x => !isI(x)); if (real.length < 2) return;
   const next = [real[real.length - 1], ...w.filter(x => x !== real[real.length - 1] && x !== real[0]), real[0]].join(' ') + (m ? (m[2] || '') + (m[3] || '') : '');
-  const c = qdCfg(); c.nmO = c.nmO || {}; c.nmO[base.toLowerCase()] = next; c.nmL = c.nmL || {}; const k = x => x.toLowerCase().replace(/[^a-z]/g, '');
-  c.nmL[k(real[real.length - 1])] = .99; c.nmL[k(real[0])] = .01; qdSaveCfg();
+  const c = qdCfg(); c.nmO = c.nmO || {}; c.nmO[base.toLowerCase()] = next; qdSaveCfg();
   const h2 = $('#qd-m .qa-owner h2'); if (h2 && h2.firstChild && h2.firstChild.nodeType === 3) h2.firstChild.textContent = qdNm(live.it.name);
-  QD.histSig = ''; try { qdHistPaint(); } catch (er) {} toast('Saved: ' + qdNm(live.it.name) + '. Names like this will show the same way from now on'); }, true);
+  QD.histSig = ''; try { qdHistPaint(); } catch (er) {} toast('Saved: ' + qdNm(live.it.name)); }, true);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
