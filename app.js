@@ -10955,7 +10955,7 @@ function qdRender() {
 }
 function qdTick() { if (S.ui.tab !== 'qdial' || !$('#s-qdial .qd')) return clearInterval(QD.tt); qdStatsPaint();
   const t = $('#qd-tmr'); if (t && QD.cur && QD.cur.ta) { const v = qdT(Date.now() - QD.cur.ta); if (t.textContent !== v) t.textContent = v; }
-  $$('#qd-m [data-lt]').forEach(e => { const ln = QD.lines[+e.dataset.lt]; if (ln && !ln.end) { const v = Math.round((Date.now() - ln.t0) / 1000) + 's'; if (e.textContent !== v) e.textContent = v; } }); }
+  $$('#qd-m [data-lt]').forEach(e => { const ln = QD.lines[+e.dataset.lt]; if (ln && !ln.end) { const v = qdT(Date.now() - ln.t0); if (e.textContent !== v) e.textContent = v; } }); }
 function qdSrcHtml() { const c = qdCfg(), lists = (LL.lists || []), k = QD.srcK || 'leads', lock = QD.run ? 'disabled' : '';
   const tabs = `<div class="qd-ltabrow"><div class="qd-ltabs"><button data-qdlt="session" class="${QD.ltab !== 'dial' ? 'on' : ''}">${lu('list')}Session</button><button data-qdlt="dial" class="${QD.ltab === 'dial' ? 'on' : ''}">${lu('grid-3x3')}Dial</button></div><button type="button" class="qd-barhide" data-qdlhide title="Hide this sidebar">${lu('chevron-left')}</button></div>`;
   if (QD.ltab === 'dial') return tabs + qdDialHtml() + '<div class="qd-go" id="qd-go"></div>';
@@ -11604,6 +11604,197 @@ function qdSndLabel() { const b = $('#qd-snd'); if (!b) return; const off = qdCf
 /* 9.38 left tabs named like the mockup */
 document.addEventListener('DOMContentLoaded', () => {});
 { const _lr = qdRender; qdRender = function () { const r = _lr.apply(this, arguments); const d = document.querySelector('#qd-l [data-qdlt="dial"]'); if (d && !/Dial a number/.test(d.textContent)) { [...d.childNodes].forEach(n => { if (n.nodeType === 3 && /Dial/.test(n.textContent)) n.textContent = 'Dial a number'; }); } return r; }; }
+/* 9.39 version A matched to the approved mockup, piece by piece */
+const QDA_COL = {int: '#6cc497', ni: '#e58b8b', wrong: '#a8b0bb', vm: '#d9b36c', sold: '#a8b0bb', inv: '#b39ddb', cb: '#8fb3ea', dnc: '#e58b8b', none: '#a8b0bb', na: '#a8b0bb'};
+function qdaFacts(l, n) { return l ? Object.entries(l.x || {}).filter(([k, v]) => String(v == null ? '' : v).trim() && String(v).length < 40 && !/motivation|phone|owner|name|address|city|state|zip/i.test(k)).slice(0, n) : []; }
+function qdaListName(it, l) { return l && (LL.lists || []).find(x => x.id === l.l) ? (LL.lists || []).find(x => x.id === l.l).name : it.ref && it.ref.t === 'buyer' ? 'Buyers' : it.ref ? '' : QD.fileName || 'CSV'; }
+function qdaTries(l) { try { return l ? attempts(l) + ' of ' + (+qdCfg().tries || 3) : ''; } catch (e) { return ''; } }
+function qdaTheirTime(it) { try { const s = qdState(it); if (!s || !QD_TZ[s]) return ''; return new Date().toLocaleTimeString('en-US', {timeZone: QD_TZ[s], hour: 'numeric', minute: '2-digit'}); } catch (e) { return ''; } }
+function qdaFactGrid(rows) { rows = rows.filter(r => r[1] != null && String(r[1]).trim()); return rows.length ? `<div class="qa-facts">${rows.map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(String(v))}</b></div>`).join('')}</div>` : ''; }
+
+/* header: short stat names, Spent today and Balance as two stats, plain Caller ID button with its menu */
+{ const _sv = qdStatsVals; qdStatsVals = function () { const m = {'Dials today': 'Dials', 'Connect rate': 'Rate', 'Talk time': 'Talk', 'Dialing time': 'Dialing'}; return _sv().map(([k, v]) => [m[k] || k, v]); }; }
+qdWalletHtml = function () { const w = QD.wal, ok = !!(w && w.bal != null); return `<div class="qd-wal ${ok && w.bal < 5 ? 'low' : ''}"><div><small>Spent today</small><b>${ok ? qbMoney(w.spent) : '—'}</b></div><div class="qd-walb"><small>Balance</small><b>${ok ? qbMoney(w.bal) : '—'}</b></div></div>`; };
+qdCaller = function (d) { const c = qdCfg(), ns = (c.nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = c.acFirst !== false ? ns.find(n => n.slice(0, 3) === String(d).slice(0, 3)) : null; return '+1' + (m || ns[0]); };
+function qdaCidHtml() { const c = qdCfg(), ns = (c.nums || []).map(dig10).filter(x => x.length === 10);
+  return `<span class="lb">Calling from</span>${ns.map((n, i) => `<button type="button" class="qa-row" data-qdcid="${n}"><span><b>${esc(fmtPh(n))}</b><small>${i === 0 ? 'Used when no number matches the lead’s area code' : 'Used for ' + n.slice(0, 3) + ' leads'}</small></span>${i === 0 ? '<em>✓</em>' : ''}</button>`).join('') || '<p class="mu">No numbers yet. Add them in Settings.</p>'}
+    <label class="qd-ck"><input type="checkbox" id="qd-acf" ${c.acFirst !== false ? 'checked' : ''}> Use the number with the lead's area code first</label>`; }
+function qdaHeader() { const h = $('#s-qdial .qd-h'); if (!h) return;
+  const ti = h.querySelector('.qd-ti'); if (ti && ti.querySelector('svg')) ti.textContent = 'QDialer';
+  const cid = h.querySelector('.qd-cid'); if (cid) { const n = (qdCfg().nums || [])[0]; const w = document.createElement('span'); w.className = 'qd-mwrap'; w.innerHTML = `<button class="btn sm qd-cidb" id="qd-cidb" aria-haspopup="menu">Caller ID ${esc(fmtPh(dig10(n || '')))} ▾</button><div class="qd-menu qd-cidm" id="qd-cidm" hidden></div>`; cid.replaceWith(w); } }
+{ const _r = qdRender; qdRender = function () { const r = _r.apply(this, arguments); try { qdaHeader(); } catch (e) {} return r; }; }
+
+/* Shortcuts menu: the mockup's list, keys still clickable to change */
+qdScHtml = function () { const keys = qdScKeys(), ed = QD.scEdit, nm = {dialnow: 'Answer / start', hang: 'Hang up', mute: 'Mute', hold: 'Hold', keypad: 'Keypad', vm: 'Voicemail drop', note: 'Notes', pause: 'Pause dialing'};
+  return `<span class="lb">Keyboard shortcuts</span>${['dialnow', 'hang', 'mute', 'hold', 'keypad', 'vm', 'note', 'pause'].map(id => `<div class="qa-row"><span>${nm[id]}</span><button type="button" class="k ${ed === id ? 'wait' : ''}" data-qdsc="${id}" title="Click, then press the new key">${ed === id ? 'Press a key…' : esc(qdScLabel(keys[id]))}</button></div>`).join('')}
+    <div class="qa-row"><span>AI helper</span><span class="k">A</span></div><div class="qa-row"><span>Results</span><span class="k">1–9</span></div>
+    <button type="button" class="btn qa-wide" id="qd-scchg">${ed ? 'Press the new key now' : 'Change shortcuts'}</button>${ed ? '' : '<button type="button" class="qd-lnk qa-reset" id="qd-screset">Reset to defaults</button>'}`; };
+
+/* Settings: the mockup's window with one row per setting */
+qdSetMenuHtml = function () { const c = qdCfg(), ns = (c.nums || []).map(n => fmtPh(dig10(n))).join(' · ') || 'None yet';
+  const row = (t, d, b) => `<div class="qa-srow"><span><b>${t}</b><small>${d}</small></span>${b}</div>`;
+  return `<div class="qa-smh"><b>Settings</b><button type="button" class="btn sm" data-qdset="done">Done</button></div>
+    ${row('Telnyx connection', QD.st === 'ready' ? 'Connected · SIP user ' + esc(c.sipUser || '') : 'Not connected', '<button class="btn sm" data-qdset="telnyx">Change</button>')}
+    ${row('Your numbers (caller ID)', esc(ns), '<button class="btn sm" data-qdset="telnyx">Edit</button>')}
+    ${row('Voicemail drop', c.vm ? 'Plays when your call reaches a voicemail' + (c.vm.dur ? ' · ' + Math.round(c.vm.dur) + 's' : '') : 'Not recorded yet', `<button class="btn sm" data-qdset="vm">${c.vm ? 'Play · Record again' : 'Record'}</button>`)}
+    ${row('Missed-call greeting', c.vmIn ? 'Answers after ' + (+c.vmInSec || 25) + 's when you miss a call · ' + (c.vmInOn !== false ? 'on' : 'off') : 'Not recorded yet', `<button class="btn sm" data-qdset="vm">${c.vmIn ? 'Play · Record again' : 'Record'}</button>`)}
+    ${row('Calling hours', c.hours ? 'Only call 9 AM–8 PM their time' : 'Any time of day', `<button class="btn sm" data-qdset="hours">${c.hours ? 'Turn off' : 'Turn on'}</button>`)}
+    ${row('Sounds', 'Ringing, pick-up, results, clicks: each on or off', '<button class="btn sm" data-qdset="sounds">Open</button>')}`; };
+{ const _sh = qdSndSetHtml; qdSndSetHtml = function () { return _sh().replace(/<button class="qd-mi" data-qdset="back">[\s\S]*?<\/button><div class="qd-mh">Sounds<\/div>/, '<div class="qa-smh"><button type="button" class="btn sm" data-qdset="back">‹ Back</button><b>Sounds</b></div><p class="qa-sub">Pick a sound for each action, or turn any of them off. Press Play to hear it.</p>')
+  .replace(/<button class="qd-lnk" data-qdsfx="(play:[a-z]+)" title="Play">[\s\S]*?<\/button>/g, '<button class="btn sm" data-qdsfx="$1">▶ Play</button>') + '<p class="qa-sub">Saved to your account, so the same sounds follow you on every computer.</p>'; }; }
+
+/* left: Session / Dial a number, 1 · Who to call always open, 2 · Dialing and 3 · Rules fold, Start right under */
+function qdaHead(k, t) { const o = qdSecOpen(k); return `<button type="button" class="qd-sech qa" data-qdsec="${k}" aria-expanded="${o}"><span class="lb">${t}</span><span class="qd-chev ${o ? 'open' : ''}"></span></button>`; }
+qdSrcHtml = function () { const c = qdCfg(), lists = (LL.lists || []), k = QD.srcK || 'leads', lock = QD.run ? 'disabled' : '';
+  const tabs = `<div class="qd-ltabs qa"><button data-qdlt="session" class="${QD.ltab !== 'dial' ? 'on' : ''}">Session</button><button data-qdlt="dial" class="${QD.ltab === 'dial' ? 'on' : ''}">Dial a number</button></div>`;
+  if (QD.ltab === 'dial') return tabs + qdDialHtml() + '<div class="qd-go" id="qd-go" hidden></div>';
+  return tabs + `<div class="qd-card qa-sec"><span class="lb">1 · Who to call</span><div class="qd-seg">${[['leads', 'Leads'], ['buyers', 'Buyers'], ['file', 'CSV']].map(([x, t]) => `<button data-qdsrc="${x}" class="${k === x ? 'on' : ''}" ${lock}>${t}</button>`).join('')}</div>
+    ${k === 'leads' ? `<select id="qd-list" class="qa-in" aria-label="List" ${lock}><option value="all">All lists</option>${lists.map(x => `<option value="${x.id}" ${QD.listId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}
+    ${k === 'file' ? `<label class="btn qd-up qa-in ${lock ? 'dis' : ''}">${QD.fileName ? esc(QD.fileName) : 'Choose CSV or Excel'}<input type="file" id="qd-file" accept=".csv,.xlsx,.xls" hidden ${lock}></label>` : ''}
+    <label class="qd-ck"><input type="checkbox" id="qd-skip" ${c.skipCalled ? 'checked' : ''} ${lock}> Skip numbers already called and DNC</label>
+    <p class="qa-left"><b id="qd-qn">${QD.queue.length.toLocaleString('en-US')}</b> numbers left${QD.run ? '' : ' · <button type="button" class="qa-a" id="qd-rebuild">reload list</button>'}</p></div>
+    ${qdLeftSetHtml()}<div class="qd-go" id="qd-go"></div>`; };
+qdLeftSetHtml = function () { const c = qdCfg();
+  return `<div class="qd-card qa-sec">${qdaHead('dialing', '2 · Dialing')}<div class="qd-secb qd-dset" ${qdSecOpen('dialing') ? '' : 'hidden'}>
+      <div class="qa-g2"><label class="qd-f"><span>Lines at once</span><select data-qdd="lines">${[1, 2, 3, 4, 5].map(n => `<option ${+c.lines === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="qd-f"><span>Ring (sec)</span><input data-qdd="ring" inputmode="numeric" value="${c.ring}"></label>
+      <label class="qd-f"><span>Wrap time (sec)</span><input data-qdd="wrap" inputmode="numeric" value="${c.wrap}"></label><label class="qd-f"><span>Answering machine</span><select data-qdd="amd">${[['off', 'Off'], ['hang', 'Hang up'], ['vm', 'Leave voicemail']].map(([v, t]) => `<option value="${v}" ${c.amd === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div></div></div>
+    <div class="qd-card qa-sec">${qdaHead('rules', '3 · Rules')}<div class="qd-secb qd-dset" ${qdSecOpen('rules') ? '' : 'hidden'}>
+      <label class="qd-ck"><input type="checkbox" data-qdd="hours" ${c.hours ? 'checked' : ''}> Only call 9 AM–8 PM their time</label>
+      <label class="qd-ck"><input type="checkbox" data-qdd="retry" ${c.retry ? 'checked' : ''}> Try no-answers again later (up to ${+c.tries || 3} tries)</label>
+      <label class="qd-ck"><input type="checkbox" data-qdd="vmText" ${c.vmText ? 'checked' : ''}> Text them after a voicemail <button class="qa-a" data-qdd="vmte" title="Edit the text">edit</button></label>
+      <label class="qd-ck"><input type="checkbox" data-qdd="rec" ${c.rec ? 'checked' : ''}> Record calls</label>
+      <label class="qd-ck"><input type="checkbox" data-qdd="autoNext" ${c.autoNext ? 'checked' : ''}> Dial next after I log the call</label>
+      <label class="qd-f qa-mic"><span>Microphone</span><select id="qd-mics2"><option value="">Default microphone</option></select></label></div></div>`; };
+qdGoHtml = function () { return QD.run ? (QD.paused ? '<button class="btn pri qd-big" id="qd-resume">Continue dialing</button>' : '<button class="btn qd-big qa-pause" id="qd-pause">Pause dialing</button>') + '<button type="button" class="qa-a qa-stop" id="qd-stop">Stop and end this session</button>' : '<button class="btn pri qd-big" id="qd-start">Start dialing</button>'; };
+function qdaMics() { const sel = $('#qd-mics2'); if (!sel || sel.dataset.b) return; sel.dataset.b = '1';
+  (async () => { try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); sel.innerHTML = '<option value="">Default microphone</option>' + ds.map((d, i) => `<option value="${esc(d.deviceId)}" ${qdCfg().micId === d.deviceId ? 'selected' : ''}>${esc(d.label || 'Microphone ' + (i + 1))}</option>`).join(''); } catch (e) {} })();
+  sel.onchange = () => { qdCfg().micId = sel.value; qdSaveCfg(); if (QD.cur) return toast('The new microphone is used from your next call'); try { (QD.mic || {getTracks: () => []}).getTracks().forEach(t => t.stop()); } catch (e) {} QD.mic = null; toast('Microphone changed. It turns on when you dial'); }; }
+{ const _bs = qdBindSrc; qdBindSrc = function () { const r = _bs.apply(this, arguments); try { qdaMics(); } catch (e) {} return r; }; }
+
+/* Dial a number: number box with ⌫, caller card, plain 3-column pad, Call / Hang up */
+qdDialHtml = function () { const c = qdCfg(), d = QD.dnum || '', live = QD.cur || QD.wrap, ringing = QD.lines.some(x => !x.end);
+  return `<div class="qd-card qd-dial qa"><div class="qd-dnum"><span id="qd-dnum" contenteditable="true" spellcheck="false" inputmode="tel" title="Type, or paste a number (Ctrl+V)">${esc(d.length >= 10 ? fmtPh(dig10(d)) : d) || '<i>Type or paste a number</i>'}</span><button class="qa-del" id="qd-ddel" aria-label="Delete a digit">⌫</button></div><div id="qd-dcard"></div>
+    <p class="qd-dcid">${live && QD.cur ? `On a call with ${esc(qdNm(QD.cur.it.name))}: keys send tones` : `Calls from ${(c.nums || []).length ? esc(fmtPh(dig10(c.nums[0]))) : 'your Telnyx number'} · paste a number with Ctrl+V`}</p>
+    <div class="qd-dpad">${'123456789*0#'.split('').map(k => `<button data-dk="${k}">${k}</button>`).join('')}</div>
+    <div class="qd-drow"><button class="btn qd-dcall" id="qd-dcall" ${live || ringing ? 'disabled' : ''}>Call</button><button class="btn qd-dhang" id="qd-dhang" ${QD.cur || ringing ? '' : 'disabled'}>Hang up</button></div>
+    ${QD.wrap && !QD.cur ? '<p class="qd-dcid">Pick the result to finish this call.</p>' : ''}</div>
+    <div hidden><button id="qd-dmute"></button><input type="checkbox" id="qd-rsnd"><select id="qd-mics"></select><i id="qd-lvl"></i></div>`; };
+
+/* centre: ringing card, call view and results like the mockup */
+const QDA_LN = {dial: 'dialing', ring: 'ringing', live: 'connected', na: 'no answer', busy: 'busy', fail: 'failed', dropped: 'dropped', vm: 'voicemail'};
+function qdaRingHtml() { const n = QD.lines.filter(x => !x.end).length;
+  return `<div class="qd-card qa-ring"><span class="lb" id="qa-ringlb">Ringing now · ${n} ${n === 1 ? 'line' : 'lines'}</span><div class="qd-lines qa">${QD.lines.map((x, i) => `<div class="qd-ln s-${x.st}"><span class="qd-av">${esc(qdIni(qdNm(x.it.name)))}</span><span class="qd-lnb"><b>${esc(qdNm(x.it.name))}</b><small>${esc(fmtPh(x.it.d))} · <span class="qd-lns"><span>${QDA_LN[x.st] || x.st}</span> <small data-lt="${i}">${x.end ? (x.why && x.st === 'fail' ? esc(x.why) : '') : qdT(Date.now() - x.t0)}</small></span></small></span></div>`).join('')}</div>
+    <div class="qa-btns"><button class="btn" id="qd-wp">Pause <span class="k">${esc(qdScLabel(qdScKeys().pause))}</span></button></div></div>`; }
+function qdaCallHtml(live) { const it = live.it, l = qdLeadOf(it), on = !!QD.cur, SC = qdScKeys(), K = id => esc(qdScLabel(SC[id])), outs = qdOuts(), sp = 'speechSynthesis' in window;
+  const state = on ? (live.st === 'vm' ? 'Leaving voicemail' : QD.held ? 'On hold' : live.machine ? 'Answering machine' : 'Connected') : 'Call ended';
+  const said = l ? (() => { try { const {said} = why86(l); return said.length ? said[0][1] : ''; } catch (e) { return ''; } })() : '';
+  const last = l && l.h && l.h.length ? l.h[l.h.length - 1] : null;
+  const lastTxt = last ? `Last call ${fmtWhen(last.t)}: ${said ? '"' + said + '"' : last.n ? '"' + String(last.n).slice(0, 90) + '"' : (LOUT_NAME[last.o] || last.o || '')}` : said ? '"' + said + '"' : '';
+  const tz = qdaTheirTime(it), nx = QD.queue && QD.queue[0] ? qdNm(QD.queue[0].name || '') : '', pv = QD.pv || 'zil';
+  const facts = qdaFacts(l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]);
+  const owner = `<div class="qd-card qa-owner"><span class="qd-av xl">${esc(qdIni(qdNm(it.name)))}</span><h2>${esc(qdNm(it.name))}${sp ? '<button class="btn sm" id="qd-ear" title="Hear how to say the name">Say it</button>' : ''}</h2>
+    <p class="mu">${esc(fmtPh(it.d))}${tz ? ' · their time ' + esc(tz) : ''}</p>${it.addr ? `<p class="qa-addr">${esc(it.addr)}${sp ? '<button class="btn sm" id="qd-eara" title="Hear the address">Say it</button>' : ''}</p>` : ''}
+    ${qdaFactGrid(facts)}${lastTxt ? `<p class="qa-last">${esc(lastTxt)}</p>` : ''}</div>`;
+  const prop = `<div class="qd-card qa-prop"><div class="qa-pvt">${[['zil', 'Zillow'], ['sv', 'Street View'], ['crime', 'SpotCrime']].map(([k, n]) => `<button data-qdpv="${k}" class="${pv === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    ${pv === 'zil' ? `<div class="qd-svw qa-photo" id="qd-pvsv"><p class="mu">Finding the house…</p></div>${qdaFacts(l, 3).length ? `<p class="mu qa-small">${esc(qdaFacts(l, 3).map(([k, v]) => v + ' ' + k.toLowerCase()).join(' · '))}</p>` : ''}<button class="btn qa-wide" data-qdpvo="zil">Open on Zillow ↗</button>`
+      : pv === 'sv' ? `<div class="qd-svw qa-sv" id="qd-pvsv"><p class="mu">Finding the house…</p></div>`
+      : `<p class="mu qa-small">Crime within half a mile, last 30 days</p><button class="btn qa-wide" data-qdpvo="crime">Open SpotCrime ↗</button>`}</div>`;
+  const ctl = on ? `<div class="qd-ctl qa">
+      <button class="qd-cb m ${QD.muted ? 'act' : ''}" id="qd-mute">${QD.muted ? 'Unmute' : 'Mute'}<span class="k">${K('mute')}</span></button>
+      <button class="qd-cb h ${QD.held ? 'act' : ''}" id="qd-hold">${QD.held ? 'Resume' : 'Hold'}<span class="k">${K('hold')}</span></button>
+      <button class="qd-cb kp ${QD.kp ? 'act' : ''}" id="qd-kp">Keypad<span class="k">${K('keypad')}</span></button>
+      <button class="qd-cb v" id="qd-vm">Voicemail drop<span class="k">${K('vm')}</span></button>
+      <button class="qd-cb ai ${coachWant() ? 'act' : ''}" id="qd-ai">AI helper<span class="k">A</span></button>
+      <button class="qd-cb end" id="qd-hang">Hang up<span class="k">${K('hang')}</span></button></div>
+    ${QD.kp ? `<div class="qd-kp qa"><b class="qd-kpv" id="qd-kpv">${esc(QD.kpTyped || 'Tones')}</b><div class="qa-kpg">${'123456789*0#'.split('').map(k => `<button class="btn" data-dtmf="${k}">${k}</button>`).join('')}</div></div>` : ''}` : '';
+  const main = `<div class="qd-card qd-live qa ${on ? 'on' : 'wrap'} ${QD.held ? 'held' : ''}"><div class="qd-lh"><span class="qd-chip st"><span id="qd-state">${state}</span>${on ? ` · <span id="qd-tmr">${qdT(Date.now() - (live.ta || Date.now()))}</span>` : live.dur ? ' · ' + qdT(live.dur) : ''}</span>${QD.muted ? '<span class="qd-chip r" id="qd-mutechip">Muted: they can’t hear you</span>' : ''}${QD.held && on ? '<span class="qd-chip a" id="qd-holdchip">On hold: they hear music</span>' : ''}${live.mr && on ? '<span class="qd-chip">● Recording</span>' : ''}<span class="qa-sp"></span>${nx ? `<span class="qd-next">Up next: ${esc(nx)}</span>` : ''}</div>
+      ${ctl}${on && live.st === 'vm' ? '<p class="qa-vmp">Playing your voicemail into their voicemail… it hangs up by itself when it ends.</p>' : ''}
+      ${!on ? `<p class="qa-end">${live.why && !/^No answer$/.test(live.why) ? esc(live.why) + '. ' : 'Call ended. '}Pick the result on the right: it saves and dials the next lead.</p>` : ''}</div>
+    <div class="qd-card qd-txc qa"><div class="qd-txh"><b>Live transcript</b><small id="qd-txs">${esc(qdTxState(live))}</small><span class="qa-sp"></span><button class="btn sm" id="qd-txcp">Copy</button></div><div class="qd-trs" id="qd-trs">${qdTxRows(live)}</div></div>`;
+  const right = `<div class="qd-card"><span class="lb">Notes for this call <span class="k">${K('note')}</span></span><textarea id="qd-note" class="qd-note" rows="5" placeholder="Price, condition, timeline">${esc(QD.noteDraft || '')}</textarea></div>
+    ${QD.cbOpen ? `<div class="qd-card qd-cbp qa"><span class="lb">When should we call back?</span><div class="qd-chips">${[['1h', 'In 1 hour'], ['t18', 'Today 6 PM'], ['m10', 'Tomorrow 10 AM'], ['d3', 'In 3 days'], ['w', 'Next week']].map(([k, t]) => `<button class="btn" data-cbq="${k}">${t}</button>`).join('')}</div><div class="qa-btns"><input type="datetime-local" id="qd-cbt" class="qa-in" aria-label="Pick a date and time"><button class="btn pri" id="qd-cbset">Set</button><button class="btn" id="qd-cbx">Cancel</button></div></div>` : ''}
+    <div class="qd-card"><span class="lb">Result · press the number</span><div class="qd-outs qa">${outs.map((o, i) => `<button class="btn" data-qdo="${o[0]}" style="color:${QDA_COL[o[0]] || 'var(--rc,#a8b0bb)'}">${i < 9 ? `<span class="k">${i + 1}</span>` : ''}${esc(o[1])}</button>`).join('')}</div></div>`;
+  return `<div class="qd-callg qa"><div class="qd-cl">${owner}${prop}</div><div class="qd-cc">${main}</div><div class="qd-cr">${right}</div></div>`; }
+qdLiveSoftPaint = function () { const live = QD.cur || QD.wrap; if (!live) return; const on = !!QD.cur, SC = qdScKeys();
+  const state = on ? (live.st === 'vm' ? 'Leaving voicemail' : QD.held ? 'On hold' : live.machine ? 'Answering machine' : 'Connected') : 'Call ended';
+  const se = $('#qd-state'); if (se && se.textContent !== state) se.textContent = state;
+  const box = $('#qd-m .qd-live'); if (box) box.classList.toggle('held', !!QD.held);
+  const chip = (id, want, cls, txt) => { const e = $('#' + id); if (want && !e && se) { const c = document.createElement('span'); c.className = 'qd-chip ' + cls; c.id = id; c.textContent = txt; se.closest('.qd-chip').after(c); } if (!want && e) e.remove(); };
+  chip('qd-holdchip', QD.held && on, 'a', 'On hold: they hear music'); chip('qd-mutechip', QD.muted, 'r', 'Muted: they can’t hear you');
+  const sb = (id, act, label, key) => { const b = $(id); if (!b) return; b.classList.toggle('act', !!act); const h = `${label}<span class="k">${esc(key)}</span>`; if (b.innerHTML !== h) b.innerHTML = h; };
+  sb('#qd-mute', QD.muted, QD.muted ? 'Unmute' : 'Mute', qdScLabel(SC.mute)); sb('#qd-hold', QD.held, QD.held ? 'Resume' : 'Hold', qdScLabel(SC.hold));
+  sb('#qd-kp', QD.kp, 'Keypad', qdScLabel(SC.keypad)); sb('#qd-vm', false, 'Voicemail drop', qdScLabel(SC.vm)); sb('#qd-ai', coachWant(), 'AI helper', 'A'); sb('#qd-hang', false, 'Hang up', qdScLabel(SC.hang)); };
+{ const _lp = qdLinesPaint; qdLinesPaint = function () { const rows = $$('#qd-m .qd-ln'); if (rows.length && rows.length === QD.lines.length) rows.forEach((row, i) => { const x = QD.lines[i], st = row.querySelector('.qd-lns > span'), v = QDA_LN[x.st] || x.st; if (st && st.textContent !== v) st.textContent = v; row.className = 'qd-ln s-' + x.st;
+      const sm = row.querySelector('[data-lt]'); if (sm && x.end) { const w = x.why && x.st === 'fail' ? x.why : ''; if (sm.textContent !== w) sm.textContent = w; } });
+    const lb = $('#qa-ringlb'); if (lb) { const n = QD.lines.filter(x => !x.end).length, t = `Ringing now · ${n} ${n === 1 ? 'line' : 'lines'}`; if (lb.textContent !== t) lb.textContent = t; } }; }
+
+/* Results: title, list name, Edit result names, Close, every result as a coloured tab, rows with Call and Text */
+qdReviewHtml = function () { const k = QD.review, cats = qdResCats(), counts = qdResCounts(), cat = cats.find(x => x[0] === k) || [k, k, 'k', '#9aa3b2'];
+  const leads = qdReviewLeads(k), shown = leads.slice(0, 200);
+  const rows = shown.map(l => { const h = l.h || [], last = h.slice(-1)[0], nt = l.notes || {}, sel = QD.reviewSel === String(l.id), ph = (l.ph || [])[0];
+    const note = [nt.ask && 'Asking ' + nt.ask, nt.mot, nt.cond, nt.time, ((l.nlog || []).slice(-1)[0] || {}).txt, last && last.n].filter(Boolean).join(' · ');
+    const detail = sel ? `<div class="qd-rvd qa">${(l.ph || []).length ? `<div><small>Phones</small>${l.ph.map(p => `<span class="qd-rvph">${esc(fmtPh(p.d))}<em>${p.o ? esc(LOUT_NAME[p.o] || p.o) : p.s === 'x' ? 'Wrong' : p.s === 'd' ? 'Dead' : 'Not called'}</em></span>`).join('')}</div>` : ''}${h.length ? `<div><small>Past calls</small>${h.slice().reverse().slice(0, 8).map(x => `<span class="qd-rvph">${esc(LOUT_NAME[x.o] || x.o || '')}<em>${esc(fmtWhen(x.t))}${x.n ? ' · ' + esc(String(x.n).slice(0, 140)) : ''}</em></span>`).join('')}</div>` : ''}${l.cb ? `<div><small>Callback</small><span class="qd-rvph">${esc(fmtWhen(l.cb))}</span></div>` : ''}</div>` : '';
+    return `<div class="qa-rvr ${sel ? 'on' : ''}" data-qdrv="${esc(l.id)}"><span class="qd-av">${esc(qdIni(qdNm(l.owner || 'Owner')))}</span><span class="qa-rvb"><b>${esc(qdNm(l.owner || 'Owner'))}</b><small>${esc(ph ? fmtPh(ph.d) : 'No phone')}${leadAddr(l) ? ' · ' + esc(leadAddr(l)) : ''}</small></span><span class="qa-rvn">${esc(String(note).slice(0, 160))}</span><small class="qa-rvt">${last ? esc(fmtWhen(last.t)) : ''}</small>${ph ? `<button class="btn sm" data-qdrvc="${esc(ph.d)}">Call</button><button class="btn sm" data-qdrvx="${esc(ph.d)}">Text</button>` : ''}</div>${detail}`; }).join('');
+  return `<div class="qd-card qd-review qa"><div class="qa-rvh"><b>Results</b><span class="mu">${esc(qdResListName())} · this session's list</span><span class="qa-sp"></span>${leads.length && !QD.run ? `<button class="btn sm" id="qd-rescall">Call these again (${leads.length.toLocaleString('en-US')})</button>` : ''}<button class="btn sm" id="qd-rvedit">Edit result names</button><button class="btn sm" id="qd-rvclose">Close</button></div>
+    <div class="qd-rvtabs qa">${cats.map(([ck, t, cl, dot]) => `<button data-qdrvt="${ck}" class="btn ${k === ck ? 'on' : ''}" style="color:${QDA_COL[ck] || dot}">${esc(t)} <em>${(counts[ck] || 0).toLocaleString('en-US')}</em></button>`).join('')}</div>
+    <div class="qd-rvlist">${rows || '<p class="mu qa-empty">Nobody with this result in this list yet.</p>'}${leads.length > shown.length ? `<p class="mu qa-empty">Showing the first ${shown.length} of ${leads.length.toLocaleString('en-US')}.</p>` : ''}</div></div>`; };
+
+{ const _c4 = qdCenterHtml; qdCenterHtml = function () { const live = QD.cur || QD.wrap;
+    if (!QD.inc && live && !QD.review) return qdaCallHtml(live);
+    if (QD.review && !QD.run && !QD.inc && !live) return qdReviewHtml();
+    let h = _c4(); const i = h.indexOf('<div class="qd-lines">');
+    if (!QD.inc && !live && i >= 0) return h.slice(0, i) + qdaRingHtml();
+    return h; }; }
+
+/* right side (between calls): the lead tabs for who's ringing or up next, then Calls / Texts history */
+function qdaTarget() { const ln = QD.lines.find(x => !x.end); return ln ? ln.it : (QD.queue && QD.queue[0]) || null; }
+qdUpNextHtml = function () { const it = qdaTarget(); if (!it) return '<div class="qd-card qa-rt"><p class="mu">Nobody left to call in this list.</p></div>';
+  const rt = QD.rt || 'lead', l = qdLeadOf(it), first = qdNm(it.name).split(' ')[0], conv = (QTX.list || []).find(x => dig10(x.ph) === dig10(it.d));
+  let body = '';
+  if (rt === 'lead') body = `<div class="qa-who"><b>${esc(qdNm(it.name))}</b><small>${esc(fmtPh(it.d))}${it.addr ? ' · ' + esc(it.addr) : ''}</small></div>${qdaFactGrid(qdaFacts(l, 4).concat([['List', qdaListName(it, l)], ['Tries', qdaTries(l)]]))}`;
+  else if (rt === 'notes') { const nl = (l && l.nlog) || [], hn = ((l && l.h) || []).filter(h => h.n), all = [...nl.map(x => ({t: x.t, n: x.txt})), ...hn.map(h => ({t: h.t, n: h.n}))].sort((a, b) => b.t - a.t).slice(0, 8);
+    body = all.length ? all.map(x => `<p class="qa-note">${esc(fmtWhen(x.t))} · ${esc(String(x.n).slice(0, 300))}</p>`).join('') : `<p class="mu">No notes for ${esc(first)} yet.</p>`; }
+  else if (rt === 'script') body = `<div id="qd-scr2">${scrCard(l || {owner: it.name, addr: it.addr, city: ''})}</div>`;
+  else if (rt === 'texts') body = `${conv ? `<p class="qa-note">${esc(conv.last || '')}</p><button class="qa-a" data-qtxo="${esc(conv.ph)}">Open the conversation</button>` : `<p class="mu">No texts with ${esc(first)} yet.</p>`}<input class="qa-in" id="qa-rtx" placeholder="Type a text" style="margin-top:8px">`;
+  else body = it.addr ? '<div class="qd-svw qa-rsv" id="qa-rsv"><p class="mu">Finding the house…</p></div>' : '<p class="mu">This lead has no address.</p>';
+  return `<div class="qd-card qa-rt"><div class="qa-rtabs">${[['lead', 'Lead'], ['notes', 'Notes'], ['script', 'Script'], ['texts', 'Texts'], ['sv', 'Street View']].map(([k, t]) => `<button class="btn ${rt === k ? 'on' : ''}" data-qdrt="${k}">${t}</button>`).join('')}${it.addr ? '<button class="btn" data-qdrext="zil">Zillow ↗</button><button class="btn" data-qdrext="crime">SpotCrime ↗</button>' : ''}</div>${body}</div>`; };
+function qdaRightKey() { const it = qdaTarget(); return it ? it.d + '|' + (QD.rt || 'lead') + '|' + QD.queue.length + '|' + ((QTX.list || []).length) : 'none'; }
+function qdaRightPaint(force) { const box = $('#qd-upnext'); if (!box) return; const k = qdaRightKey(); if (!force && box.dataset.qa === k) return; box.dataset.qa = k;
+  box.innerHTML = qdUpNextHtml(); const it0 = QD.queue && QD.queue[0]; box.dataset.k = it0 ? it0.d + '|' + QD.queue.length : '';
+  const it = qdaTarget(); if (!it) return; const pl = qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''};
+  const sv = $('#qa-rsv'); if (sv) try { qdSvEmbed(pl, sv); } catch (e) {}
+  const s = $('#qd-scr2'); if (s) try { scrWire(s, pl, () => qdaRightPaint(true)); } catch (e) {}
+  const tx = $('#qa-rtx'); if (tx) tx.onkeydown = async e => { if (e.key !== 'Enter') return; const t = tx.value.trim(); if (!t) return; if (isDnc(it.d)) return toast('That number is on your do-not-call list'); tx.disabled = true; try { await qbApi('send', {ph: dig10(it.d), text: t}); toast('Text sent'); tx.value = ''; qtxLoad(true); } catch (er) { toast(er.message); } tx.disabled = false; }; }
+{ const _p5 = qdPaintNow; qdPaintNow = function () { const r = _p5.apply(this, arguments); try { qdaRightPaint(); } catch (e) {} return r; }; }
+qdHistHtml = function () { const h = QD.hist, ht = QD.ht || 'calls', today = new Date().toDateString();
+  const n = ht === 'calls' ? h.filter(x => new Date(x.t).toDateString() === today).length : (QTX.list || []).filter(c => c.lat && new Date(c.lat).toDateString() === today).length;
+  const rows = ht === 'calls' ? h.slice(0, 120).map((x, i) => `<div class="qa-hi"><span class="qa-hib"><b>${esc(qdNm(x.it.name))}</b><small>${esc(fmtPh(x.it.d))} · ${esc(new Date(x.t).toDateString() === today ? new Date(x.t).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) : fmtWhen(x.t))}${x.dur ? ' · ' + qdT(x.dur) : ''}</small>${x.note ? `<small class="qd-hn">${esc(String(x.note).slice(0, 120))}</small>` : ''}<div class="qd-pl" id="qd-pl${i}"></div></span>${x.rid ? `<button class="qa-a" data-play="${i}" title="Play recording">▶</button>` : ''}<span class="qa-pill">${esc(x.o)}</span></div>`).join('') || '<p class="mu qa-empty">Calls you make show here.</p>'
+    : (QTX.list || []).slice(0, 40).map(c => `<button type="button" class="qa-hi" data-qtxo="${esc(c.ph)}"><span class="qa-hib"><b>${esc(c.name || fmtPh(c.ph))}</b><small>${esc(String(c.last || '').slice(0, 60))}${c.lat ? ' · ' + esc(qtxAgo(c.lat)) : ''}</small></span>${c.unread ? '<span class="qa-pill un">New</span>' : ''}</button>`).join('') || `<p class="mu qa-empty">${qtxOn() ? 'No texts yet.' : 'Texting isn’t connected yet.'}</p>`;
+  return `<div class="qd-card qa-hist" id="qd-histcard"><div class="qa-hh"><button class="btn ${ht === 'calls' ? 'on' : ''}" data-qdht="calls">Calls</button><button class="btn ${ht === 'texts' ? 'on' : ''}" data-qdht="texts">Texts</button><span class="qa-sp"></span><small class="mu">${n} today</small></div><div class="qd-hist">${rows}</div></div>`; };
+qdBindHist = function () { $$('#qd-r [data-play], #qd-l [data-play]').forEach(b => b.onclick = async () => { const i = +b.dataset.play, x = QD.hist[i], box = $('#qd-pl' + i); if (!x || !box) return; if (box.innerHTML) { box.innerHTML = ''; return; }
+    const blob = await qdRecGet(x.rid).catch(() => null); if (!blob) return toast('This recording is not on this computer');
+    const u = URL.createObjectURL(blob); box.innerHTML = `<audio controls autoplay src="${u}"></audio><a class="qa-a" href="${u}" download="call-${x.it.d}.webm">Download</a>`; }); };
+
+/* one place for the new clicks */
+document.addEventListener('click', e => { const t = e.target; if (!t.closest || !t.closest('#s-qdial')) return; const c = qdCfg();
+  const q = s => t.closest(s);
+  let b;
+  if ((b = q('[data-qdset="hours"]'))) { c.hours = !c.hours; qdSaveCfg(); toast(c.hours ? 'Only calling 9 AM–8 PM their time' : 'Calling hours are off'); return; }
+  if (q('#qd-cidb')) { e.stopPropagation(); const m = $('#qd-cidm'); if (!m) return; const open = m.hidden; qdMenuClose(); if (open) { m.innerHTML = qdaCidHtml(); m.hidden = false; } return; }
+  if ((b = q('[data-qdcid]'))) { e.stopPropagation(); const d = b.dataset.qdcid, ns = (c.nums || []).filter(n => dig10(n) !== d); c.nums = [d, ...ns]; qdSaveCfg(); qdRender(); toast('Calling from ' + fmtPh(d)); return; }
+  if ((b = q('#qd-acf'))) { e.stopPropagation(); c.acFirst = b.checked; qdSaveCfg(); return; }
+  if (q('#qd-cidm')) { e.stopPropagation(); return; }
+  if (q('#qd-scchg')) { e.stopPropagation(); if (!QD.scEdit) toast('Click the key next to an action, then press the new key'); return; }
+  if ((b = q('[data-qdrt]'))) { QD.rt = b.dataset.qdrt; qdaRightPaint(true); return; }
+  if ((b = q('[data-qdrext]'))) { const it = qdaTarget(); if (!it) return; const pl = qdLeadOf(it) || {owner: it.name, addr: it.addr, city: ''}; if (b.dataset.qdrext === 'zil') openOut(zillowUrl(pl)); else crimeMap(pl, b); return; }
+  if ((b = q('[data-qdht]'))) { QD.ht = b.dataset.qdht; QD.histSig = ''; if (QD.ht === 'texts') try { qtxLoad(true); } catch (x) {} qdHistPaint(); return; }
+  if ((b = q('[data-qtxo]'))) { QTX.open = true; const p = $('#qd-txp'); if (p) p.hidden = false; qtxOpen(b.dataset.qtxo); return; }
+  if ((b = q('[data-qdrvc]'))) { e.stopPropagation(); if (QD.run || QD.cur) return toast('Finish or stop dialing first'); QD.ltab = 'dial'; QD.dnum = b.dataset.qdrvc; const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); } qdManual(); return; }
+  if ((b = q('[data-qdrvx]'))) { e.stopPropagation(); QTX.open = true; const p = $('#qd-txp'); if (p) p.hidden = false; qtxOpen(b.dataset.qdrvx); return; }
+  if (q('#qd-rvedit')) { try { openOutcomes(); } catch (x) {} return; }
+}, true);
+document.addEventListener('keydown', e => { if (e.key !== 'a' && e.key !== 'A') return; if (e.ctrlKey || e.metaKey || e.altKey) return; const tg = e.target; if (tg && (tg.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(tg.tagName))) return; if (!QD.cur || !$('#s-qdial .qd')) return; e.preventDefault(); qdCoachToggle(); });
+
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
