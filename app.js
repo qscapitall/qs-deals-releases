@@ -12096,6 +12096,11 @@ function qdaBlockMsg(why) { const w = String(why || '');
 function qdaLogNa(ln) { try { if (!ln.it.ref || ln.it.ref.t !== 'lead') return; const l = LL.byId.get(ln.it.ref.id), p = l && l.ph.find(x => x.d === ln.it.d); if (!l || !p) return;
   l.h = l.h || []; l.h.push({t: Date.now(), p: p.d, o: 'na', n: 'QDialer · No answer', k: (p.a || 0) + 1, ...(Team.on && Team.user ? {u: Team.user.uid, un: myName()} : {})});
   p.a = (p.a || 0) + 1; p.o = 'na'; p.t = Date.now(); if (!l.disp || l.disp === 'na') l.disp = 'na'; leadSave(l, true); } catch (e) {} }
+/* today's earlier no-answers (before this update) get saved on their leads once */
+(function () { let n = 0; const t = setInterval(() => { if (++n > 120) return clearInterval(t); if (!LL.byId || !LL.byId.size || !QD.hist) return; clearInterval(t); let ch = 0;
+  QD.hist.forEach(h => { if (h.naLogged || h.o !== 'No answer' || !h.it || !h.it.ref || h.it.ref.t !== 'lead') return; h.naLogged = 1; const l = LL.byId.get(h.it.ref.id), p = l && l.ph.find(x => x.d === h.it.d); if (!l || !p) return;
+    if ((l.h || []).some(x => x.p === p.d && Math.abs(x.t - h.t) < 120000)) return; l.h = l.h || []; l.h.push({t: h.t, p: p.d, o: 'na', n: 'QDialer · No answer', k: (p.a || 0) + 1}); p.a = (p.a || 0) + 1; p.o = p.o || 'na'; if (!l.disp) l.disp = 'na'; leadSave(l, true); ch++; });
+  if (ch) { try { qdSessSave(); } catch (e) {} } }, 1000); })();
 /* 9.52 every call saves the session; Stop keeps it, so the next start asks: resume exactly where you stopped, or start new */
 function qdaLastKey() { return KEY + '.qdlast.' + (qdUid() || 'me'); }
 function qdaLast() { const s = qdRead(qdaLastKey()); return s && s.queue && s.queue.length ? s : null; }
