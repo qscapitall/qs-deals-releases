@@ -3568,8 +3568,8 @@ function previewCsv(mode, rows, head, map, fname = '') {
 
 /* ================= LEADS: lists, categories, manual calling, callbacks ================= */
 /* The app never places or starts calls. It shows the number; you dial it yourself and log the outcome. */
-const LOUT_BASE = [['int', 'Interested', 'g', 'thumbs-up'], ['ni', 'Not interested', 'r', 'thumbs-down'], ['wrong', 'Wrong number', 'r', 'circle-x'], ['vm', 'Voicemail', 'a', 'voicemail'], ['sold', 'Sold', 'k', 'tag'], ['inv', 'Investor', 'p', 'briefcase'], ['cb', 'Callback', 'bl', 'calendar-clock'], ['dnc', 'Do not call', 'k', 'ban']];
-const LCATS_BASE = [['all', 'All leads'], ['int', 'Interested'], ['ni', 'Not interested'], ['wrong', 'Wrong numbers'], ['vm', 'Voicemail'], ['sold', 'Sold'], ['inv', 'Investor'], ['cb', 'Callbacks'], ['dnc', 'Do not call'], ['new', 'Not contacted']];
+const LOUT_BASE = [['int', 'Interested', 'g', 'thumbs-up'], ['ni', 'Not interested', 'r', 'thumbs-down'], ['wrong', 'Wrong number', 'r', 'circle-x'], ['vm', 'Voicemail', 'a', 'voicemail'], ['sold', 'Sold', 'k', 'tag'], ['inv', 'Investor', 'p', 'briefcase'], ['cb', 'Callback', 'bl', 'calendar-clock'], ['dnc', 'Do not call', 'k', 'ban'], ['na', 'No answer', 'a', 'phone-missed']];
+const LCATS_BASE = [['all', 'All leads'], ['int', 'Interested'], ['ni', 'Not interested'], ['wrong', 'Wrong numbers'], ['vm', 'Voicemail'], ['sold', 'Sold'], ['inv', 'Investor'], ['cb', 'Callbacks'], ['dnc', 'Do not call'], ['new', 'Not contacted'], ['na', 'No answer']];
 /* your own outcomes (Settings > Call outcomes): {k:'c_xxxx', n:'Probate', c:'#0ea5e9', off:1 when removed}. They work like the built-in ones: a button in call mode, a category, filters, export. */
 const LOUT = [], LCATS = [], LOUT_NAME = {}, LOUT_CLS = {};
 const CD_COLORS = ['#0ea5e9', '#14b8a6', '#16a34a', '#65a30d', '#ca8a04', '#ea580c', '#dc2626', '#db2777', '#9333ea', '#475569'];
@@ -5175,7 +5175,7 @@ function logCall(l, p, code, extraNote) {
   l.h = l.h || []; l.h.push({t:Date.now(), p:p.d, o:code, n:note, k:(ph.a || 0) + 1, ...(rid ? {r:rid} : {}), ...(Team.on && Team.user ? {u:Team.user.uid, un:myName()} : {})});
   ph.a = (ph.a || 0) + 1; ph.o = code; ph.t = Date.now();
   if (code === 'wrong') ph.s = 'x'; else if (['int', 'ni', 'cb', 'sold', 'inv'].includes(code) || /^c_/.test(code)) ph.s = 'v';
-  if (code === 'wrong') { if (!callable(l).length) l.disp = 'wrong'; } else if (code === 'vm') { if (!l.disp || ['vm', 'wrong'].includes(l.disp)) l.disp = 'vm'; } else l.disp = code;
+  if (code === 'wrong') { if (!callable(l).length) l.disp = 'wrong'; } else if (code === 'vm') { if (!l.disp || ['vm', 'wrong', 'na'].includes(l.disp)) l.disp = 'vm'; } else if (code === 'na') { if (!l.disp || l.disp === 'na') l.disp = 'na'; } else l.disp = code;
   if (code !== 'cb' && l.cb && l.cb <= Date.now() + 36e5) l.cb = null;
   if (code === 'dnc') { l.disp = 'dnc'; l.cb = null; optOut(l.ph.map(x => x.d), 'Asked not to be called'); audit('dnc', `${l.owner || 'Owner'} · ${leadAddr(l)} asked not to be called`); }
   /* follow-up plan: the first open step counts as done; a plan for this outcome replaces the open steps */
@@ -10513,7 +10513,7 @@ function qdEnsureLists() { try { if (!LL.ready || LL.ns !== (TEAM_NS || '')) lea
   const qn = $('#qd-qn'); if (qn) qn.textContent = QD.queue.length.toLocaleString('en-US');
     QD.resSig = ''; try { qdResPaint(); } catch (e) {} qdPaint(); }, 500); }
 /* ---- List Results: real disposition counts for the selected list, tap one to call that group again ---- */
-var QD_RES_DOT = {int: '#16a34a', ni: '#dc2626', wrong: '#9f1239', vm: '#d97706', sold: '#374151', inv: '#7c3aed', cb: '#2563eb', dnc: '#9aa3b2', new: '#64748b', none: '#9aa3b2'};
+var QD_RES_DOT = {na: '#f59e0b', int: '#16a34a', ni: '#dc2626', wrong: '#9f1239', vm: '#d97706', sold: '#374151', inv: '#7c3aed', cb: '#2563eb', dnc: '#9aa3b2', new: '#64748b', none: '#9aa3b2'};
 function qdResCats() { buildOut(); const cust = custOut(true).filter(x => !x.off || (LL.all || []).some(l => !l.del && l.disp === x.k)).map(x => [x.k, x.n, x.k, /^#[0-9a-f]{6}$/i.test(x.c || '') ? x.c : '#475569']);
   return [...LOUT_BASE.map(([k, t, cl]) => [k, t, cl, QD_RES_DOT[k]]), ...cust, ['new', 'Not contacted', 'k', QD_RES_DOT.new], ['none', 'Not set', 'k', QD_RES_DOT.none]]; }
 function qdResKey(l) { return l.disp || (attempts(l) > 0 ? 'none' : 'new'); }
@@ -10677,7 +10677,7 @@ function qdOnCall(call) {
     if (!ln.why) ln.why = qdWhy(call, ln); if (!ln.fast && !ln.stopped && !(ln.st === 'fail')) qdCount(ln);
     if (ln.st === 'ring' || ln.st === 'dial') { ln.st = ln.why === 'Busy' ? 'busy' : (!ln.rang && Date.now() - ln.t0 < 5000 && !/No answer/.test(ln.why)) ? 'fail' : 'na'; if (ln.st === 'fail') ln.fast = true; }
     if (QD.cur === ln) { try { qdSfx('hang'); } catch (e) {} QD.cur = null; ln.dur = Date.now() - (ln.ta || Date.now()); QD.stats.talk += ln.dur; qdRecStop(ln); qdTxStop(ln); qdAmdStop(ln); try { coachStop(); } catch (e) {} QD.wrap = ln; QD.kp = false; QD.held = false; if (ln.autoOut) { const a = ln.autoOut; ln.autoOut = null; qdOutcome(a[0], 0, a[1]); return; } }
-    else if (!['live', 'dropped'].includes(ln.st)) { QD.hist.unshift({t: Date.now(), it: ln.it, o: ln.st === 'busy' ? 'Busy' : ln.st === 'fail' ? 'Failed' : ln.inbound ? 'Missed call' : 'No answer', why: ln.why});
+    else if (!['live', 'dropped'].includes(ln.st)) { if (ln.st === 'na' && !ln.inbound) qdaLogNa(ln); QD.hist.unshift({t: Date.now(), it: ln.it, o: ln.st === 'busy' ? 'Busy' : ln.st === 'fail' ? 'Failed' : ln.inbound ? 'Missed call' : 'No answer', why: ln.why});
       const c = qdCfg(), tr = ln.it.tries || 1; if (c.retry && !ln.manual && !ln.inbound && ['na', 'busy'].includes(ln.st) && tr < (+c.tries || 3) && QD.run) QD.queue.push(Object.assign({}, ln.it, {tries: tr + 1, after: Date.now() + (ln.st === 'busy' ? 5 : 15) * 6e4})); }
     qdPaint(); qdCheckDone(); qdSessSave(); setTimeout(qdWallet, 8000); }
 }
@@ -11682,7 +11682,7 @@ qdLeftSetHtml = function () { const c = qdCfg();
       <label class="qd-ck"><input type="checkbox" data-qdd="rec" ${c.rec ? 'checked' : ''}> Record calls</label>
       <label class="qd-ck"><input type="checkbox" data-qdd="autoNext" ${c.autoNext ? 'checked' : ''}> Dial next after I log the call</label>
       <label class="qd-f qa-mic"><span>Microphone</span><select id="qd-mics2"><option value="">Default microphone</option></select></label></div></div>`; };
-qdGoHtml = function () { return QD.run ? (QD.paused ? '<button class="btn pri qd-big" id="qd-resume">Continue dialing</button>' : '<button class="btn qd-big qa-pause" id="qd-pause">Pause dialing</button>') + '<button type="button" class="qa-a qa-stop" id="qd-stop">Stop and end this session</button>' : '<button class="btn pri qd-big" id="qd-start">Start dialing</button>'; };
+qdGoHtml = function () { return QD.run ? (QD.paused ? '<button class="btn pri qd-big" id="qd-resume">Continue dialing</button>' : '<button class="btn qd-big qa-pause" id="qd-pause">Pause dialing</button>') + '<button type="button" class="btn qd-big qa-stopb" id="qd-stop">' + lu('square') + 'Stop and end this session</button>' : qdaStartHtml(); };
 function qdaMics() { const sel = $('#qd-mics2'); if (!sel || sel.dataset.b) return; sel.dataset.b = '1';
   (async () => { try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); sel.innerHTML = '<option value="">Default microphone</option>' + ds.map((d, i) => `<option value="${esc(d.deviceId)}" ${qdCfg().micId === d.deviceId ? 'selected' : ''}>${esc(d.label || 'Microphone ' + (i + 1))}</option>`).join(''); } catch (e) {} })();
   sel.onchange = () => { qdCfg().micId = sel.value; qdSaveCfg(); if (QD.cur) return toast('The new microphone is used from your next call'); try { (QD.mic || {getTracks: () => []}).getTracks().forEach(t => t.stop()); } catch (e) {} QD.mic = null; toast('Microphone changed. It turns on when you dial'); }; }
@@ -12092,6 +12092,21 @@ function qdaBlockMsg(why) { const w = String(why || '');
     : /403/.test(w) ? 'Telnyx refused the calls (403). The caller ID number may not be on your calling connection, or the account level does not allow it.'
     : 'Telnyx ended 3 rounds of calls in a row before they rang (' + w + ').';
   return tip + ' Those numbers went back in the list.'; }
+/* 9.51 No answer is a result: saved on the lead (history + result), listed under Results, and button 9 on a call */
+function qdaLogNa(ln) { try { if (!ln.it.ref || ln.it.ref.t !== 'lead') return; const l = LL.byId.get(ln.it.ref.id), p = l && l.ph.find(x => x.d === ln.it.d); if (!l || !p) return;
+  l.h = l.h || []; l.h.push({t: Date.now(), p: p.d, o: 'na', n: 'QDialer · No answer', k: (p.a || 0) + 1, ...(Team.on && Team.user ? {u: Team.user.uid, un: myName()} : {})});
+  p.a = (p.a || 0) + 1; p.o = 'na'; p.t = Date.now(); if (!l.disp || l.disp === 'na') l.disp = 'na'; leadSave(l, true); } catch (e) {} }
+/* 9.52 every call saves the session; Stop keeps it, so the next start asks: resume exactly where you stopped, or start new */
+function qdaLastKey() { return KEY + '.qdlast.' + (qdUid() || 'me'); }
+function qdaLast() { const s = qdRead(qdaLastKey()); return s && s.queue && s.queue.length ? s : null; }
+function qdaLastSave() { try { localStorage.setItem(qdaLastKey(), JSON.stringify({srcK: QD.srcK, listId: QD.listId, resDisp: QD.resDisp || null, fileName: QD.fileName || '', queue: QD.queue.slice(0, 5000), hist: QD.hist.slice(0, 1000).map(h => ({t: h.t, it: h.it, o: h.o, note: h.note, dur: h.dur, why: h.why, rid: h.rid, by: h.by, txid: h.txid, code: h.code})), stats: QD.stats, at: Date.now()})); } catch (e) {} }
+function qdaStartHtml() { const s = qdaLast(); if (!s) return '<button class="btn pri qd-big" id="qd-start">Start dialing</button>';
+  const when = new Date(s.at).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}), done = (s.hist || []).length;
+  return `<div class="qa-last"><b>Last session · ${esc(when)}</b><small>${done.toLocaleString('en-US')} called · ${s.queue.length.toLocaleString('en-US')} left${s.fileName ? ' · ' + esc(s.fileName) : ''}</small></div><button class="btn pri qd-big" id="qd-resumelast">${lu('play')}Resume where I stopped</button><button class="btn qd-big" id="qd-newsess">${lu('plus')}Start a new session</button>`; }
+qdStop = (function (orig) { return function () { const r = orig.apply(this, arguments); setTimeout(() => { if (QD.queue.length) qdaLastSave(); else { try { localStorage.removeItem(qdaLastKey()); } catch (e) {} } try { qdPaint(); } catch (e) {} }, 50); return r; }; })(qdStop);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-resumelast, #qd-newsess'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (QD.run) return;
+  if (b.id === 'qd-resumelast') { const s = qdaLast(); if (!s) return; Object.assign(QD, {srcK: s.srcK || 'leads', listId: s.listId || 'all', resDisp: s.resDisp || null, fileName: s.fileName || '', queue: s.queue, hist: s.hist || [], built: true}); QD.stats = Object.assign({dials: 0, conn: 0, talk: 0, dt: 0, t0: 0, pz: 0}, s.stats || {}); if (QD.srcK === 'file') QD.fileQ = QD.queue.slice(); try { localStorage.removeItem(qdaLastKey()); } catch (er) {} qdStart(); }
+  else { try { localStorage.removeItem(qdaLastKey()); } catch (er) {} QD.queue = []; QD.hist = []; QD.stats = {dials: 0, conn: 0, talk: 0, dt: 0, t0: 0, pz: 0, day: qdDay()}; QD.built = false; qdBuild(); qdStart(); } }, true);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

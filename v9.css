@@ -2255,3 +2255,10 @@ html:not(.dark) #s-qdial .qd-trs .qd-txl.them small{color:#b42318!important}
 #s-qdial .qd-trs .qd-txl p{overflow:visible!important;max-height:none!important;white-space:pre-wrap;word-break:break-word}
 #s-qdial .qd-trs{scroll-behavior:smooth}
 #s-qdial .qa-owner h2 .qa-nmsw{padding:0 8px!important;font-size:13px!important}
+/* 9.51-52 */
+#s-qdial .qa-stopb{width:100%;justify-content:center;gap:8px;background:rgba(220,38,38,.12)!important;border-color:rgba(220,38,38,.45)!important;color:#f87171!important;font-weight:600}
+#s-qdial .qa-stopb:hover{background:rgba(220,38,38,.22)!important}
+html:not(.dark) #s-qdial .qa-stopb{background:#fef2f2!important;border-color:#fca5a5!important;color:#b91c1c!important}
+#s-qdial .qa-last{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08);margin-bottom:6px}
+#s-qdial .qa-last small{color:#8a919c}
+#s-qdial #qd-resumelast,#s-qdial #qd-newsess{width:100%;justify-content:center;gap:8px;margin-bottom:6px}
