@@ -12112,6 +12112,58 @@ qdStop = (function (orig) { return function () { const r = orig.apply(this, argu
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-resumelast, #qd-newsess'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (QD.run) return;
   if (b.id === 'qd-resumelast') { const s = qdaLast(); if (!s) return; Object.assign(QD, {srcK: s.srcK || 'leads', listId: s.listId || 'all', resDisp: s.resDisp || null, fileName: s.fileName || '', queue: s.queue, hist: s.hist || [], built: true}); QD.stats = Object.assign({dials: 0, conn: 0, talk: 0, dt: 0, t0: 0, pz: 0}, s.stats || {}); if (QD.srcK === 'file') QD.fileQ = QD.queue.slice(); try { localStorage.removeItem(qdaLastKey()); } catch (er) {} qdStart(); }
   else { try { localStorage.removeItem(qdaLastKey()); } catch (er) {} QD.queue = []; QD.hist = []; QD.stats = {dials: 0, conn: 0, talk: 0, dt: 0, t0: 0, pz: 0, day: qdDay()}; QD.built = false; qdBuild(); qdStart(); } }, true);
+/* 9.53 the 10 button effects (approved mockup "Button effects"): hold to confirm, magnetic start, pill glide, button to progress, velocity tilt, interested burst; the rest are CSS in v9.css */
+(function () {
+  const RM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* 2 hold to confirm: Stop session and Do not call need a 1 second hold, so a slip of the mouse does nothing */
+  const HOLD = '#qd-stop, #s-qdial [data-qdo="dnc"]';
+  let hT = null, hEl = null;
+  const hCancel = () => { clearTimeout(hT); hT = null; if (hEl) { hEl.classList.remove('qa-holding'); hEl = null; } };
+  document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest(HOLD); if (!b || e.button) return; hCancel(); hEl = b; b.classList.add('qa-holding');
+    hT = setTimeout(() => { const el = hEl; hCancel(); if (!el || !el.isConnected) return; el.classList.add('qa-held'); el.__holdOk = true; el.click(); setTimeout(() => { el.__holdOk = false; el.classList.remove('qa-held'); }, 400); }, 1000); }, true);
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, hCancel, true));
+  document.addEventListener('pointerout', e => { if (hEl && e.target === hEl && !hEl.contains(e.relatedTarget)) hCancel(); }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest(HOLD); if (!b || b.__holdOk) return; e.preventDefault(); e.stopImmediatePropagation(); try { toast('Hold the button for a second to confirm'); } catch (er) {} }, true);
+  document.addEventListener('keydown', e => { const b = document.activeElement; if (b && b.matches && b.matches(HOLD) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!b.__kbT) { b.classList.add('qa-holding'); b.__kbT = setTimeout(() => { b.__kbT = null; b.classList.remove('qa-holding'); b.__holdOk = true; b.click(); b.__holdOk = false; }, 1000); } } }, true);
+  document.addEventListener('keyup', e => { const b = document.activeElement; if (b && b.__kbT && (e.key === 'Enter' || e.key === ' ')) { clearTimeout(b.__kbT); b.__kbT = null; b.classList.remove('qa-holding'); } }, true);
+
+  /* 3 magnetic: the start buttons lean toward the mouse when it comes near */
+  const MAG = '#qd-start, #qd-resume, #qd-resumelast';
+  let mRaf = 0, mX = 0, mY = 0;
+  document.addEventListener('mousemove', e => { mX = e.clientX; mY = e.clientY; if (mRaf) return; mRaf = requestAnimationFrame(() => { mRaf = 0; if (RM()) return;
+    document.querySelectorAll(MAG).forEach(b => { const r = b.getBoundingClientRect(); if (!r.width) return; const cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = mX - cx, dy = mY - cy, near = Math.abs(dx) < r.width / 2 + 50 && Math.abs(dy) < r.height / 2 + 40;
+      b.style.translate = near ? `${Math.max(-6, Math.min(6, dx * .08)).toFixed(1)}px ${Math.max(-4, Math.min(4, dy * .12)).toFixed(1)}px` : ''; b.classList.add('qa-mag'); }); }); }, {passive: true});
+
+  /* 6 button to progress: Start / Continue turn into a connecting bar until dialing begins */
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#qd-start, #qd-resume, #qd-resumelast, #qd-newsess'); if (!b || b.classList.contains('qa-prog')) return; b.classList.add('qa-prog'); b.dataset.t = b.textContent; b.innerHTML = '<span class="qa-pbar"></span><span class="qa-ptx">Connecting…</span>'; setTimeout(() => { if (b.isConnected && b.classList.contains('qa-prog')) { b.classList.remove('qa-prog'); b.textContent = b.dataset.t; } }, 8000); }, true);
+
+  /* 4 pill glide: the highlight slides from the old tab to the new one */
+  document.addEventListener('pointerdown', e => { if (RM()) return; const b = e.target.closest && e.target.closest('button'); if (!b || !b.parentElement || b.classList.contains('on')) return;
+    const sib = [...b.parentElement.children].filter(x => x.tagName === 'BUTTON'); if (sib.length < 2 || sib.length > 6) return; const old = sib.find(x => x.classList.contains('on') || x.classList.contains('act')); if (!old) return;
+    const from = old.getBoundingClientRect(), at = b.getBoundingClientRect(), pt = [at.left + at.width / 2, at.top + at.height / 2];
+    const go = (n) => { const el = document.elementFromPoint(pt[0], pt[1]), nb = el && el.closest && el.closest('button'); if (!nb || !(nb.classList.contains('on') || nb.classList.contains('act'))) { if (n < 6) setTimeout(() => go(n + 1), 30); return; }
+      const par = nb.parentElement, pr = par.getBoundingClientRect(), to = nb.getBoundingClientRect(), cs = getComputedStyle(nb), bg = cs.backgroundColor; if (!bg || /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) return;
+      if (getComputedStyle(par).position === 'static') par.style.position = 'relative';
+      const g = document.createElement('span'); g.className = 'qa-glide'; g.style.cssText = `left:${from.left - pr.left}px;top:${from.top - pr.top}px;width:${from.width}px;height:${from.height}px;background:${bg};border-radius:${cs.borderRadius}`;
+      par.insertBefore(g, par.firstChild); nb.classList.add('qa-glon'); [...par.children].forEach(c => { if (c !== g) c.classList.add('qa-glz'); });
+      const an = g.animate([{transform: 'translate(0,0)', width: from.width + 'px', height: from.height + 'px'}, {transform: `translate(${to.left - from.left}px,${to.top - from.top}px)`, width: to.width + 'px', height: to.height + 'px'}], {duration: 380, easing: 'cubic-bezier(.34,1.4,.64,1)'});
+      an.onfinish = an.oncancel = () => { g.remove(); nb.classList.remove('qa-glon'); [...par.children].forEach(c => c.classList.remove('qa-glz')); }; };
+    b.addEventListener('click', () => setTimeout(() => go(0), 0), {once: true}); }, true);
+
+  /* 9 velocity tilt: a value bubble over sliders that leans with drag speed */
+  let tb = null, lastV = 0, lastT = 0, tOff = 0;
+  document.addEventListener('input', e => { const s = e.target; if (!s || s.type !== 'range') return; const r = s.getBoundingClientRect(), mn = +s.min || 0, mx = +s.max || 100, v = +s.value, f = (v - mn) / ((mx - mn) || 1);
+    if (!tb) { tb = document.createElement('div'); tb.className = 'qa-tilt'; tb.innerHTML = '<b></b>'; document.body.appendChild(tb); }
+    const now = performance.now(), vel = (v - lastV) / Math.max(16, now - lastT) * 16 / ((mx - mn) || 1) * 100; lastV = v; lastT = now;
+    tb.style.left = (r.left + 8 + f * (r.width - 16)) + 'px'; tb.style.top = (r.top - 8) + 'px'; tb.firstChild.textContent = s.value; tb.firstChild.style.transform = RM() ? '' : `rotate(${Math.max(-14, Math.min(14, vel * 3)).toFixed(1)}deg)`; tb.classList.add('on');
+    clearTimeout(tOff); tOff = setTimeout(() => { if (tb) { tb.firstChild.style.transform = ''; setTimeout(() => tb && tb.classList.remove('on'), 500); } }, 140); }, true);
+
+  /* 10 interested burst: a green heart pops with a ring where you clicked Interested */
+  const burst = (x, y) => { if (RM()) return; const d = document.createElement('div'); d.className = 'qa-burst'; d.style.left = x + 'px'; d.style.top = y + 'px';
+    d.innerHTML = '<i></i><svg width="26" height="26" viewBox="0 0 24 24" fill="#16a34a" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.4 5 6.9 5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.7 3.4 4.4 6.7C19.5 16.4 12 21 12 21z"/></svg>'; document.body.appendChild(d); setTimeout(() => d.remove(), 700); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ld="int"]'); if (!b) return; const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }, true);
+  qdOutcome = (function (orig) { return function (code) { try { if (code === 'int') { const b = document.querySelector('#s-qdial [data-qdo="int"]'); if (b) { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); } } } catch (e) {} return orig.apply(this, arguments); }; })(qdOutcome);
+})();
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();

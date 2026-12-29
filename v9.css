@@ -2262,3 +2262,48 @@ html:not(.dark) #s-qdial .qa-stopb{background:#fef2f2!important;border-color:#fc
 #s-qdial .qa-last{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08);margin-bottom:6px}
 #s-qdial .qa-last small{color:#8a919c}
 #s-qdial #qd-resumelast,#s-qdial #qd-newsess{width:100%;justify-content:center;gap:8px;margin-bottom:6px}
+/* 9.53 button effects */
+/* 1 toggle squash */
+.tgl i{transition:transform .34s cubic-bezier(.34,1.56,.64,1),width .16s ease}
+.tgl:active i{width:28px}
+.tgl.on:active i{transform:translateX(14px)}
+/* 2 hold to confirm */
+#qd-stop,#s-qdial [data-qdo="dnc"]{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#qd-stop::after,#s-qdial [data-qdo="dnc"]::after{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(220,38,38,.32);transition:width .2s ease-out;pointer-events:none}
+#qd-stop.qa-holding::after,#s-qdial [data-qdo="dnc"].qa-holding::after{width:100%;transition:width 1s linear}
+#qd-stop.qa-holding,#s-qdial [data-qdo="dnc"].qa-holding{transform:scale(.98);transition:transform .15s}
+#qd-stop.qa-held,#s-qdial [data-qdo="dnc"].qa-held{background:#dc2626!important;color:#fff!important}
+/* 3 magnetic */
+.qa-mag{transition:translate .35s cubic-bezier(.22,1,.36,1),background .2s,transform .15s}
+/* 4 pill glide */
+.qa-glide{position:absolute;z-index:0;pointer-events:none}
+.qa-glz{position:relative;z-index:1}
+.qa-glon{background:transparent!important;box-shadow:none!important}
+/* 5 handoff: new call screen and new lead content ease in */
+#s-qdial .qd-callg .qd-card,#s-qdial .qd-cl>*,#s-qdial .qd-r .qd-card:first-child{animation:qaInUp .42s cubic-bezier(.22,1,.36,1) both}
+#s-qdial .qd-callg .qd-card:nth-child(2){animation-delay:.04s}#s-qdial .qd-callg .qd-card:nth-child(3){animation-delay:.08s}
+#s-qdial .qd-hi:first-child{animation:qaInUp .4s cubic-bezier(.22,1,.36,1) both}
+@keyframes qaInUp{from{opacity:0;transform:translateY(6px);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+/* 6 button to progress */
+.qa-prog{position:relative;overflow:hidden;pointer-events:none}
+.qa-prog .qa-pbar{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.25);animation:qaFill 2.4s cubic-bezier(.3,.6,.3,1) forwards}
+.qa-prog .qa-ptx{position:relative}
+@keyframes qaFill{from{width:0}to{width:92%}}
+/* 7 origin-aware menus: open from the button you clicked */
+.qd-menu{transform-origin:top right;animation:qaMenu .26s cubic-bezier(.34,1.35,.64,1) both}
+.qd-menu.qd-cidm{transform-origin:top left}
+@keyframes qaMenu{from{opacity:0;transform:scale(.9) translateY(-4px)}to{opacity:1;transform:none}}
+/* 8 search expand */
+#lead-q,#qb-q,#lc-q,#mb-bq{transition:min-width .4s cubic-bezier(.22,1,.36,1),box-shadow .25s}
+#lead-q:focus,#qb-q:focus,#lc-q:focus,#mb-bq:focus{min-width:min(420px,100%);box-shadow:0 0 0 3px rgba(59,130,246,.25)}
+/* 9 velocity tilt bubble */
+.qa-tilt{position:fixed;z-index:9999;transform:translate(-50%,-100%);pointer-events:none;opacity:0;transition:opacity .2s}
+.qa-tilt.on{opacity:1}
+.qa-tilt b{display:block;padding:4px 9px;border-radius:8px;background:#e6e8eb;color:#0e1014;font:700 12px Inter,system-ui,sans-serif;transform-origin:bottom center;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+/* 10 interested burst */
+.qa-burst{position:fixed;z-index:9999;pointer-events:none;width:0;height:0}
+.qa-burst svg{position:absolute;left:-13px;top:-13px;animation:qaPop .6s cubic-bezier(.34,1.56,.64,1) forwards}
+.qa-burst i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:2px solid #16a34a;animation:qaRing .6s ease-out forwards}
+@keyframes qaPop{0%{transform:scale(.5);opacity:1}50%{transform:scale(1.3)}80%{opacity:1}100%{transform:scale(1) translateY(-14px);opacity:0}}
+@keyframes qaRing{from{transform:scale(.6);opacity:.9}to{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion: reduce){.qd-menu,.qa-glide,#s-qdial .qd-callg .qd-card,#s-qdial .qd-cl>*,#s-qdial .qd-r .qd-card:first-child,#s-qdial .qd-hi:first-child,.qa-prog .qa-pbar,.tgl i,.qa-mag{animation:none!important;transition:none!important}}
