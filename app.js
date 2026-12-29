@@ -11613,8 +11613,8 @@ function qdUpNextHtml() { const it = QD.queue && QD.queue[0]; if (!it) return ''
 /* 9.36 app.quicksellhomesllc.com/dialer: QDialer on its own, no app menu around it */
 if (/[?&]dialer\b/.test(location.search)) { document.documentElement.classList.add('dialer-only'); document.title = 'QDialer · QS Deals'; try { document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(x => x.remove()); const fi = document.createElement('link'); fi.rel = 'icon'; fi.type = 'image/svg+xml'; fi.href = '/qd/logo.svg'; document.head.append(fi); } catch (e) {}
   /* keep the dialer on screen while the rest of the site finishes loading (it can switch back to its last screen late) */
-  let n = 0; const t = setInterval(() => { n++; if (n > 160) return clearInterval(t); if ($('#tabbar [data-go="qdial"]') && typeof go === 'function' && $('#s-qdial') && !$('#s-qdial.on')) { try { go('qdial'); } catch (e) {} } }, 250);
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#tabbar [data-go]'); if (b && b.dataset.go !== 'qdial' && b.dataset.go !== 'msgs') { e.preventDefault(); e.stopPropagation(); location.href = '/'; } }, true); }
+  let n = 0; const t = setInterval(() => { n++; if (n > 160 || window.__qdUserNav) return clearInterval(t); if ($('#tabbar [data-go="qdial"]') && typeof go === 'function' && $('#s-qdial') && !$('#s-qdial.on')) { try { go('qdial'); } catch (e) {} } }, 250);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#tabbar [data-go]'); if (b) window.__qdUserNav = 1; if (b && b.dataset.go !== 'qdial' && b.dataset.go !== 'msgs') { e.preventDefault(); e.stopPropagation(); location.href = '/'; } }, true); }
 /* 9.37 header buttons as plain words, like the approved mockup */
 function qdSndLabel() { const b = $('#qd-snd'); if (!b) return; const off = qdCfg().ringSnd === false; const t = off ? 'Sounds off' : 'Sounds on'; if (b.textContent !== t) b.textContent = t; b.classList.toggle('off', off); }
 { const _st = qdSndToggle; qdSndToggle = function () { const r = _st.apply(this, arguments); qdSndLabel(); return r; }; }
