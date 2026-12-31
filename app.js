@@ -10458,11 +10458,14 @@ async function qdConnect() {
   try { return await QD.connP; } finally { QD.connP = null; }
 }
 /* ---- building the call list ---- */
-function qdFromLeads(lid, resDisp) { const out = [], c = qdCfg();
+/* one try per number: a list never brings back a number already called this session, or one marked Wrong number, Not interested, Do not call, Sold, Interested or Investor. Call-again happens only from Results. */
+var QDA_FINAL = ['dnc', 'sold', 'ni', 'int', 'inv'];
+function qdaDone() { return new Set((QD.hist || []).map(h => h && h.it && h.it.d).filter(Boolean)); }
+function qdFromLeads(lid, resDisp) { const out = [], c = qdCfg(), done = resDisp ? new Set() : qdaDone();
   (LL.all || []).filter(l => !l.del && (lid === 'all' || l.l === lid)).forEach(l => {
     if (resDisp) { if (qdResKey(l) !== resDisp) return; } /* call-again group: already-called leads are the point, so skipCalled does not apply */
-    else { if (['dnc', 'sold'].includes(l.disp)) return; if (c.skipCalled && attempts(l) > 0) return; }
-    callable(l).forEach(p => { if (isDnc(p.d) || (!resDisp && c.skipCalled && QD.called[p.d])) return; out.push({name: l.owner || 'Owner', d: p.d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id}); }); });
+    else { if (QDA_FINAL.includes(l.disp)) return; if (c.skipCalled && attempts(l) > 0) return; }
+    callable(l).forEach(p => { if (isDnc(p.d) || (!resDisp && c.skipCalled && QD.called[p.d])) return; if (!resDisp && (QDA_FINAL.includes(p.o) || p.o === 'wrong' || done.has(p.d))) return; out.push({name: l.owner || 'Owner', d: p.d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id}); }); });
   return out; }
 
 /* ---- collapsible Session sections (List results / Dialing / Shortcuts): small arrow beside the word ---- */
@@ -10563,7 +10566,7 @@ function qdDialSetHtml() { const c = qdCfg();
     <div class="qd-row"><label class="qd-f"><span>Lines at once</span><select data-qdd="lines">${[1, 2, 3, 4, 5].map(n => `<option ${+c.lines === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="qd-f"><span>Ring (sec)</span><input data-qdd="ring" inputmode="numeric" value="${c.ring}"></label></div>
     <div class="qd-row"><label class="qd-f"><span>Wrap time (sec)</span><input data-qdd="wrap" inputmode="numeric" value="${c.wrap}"></label><label class="qd-f"><span>Answering machine</span><select data-qdd="amd">${[['off', 'Off'], ['vm', 'Leave voicemail'], ['hang', 'Hang up']].map(([v, t]) => `<option value="${v}" ${c.amd === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
     <label class="qd-ck"><input type="checkbox" data-qdd="hours" ${c.hours ? 'checked' : ''}> Only call 9 AM–8 PM their time</label>
-    <label class="qd-ck"><input type="checkbox" data-qdd="retry" ${c.retry ? 'checked' : ''}> Try no-answers again later (up to ${+c.tries || 3} tries)</label>
+    <p class="mu" style="margin:4px 0;font-size:12px">Each number is called once. Call voicemails and no-answers again from Results.</p>
     <label class="qd-ck"><input type="checkbox" data-qdd="vmText" ${c.vmText ? 'checked' : ''}> Text them after a voicemail <button class="qd-lnk" data-qdd="vmte" title="Edit the text">${lu('pencil')}</button></label>
     <label class="qd-ck"><input type="checkbox" data-qdd="rec" ${c.rec ? 'checked' : ''}> Record calls</label>
     <label class="qd-ck"><input type="checkbox" data-qdd="autoNext" ${c.autoNext ? 'checked' : ''}> Dial next after I log the call</label></div>`; }
@@ -10601,7 +10604,7 @@ async function qdFromFile(file) { const X = await loadXlsx(), wb = X.read(await 
   rows.slice(1).forEach((r, k) => { const ds = new Set(); phs.forEach(i => String(r[i]).split(/[;,/|]/).forEach(x => { const d = dig10(x); if (d.length === 10) ds.add(d); }));
     ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k, pf: pfi > -1 ? String(r[pfi] || '').trim() : ''}); }); });
   return out; }
-function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else QD.queue = (QD.fileQ || []).filter(x => !(c.skipCalled && QD.called[x.d]) && !isDnc(x.d)); }
+function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else { const done = qdaDone(); QD.queue = (QD.fileQ || []).filter(x => !(c.skipCalled && QD.called[x.d]) && !isDnc(x.d) && !done.has(x.d)); } }
 /* ---- dialing ---- */
 function qdCaller(d) { const ns = (qdCfg().nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = ns.find(n => n.slice(0, 3) === d.slice(0, 3)); return '+1' + (m || ns[(QD.rot = (QD.rot || 0) + 1) % ns.length]); }
 /* the microphone is on only while dialing or on a call: paused, stopped or idle = Chrome's mic light goes off */
@@ -10669,7 +10672,7 @@ function qdOnCall(call) {
   if (['ringing', 'early', 'trying', 'requesting'].includes(s) && !ln.end && ln.st === 'dial') { ln.st = 'ring'; qdPaint(); }
   if (s === 'active' && !ln.end) {
     if (!QD.cur) { QD.cur = ln; ln.st = 'live'; ln.ta = Date.now(); ln.el.muted = false; try { if (call.remoteStream) ln.el.srcObject = call.remoteStream; } catch (e) {} clearTimeout(ln.tm);
-      QD.lines.forEach(o => { if (o !== ln && !o.end) { o.st = 'dropped'; o.stopped = true; qdRequeue(o.it); try { o.call.hangup(); } catch (e) {} } }); QD.queue = QD.queue.filter(x => x.grp !== ln.it.grp);
+      QD.lines.forEach(o => { if (o !== ln && !o.end) { o.st = 'dropped'; o.stopped = true; try { qdaLogNa(o); QD.hist.unshift({t: Date.now(), it: o.it, o: 'No answer', why: 'Another line was answered'}); } catch (e) {} try { o.call.hangup(); } catch (e) {} } }); QD.queue = QD.queue.filter(x => x.grp !== ln.it.grp);
       QD.stats.conn++; QD.held = false; QD.kp = false; QD.cbOpen = false; QD.tab = 'lead'; QD.noteDraft = '';
       if (qdCfg().rec) qdRecStart(ln); qdTxStart(ln); qdAmdStart(ln); qdCoach(ln); qdRingStop(); qdPickup(); try { qdLevel(); } catch (e) {} qdPaint(); qdSessSave(); }
     else if (QD.cur !== ln) { ln.st = 'dropped'; ln.stopped = true; try { call.hangup(); } catch (e) {} } }
@@ -10678,7 +10681,7 @@ function qdOnCall(call) {
     if (ln.st === 'ring' || ln.st === 'dial') { ln.st = ln.why === 'Busy' ? 'busy' : (!ln.rang && Date.now() - ln.t0 < 5000 && !/No answer/.test(ln.why)) ? 'fail' : 'na'; if (ln.st === 'fail') ln.fast = true; }
     if (QD.cur === ln) { try { qdSfx('hang'); } catch (e) {} QD.cur = null; ln.dur = Date.now() - (ln.ta || Date.now()); QD.stats.talk += ln.dur; qdRecStop(ln); qdTxStop(ln); qdAmdStop(ln); try { coachStop(); } catch (e) {} QD.wrap = ln; QD.kp = false; QD.held = false; if (ln.autoOut) { const a = ln.autoOut; ln.autoOut = null; qdOutcome(a[0], 0, a[1]); return; } }
     else if (!['live', 'dropped'].includes(ln.st)) { if (ln.st === 'na' && !ln.inbound) qdaLogNa(ln); QD.hist.unshift({t: Date.now(), it: ln.it, o: ln.st === 'busy' ? 'Busy' : ln.st === 'fail' ? 'Failed' : ln.inbound ? 'Missed call' : 'No answer', why: ln.why});
-      const c = qdCfg(), tr = ln.it.tries || 1; if (c.retry && !ln.manual && !ln.inbound && ['na', 'busy'].includes(ln.st) && tr < (+c.tries || 3) && QD.run) QD.queue.push(Object.assign({}, ln.it, {tries: tr + 1, after: Date.now() + (ln.st === 'busy' ? 5 : 15) * 6e4})); }
+      const c = qdCfg(), tr = ln.it.tries || 1; if (false && c.retry && !ln.manual && !ln.inbound && ['na', 'busy'].includes(ln.st) && tr < (+c.tries || 3) && QD.run) QD.queue.push(Object.assign({}, ln.it, {tries: tr + 1, after: Date.now() + (ln.st === 'busy' ? 5 : 15) * 6e4})); }
     qdPaint(); qdCheckDone(); qdSessSave(); setTimeout(qdWallet, 8000); }
 }
 function qdCheckDone() {
@@ -11540,7 +11543,7 @@ function qdLeftSetHtml() { const c = qdCfg(), lock = QD.run ? 'disabled' : '';
       <div class="qd-row"><label class="qd-f"><span>Wrap time (sec)</span><input data-qdd="wrap" inputmode="numeric" value="${c.wrap}"></label><label class="qd-f"><span>Answering machine</span><select data-qdd="amd">${[['off', 'Off'], ['vm', 'Leave voicemail'], ['hang', 'Hang up']].map(([v, t]) => `<option value="${v}" ${c.amd === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div></div></div>
     <div class="qd-card">${qdSecHead('rules', 'list-checks', '3 · Rules')}<div class="qd-secb qd-dset" ${qdSecOpen('rules') ? '' : 'hidden'}>
       <label class="qd-ck"><input type="checkbox" data-qdd="hours" ${c.hours ? 'checked' : ''}> Only call 9 AM–8 PM their time</label>
-      <label class="qd-ck"><input type="checkbox" data-qdd="retry" ${c.retry ? 'checked' : ''}> Try no-answers again later (up to ${+c.tries || 3} tries)</label>
+      <p class="mu" style="margin:4px 0;font-size:12px">Each number is called once. Call voicemails and no-answers again from Results.</p>
       <label class="qd-ck"><input type="checkbox" data-qdd="vmText" ${c.vmText ? 'checked' : ''}> Text them after a voicemail <button class="qd-lnk" data-qdd="vmte" title="Edit the text">${lu('pencil')}</button></label>
       <label class="qd-ck"><input type="checkbox" data-qdd="rec" ${c.rec ? 'checked' : ''}> Record calls</label>
       <label class="qd-ck"><input type="checkbox" data-qdd="autoNext" ${c.autoNext ? 'checked' : ''}> Dial next after I log the call</label></div></div>`; }
@@ -11678,7 +11681,7 @@ qdLeftSetHtml = function () { const c = qdCfg();
       <label class="qd-f"><span>Wrap time (sec)</span><input data-qdd="wrap" inputmode="numeric" value="${c.wrap}"></label><label class="qd-f"><span>Answering machine</span><select data-qdd="amd">${[['off', 'Off'], ['hang', 'Hang up'], ['vm', 'Leave voicemail']].map(([v, t]) => `<option value="${v}" ${c.amd === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div></div></div>
     <div class="qd-card qa-sec">${qdaHead('rules', '3 · Rules')}<div class="qd-secb qd-dset" ${qdSecOpen('rules') ? '' : 'hidden'}>
       <label class="qd-ck"><input type="checkbox" data-qdd="hours" ${c.hours ? 'checked' : ''}> Only call 9 AM–8 PM their time</label>
-      <label class="qd-ck"><input type="checkbox" data-qdd="retry" ${c.retry ? 'checked' : ''}> Try no-answers again later (up to ${+c.tries || 3} tries)</label>
+      <p class="mu" style="margin:4px 0;font-size:12px">Each number is called once. Call voicemails and no-answers again from Results.</p>
       <label class="qd-ck"><input type="checkbox" data-qdd="vmText" ${c.vmText ? 'checked' : ''}> Text them after a voicemail <button class="qa-a" data-qdd="vmte" title="Edit the text">edit</button></label>
       <label class="qd-ck"><input type="checkbox" data-qdd="rec" ${c.rec ? 'checked' : ''}> Record calls</label>
       <label class="qd-ck"><input type="checkbox" data-qdd="autoNext" ${c.autoNext ? 'checked' : ''}> Dial next after I log the call</label>
