@@ -2307,3 +2307,9 @@ html:not(.dark) #s-qdial .qa-stopb{background:#fef2f2!important;border-color:#fc
 @keyframes qaPop{0%{transform:scale(.5);opacity:1}50%{transform:scale(1.3)}80%{opacity:1}100%{transform:scale(1) translateY(-14px);opacity:0}}
 @keyframes qaRing{from{transform:scale(.6);opacity:.9}to{transform:scale(1.6);opacity:0}}
 @media (prefers-reduced-motion: reduce){.qd-menu,.qa-glide,#s-qdial .qd-callg .qd-card,#s-qdial .qd-cl>*,#s-qdial .qd-r .qd-card:first-child,#s-qdial .qd-hi:first-child,.qa-prog .qa-pbar,.tgl i,.qa-mag{animation:none!important;transition:none!important}}
+/* 9.55 people already called */
+#s-qdial .qa-regnote{margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);color:#f2c46d;font-size:12px;line-height:1.45}
+#s-qdial .qa-regnote b{color:#fde4a6}
+html:not(.dark) #s-qdial .qa-regnote{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+html:not(.dark) #s-qdial .qa-regnote b{color:#78350f}
+#s-qdial .qa-regc b{color:#f2c46d}

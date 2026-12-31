@@ -10465,7 +10465,7 @@ function qdFromLeads(lid, resDisp) { const out = [], c = qdCfg(), done = resDisp
   (LL.all || []).filter(l => !l.del && (lid === 'all' || l.l === lid)).forEach(l => {
     if (resDisp) { if (qdResKey(l) !== resDisp) return; } /* call-again group: already-called leads are the point, so skipCalled does not apply */
     else { if (QDA_FINAL.includes(l.disp)) return; if (c.skipCalled && attempts(l) > 0) return; }
-    callable(l).forEach(p => { if (isDnc(p.d) || (!resDisp && c.skipCalled && QD.called[p.d])) return; if (!resDisp && (QDA_FINAL.includes(p.o) || p.o === 'wrong' || done.has(p.d))) return; out.push({name: l.owner || 'Owner', d: p.d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id}); }); });
+    callable(l).forEach(p => { if (isDnc(p.d) || (!resDisp && c.skipCalled && QD.called[p.d])) return; if (!resDisp && (QDA_FINAL.includes(p.o) || p.o === 'wrong' || done.has(p.d) || qdaSeen({d: p.d, name: l.owner, addr: leadAddr(l), mail: l.mail || ''}))) return; out.push({name: l.owner || 'Owner', d: p.d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id}); }); });
   return out; }
 
 /* ---- collapsible Session sections (List results / Dialing / Shortcuts): small arrow beside the word ---- */
@@ -10521,9 +10521,10 @@ function qdResCats() { buildOut(); const cust = custOut(true).filter(x => !x.off
   return [...LOUT_BASE.map(([k, t, cl]) => [k, t, cl, QD_RES_DOT[k]]), ...cust, ['new', 'Not contacted', 'k', QD_RES_DOT.new], ['none', 'Not set', 'k', QD_RES_DOT.none]]; }
 function qdResKey(l) { return l.disp || (attempts(l) > 0 ? 'none' : 'new'); }
 function qdResCounts() { const lid = QD.listId || 'all', m = {}; qdResCats().forEach(([k]) => m[k] = 0);
+  if (QD.srcK === 'file' && QD.fileQ) { (QD.fileQ || []).forEach(x => { const k = qdaRegCode(x); if (k && k in m) m[k]++; }); return m; }
   (LL.all || []).forEach(l => { if (l.del || (lid !== 'all' && l.l !== lid)) return; const k = qdResKey(l); if (k in m) m[k]++; });
   return m; }
-function qdResListName() { return (QD.listId || 'all') === 'all' ? 'All lists' : listName(QD.listId); }
+function qdResListName() { if (QD.srcK === 'file' && QD.fileName) return QD.fileName; return (QD.listId || 'all') === 'all' ? 'All lists' : listName(QD.listId); }
 function qdResDot(dot) { return `<i class="qd-rdot" style="background:${dot}"></i>`; }
 function qdResMenuHtml() { const counts = qdResCounts();
   return `<div class="qd-mh">Results — ${esc(qdResListName())}</div><div class="qd-msub">Tap a result to review those leads</div>` + qdResCats().map(([k, t, cl, dot]) =>
@@ -10591,6 +10592,7 @@ function qdSetMenuHtml() { const c = qdCfg(), chk = on => `<span class="qd-mck">
     <button class="qd-mi" data-qdset="skip">${chk(c.skipCalled)}<span>Skip numbers already called</span></button>`; }
 function qdMenuClose() { $$('#s-qdial .qd-menu').forEach(m => { m.hidden = true; m.classList.remove('wide'); }); }
 function qdResSelect(k) { if (QD.run) return toast('Stop dialing first');
+  if (QD.srcK === 'file' && QD.fileQ) { QD.fileRes = QD.fileRes === k ? null : k; QD.resDisp = null; QD.review = null; qdBuild(); qdMenuClose(); const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); } qdPaint(); qdSessSave(); return toast(QD.fileRes ? QD.queue.length + ' numbers with ' + (LOUT_NAME[k] || k) + ' in this file, ready to call' : 'Back to the people not called yet'); }
   QD.resDisp = k; QD.review = k; QD.reviewSel = null; QD.srcK = 'leads'; QD.ltab = 'session'; qdBuild(); qdMenuClose();
   const l = $('#qd-l'); if (l) { l.innerHTML = qdSrcHtml(); qdBindSrc(); const g = $('#qd-go'); if (g) g.dataset.k = ''; }
   qdPaint(); qdSessSave(); }
@@ -10600,11 +10602,11 @@ function qdFromBuyers() { const out = [], c = qdCfg();
     ds.forEach(d => { if (isDnc(d) || (c.skipCalled && QD.called[d])) return; out.push({name: b.name || b.llc || 'Buyer', d, addr: (b.mail || '').split(',')[0], ref: {t: 'buyer', id: b.id}, grp: 'B' + b.id}); }); });
   return out; }
 async function qdFromFile(file) { const X = await loadXlsx(), wb = X.read(await file.arrayBuffer(), {type: 'array'}), rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''}); if (!rows.length) return [];
-  const h = rows[0].map(x => String(x).toLowerCase()), col = re => h.findIndex(x => re.test(x)), ni0 = col(/full name|owner name|^owner$|^name$/), fni = col(/first name/), lni = col(/last name/), pfi = col(/person found|matched name|found name/), ni = ni0 > -1 ? ni0 : col(/name|owner/), nm = r => ni0 < 0 && fni > -1 ? [r[fni], lni > -1 ? r[lni] : ''].map(x => String(x).trim()).filter(Boolean).join(' ') : ni > -1 ? String(r[ni]) : 'Contact', pick = (re, no) => { let i = h.findIndex(x => re.test(x) && !/mail/.test(x) && !(no && no.test(x))); return i > -1 ? i : h.findIndex(x => re.test(x) && !(no && no.test(x))); }, ai = pick(/address|street|property/, /city|state|zip|county/), ci = pick(/city|town/), si = pick(/^st$|state/), zi = pick(/zip|postal/), mci = h.findIndex(x => /mail/.test(x) && /city/.test(x)), msi = h.findIndex(x => /mail/.test(x) && /state/.test(x)), agi = h.findIndex(x => /^age$/.test(x)), xs = r => { const o = {}; const mc = mci > -1 ? String(r[mci]).trim() : '', ms = msi > -1 ? String(r[msi]).trim() : ''; if (mc) o['Owner lives'] = [mc, ms].filter(Boolean).join(', '); if (agi > -1 && String(r[agi]).trim()) o['Age'] = String(r[agi]).trim(); return o; }, full = r => { const st = ai > -1 ? String(r[ai]).trim() : '', c = ci > -1 ? String(r[ci]).trim() : '', s = si > -1 ? String(r[si]).trim() : '', z = zi > -1 ? String(r[zi]).trim() : ''; if (!st) return ''; if (!c || st.toLowerCase().includes(c.toLowerCase())) return st; return [st, c, [s, z].filter(Boolean).join(' ')].filter(Boolean).join(', '); }, phs = h.map((x, i) => /phone|cell|mobile|number|tel/.test(x) ? i : -1).filter(i => i > -1), out = [];
+  const h = rows[0].map(x => String(x).toLowerCase()), col = re => h.findIndex(x => re.test(x)), ni0 = col(/full name|owner name|^owner$|^name$/), fni = col(/first name/), lni = col(/last name/), pfi = col(/person found|matched name|found name/), mai = h.findIndex(x => /mail/.test(x) && /addr|street/.test(x)), ni = ni0 > -1 ? ni0 : col(/name|owner/), nm = r => ni0 < 0 && fni > -1 ? [r[fni], lni > -1 ? r[lni] : ''].map(x => String(x).trim()).filter(Boolean).join(' ') : ni > -1 ? String(r[ni]) : 'Contact', pick = (re, no) => { let i = h.findIndex(x => re.test(x) && !/mail/.test(x) && !(no && no.test(x))); return i > -1 ? i : h.findIndex(x => re.test(x) && !(no && no.test(x))); }, ai = pick(/address|street|property/, /city|state|zip|county/), ci = pick(/city|town/), si = pick(/^st$|state/), zi = pick(/zip|postal/), mci = h.findIndex(x => /mail/.test(x) && /city/.test(x)), msi = h.findIndex(x => /mail/.test(x) && /state/.test(x)), agi = h.findIndex(x => /^age$/.test(x)), xs = r => { const o = {}; const mc = mci > -1 ? String(r[mci]).trim() : '', ms = msi > -1 ? String(r[msi]).trim() : ''; if (mc) o['Owner lives'] = [mc, ms].filter(Boolean).join(', '); if (agi > -1 && String(r[agi]).trim()) o['Age'] = String(r[agi]).trim(); return o; }, full = r => { const st = ai > -1 ? String(r[ai]).trim() : '', c = ci > -1 ? String(r[ci]).trim() : '', s = si > -1 ? String(r[si]).trim() : '', z = zi > -1 ? String(r[zi]).trim() : ''; if (!st) return ''; if (!c || st.toLowerCase().includes(c.toLowerCase())) return st; return [st, c, [s, z].filter(Boolean).join(' ')].filter(Boolean).join(', '); }, phs = h.map((x, i) => /phone|cell|mobile|number|tel/.test(x) ? i : -1).filter(i => i > -1), out = [];
   rows.slice(1).forEach((r, k) => { const ds = new Set(); phs.forEach(i => String(r[i]).split(/[;,/|]/).forEach(x => { const d = dig10(x); if (d.length === 10) ds.add(d); }));
-    ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k, pf: pfi > -1 ? String(r[pfi] || '').trim() : ''}); }); });
+    ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k, pf: pfi > -1 ? String(r[pfi] || '').trim() : '', mail: mai > -1 ? String(r[mai] || '').trim() : ''}); }); });
   return out; }
-function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else { const done = qdaDone(); QD.queue = (QD.fileQ || []).filter(x => !(c.skipCalled && QD.called[x.d]) && !isDnc(x.d) && !done.has(x.d)); } }
+function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else { const done = qdaDone(), all = (QD.fileQ || []).filter(x => !isDnc(x.d)); if (QD.fileRes) { QD.queue = all.filter(x => qdaRegCode(x) === QD.fileRes); QD.regSt = null; } else { QD.queue = all.filter(x => !(c.skipCalled && QD.called[x.d]) && !done.has(x.d) && !qdaSeen(x)); QD.regSt = {called: qdaPeople(all.filter(x => !QD.queue.includes(x))), left: qdaPeople(QD.queue), file: true}; } } }
 /* ---- dialing ---- */
 function qdCaller(d) { const ns = (qdCfg().nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = ns.find(n => n.slice(0, 3) === d.slice(0, 3)); return '+1' + (m || ns[(QD.rot = (QD.rot || 0) + 1) % ns.length]); }
 /* the microphone is on only while dialing or on a call: paused, stopped or idle = Chrome's mic light goes off */
@@ -10649,7 +10651,7 @@ function qdDial(it) {
     const ls = new MediaStream(QD.mic.getAudioTracks().map(t => t.clone()));
     ln.call = QD.cli.newCall({destinationNumber: '+1' + it.d, callerNumber: qdCaller(it.d), audio: true, localStream: ls, remoteElement: ln.el}); ln.cid = ln.call.id; ln.ls = ls; if (QD.muted) ls.getAudioTracks().forEach(t => { t.enabled = false; });
   } catch (e) { ln.st = 'fail'; ln.end = true; ln.why = (e && e.message) || 'Could not start the call'; }
-  qdMark(it.d);
+  qdMark(it.d); try { qdaRegDial(it); } catch (e) {}
   ln.tm = setTimeout(() => { if (!ln.end && QD.cur !== ln) { ln.st = 'na'; ln.why = 'No answer'; try { ln.call.hangup(); } catch (e) {} } }, (+qdCfg().ring || 25) * 1000);
   return ln;
 }
@@ -11635,7 +11637,7 @@ function qdaFactGrid(rows) { rows = rows.filter(r => r[1] != null && String(r[1]
 
 /* header: short stat names, Spent today and Balance as two stats, plain Caller ID button with its menu */
 { const _sv = qdStatsVals; qdStatsVals = function () { const m = {'Dials today': 'Dials', 'Connect rate': 'Rate', 'Talk time': 'Talk', 'Dialing time': 'Dialing'}; return _sv().map(([k, v]) => [m[k] || k, v]); }; }
-qdWalletHtml = function () { const w = QD.wal, ok = !!(w && w.bal != null); return `<div class="qd-wal ${ok && w.bal < 5 ? 'low' : ''}"><div><small>Spent today</small><b>${ok ? qbMoney(w.spent) : '—'}</b></div><div class="qd-walb"><small>Balance</small><b>${ok ? qbMoney(w.bal) : '—'}</b></div></div>`; };
+qdWalletHtml = function () { const w = QD.wal, ok = !!(w && w.bal != null), R = QD.regSt; return (R ? `<div class="qd-wal qa-regc" title="People in this list already called (from any list) and people left"><div><small>Called before</small><b>${R.called.toLocaleString('en-US')}</b></div><div><small>Left</small><b>${R.left.toLocaleString('en-US')}</b></div></div>` : '') + `<div class="qd-wal ${ok && w.bal < 5 ? 'low' : ''}"><div><small>Spent today</small><b>${ok ? qbMoney(w.spent) : '—'}</b></div><div class="qd-walb"><small>Balance</small><b>${ok ? qbMoney(w.bal) : '—'}</b></div></div>`; };
 qdCaller = function (d) { const c = qdCfg(), ns = (c.nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = c.acFirst !== false ? ns.find(n => n.slice(0, 3) === String(d).slice(0, 3)) : null; return '+1' + (m || ns[0]); };
 function qdaCidHtml() { const c = qdCfg(), ns = (c.nums || []).map(dig10).filter(x => x.length === 10);
   return `<span class="lb">Calling from</span>${ns.map((n, i) => `<button type="button" class="qa-row" data-qdcid="${n}"><span><b>${esc(fmtPh(n))}</b><small>${i === 0 ? 'Used when no number matches the lead’s area code' : 'Used for ' + n.slice(0, 3) + ' leads'}</small></span>${i === 0 ? '<em>✓</em>' : ''}</button>`).join('') || '<p class="mu">No numbers yet. Add them in Settings.</p>'}
@@ -12176,6 +12178,44 @@ async function qdaSyncNums(force) { if (!force && Date.now() - QDA_NSYNC < 60000
     const c = qdCfg(), cur = (c.nums || []).map(dig10).filter(x => x.length === 10), add = got.filter(x => !cur.includes(x)); if (!add.length) return false;
     c.nums = [...cur, ...add]; qdSaveCfg(); try { qdaHeader(); qdPaint(); } catch (e) {} toast('Added ' + add.map(fmtPh).join(', ') + ' to your caller IDs'); return true; } catch (e) { return false; } }
 setTimeout(function t() { if (typeof S !== 'undefined' && S.ui && S.ui.tab === 'qdial' && typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) qdaSyncNums(); setTimeout(t, 60000); }, 8000);
+/* 9.55 every person ever called is remembered (phone, full name, property and mailing address), so a re-uploaded or new file skips them.
+   Saved on this computer and to your account. Calling them again happens only from Results. */
+const QREG = {p: {}, idx: null, files: {}, dirty: new Set(), loaded: false};
+function qdaNk(n) { return String(n || '').toLowerCase().replace(/\b(jr|sr|ii|iii|iv|llc|inc|trust|estate|of|the|and)\b/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 1).sort().join(' '); }
+function qdaAk(s) { const m = String(s || '').toLowerCase().replace(/[.,#]/g, ' ').match(/(\d+[a-z]?)\s+([a-z0-9]+)/); return m ? m[1] + ' ' + m[2] : ''; }
+function qdaRegKey() { return KEY + '.qdreg.' + (qdUid() || 'me'); }
+function qdaRegLoad() { if (QREG.loaded) return; QREG.loaded = true; try { const s = JSON.parse(localStorage.getItem(qdaRegKey()) || '{}'); QREG.p = s.p || {}; QREG.files = s.f || {}; } catch (e) {}
+  /* first run: what this session and the leads already show as called */
+  (QD.hist || []).forEach(h => { if (h && h.it && h.it.d && !QREG.p[h.it.d]) QREG.p[h.it.d] = {t: h.t || Date.now(), n: qdaNk(h.it.name), a: qdaAk(h.it.addr), m: qdaAk(h.it.mail), o: qdaCodeOf(h)}; });
+  QREG.idx = null; qdaRegCloud(); }
+function qdaIdx() { if (QREG.idx) return QREG.idx; const ix = new Map(); for (const [d, r] of Object.entries(QREG.p)) { if (!r.n) continue; if (r.a) ix.set(r.n + '|' + r.a, d); if (r.m) ix.set(r.n + '|' + r.m, d); } return QREG.idx = ix; }
+function qdaFind(it) { qdaRegLoad(); if (QREG.p[it.d]) return it.d; const n = qdaNk(it.name); if (!n) return null; const ix = qdaIdx(), a = qdaAk(it.addr), m = qdaAk(it.mail); return (a && ix.get(n + '|' + a)) || (m && ix.get(n + '|' + m)) || null; }
+function qdaSeen(it) { return !!qdaFind(it); }
+function qdaRegCode(it) { const d = qdaFind(it); return d ? (QREG.p[d].o || 'none') : null; }
+function qdaPeople(items) { return new Set(items.map(x => x.grp || x.d)).size; }
+function qdaCodeOf(h) { if (h.code) return h.code; const o = String(h.o || ''); return /No answer|Busy|Missed/.test(o) ? 'na' : /Voicemail/.test(o) ? 'vm' : /Failed/.test(o) ? 'none' : 'none'; }
+function qdaRegSave() { try { localStorage.setItem(qdaRegKey(), JSON.stringify({p: QREG.p, f: QREG.files})); } catch (e) {} clearTimeout(QREG.ct); QREG.ct = setTimeout(qdaRegPush, 4000); }
+function qdaRegDial(it) { qdaRegLoad(); const r = QREG.p[it.d] || {}; QREG.p[it.d] = Object.assign(r, {t: Date.now(), n: qdaNk(it.name) || r.n, a: qdaAk(it.addr) || r.a, m: qdaAk(it.mail) || r.m, o: r.o || 'none', f: QD.srcK === 'file' ? (QD.fileName || '').slice(0, 60) : (r.f || '')}); QREG.idx = null; QREG.dirty.add(it.d.slice(0, 2)); qdaRegSave(); }
+function qdaRegOutcomes() { qdaRegLoad(); let ch = false; (QD.hist || []).slice(0, 60).forEach(h => { if (!h || !h.it || !h.it.d) return; const r = QREG.p[h.it.d]; if (!r || (r.ot || 0) >= (h.t || 0)) return; const c = qdaCodeOf(h); if (c === 'none' && r.o && r.o !== 'none') return; r.o = c; r.ot = h.t; ch = true; QREG.dirty.add(h.it.d.slice(0, 2)); }); if (ch) qdaRegSave(); }
+/* account copy, in small pieces by the first two digits */
+function qdaRegCol() { const u = qdUid(); return u && typeof fbDb !== 'undefined' && fbDb ? fbDb.collection('users').doc(u).collection('qdreg') : null; }
+async function qdaRegPush() { const col = qdaRegCol(); if (!col || !QREG.dirty.size) return; const ks = [...QREG.dirty]; QREG.dirty.clear();
+  for (const k of ks) { const part = {}; for (const [d, r] of Object.entries(QREG.p)) if (d.slice(0, 2) === k) part[d] = r; try { await col.doc(k).set({p: part, at: Date.now()}); } catch (e) { QREG.cloudOff = true; return; } }
+  try { await col.doc('_files').set({f: QREG.files, at: Date.now()}); } catch (e) {} }
+async function qdaRegCloud() { const col = qdaRegCol(); if (!col) return setTimeout(() => { if (qdaRegCol()) qdaRegCloud(); }, 5000); try { const snap = await col.get(); let ch = false;
+  snap.forEach(doc => { const v = doc.data() || {}; if (doc.id === '_files') { Object.assign(QREG.files, v.f || {}); return; } for (const [d, r] of Object.entries(v.p || {})) { const cur = QREG.p[d]; if (!cur || (r.t || 0) > (cur.t || 0) || (r.ot || 0) > (cur.ot || 0)) { QREG.p[d] = Object.assign({}, cur || {}, r); ch = true; } } });
+  if (ch) { QREG.idx = null; try { localStorage.setItem(qdaRegKey(), JSON.stringify({p: QREG.p, f: QREG.files})); } catch (e) {} if (!QD.run) { try { qdBuild(); qdPaint(); } catch (e) {} } } } catch (e) { QREG.cloudOff = true; } }
+qdSessSave = (function (orig) { return function () { try { qdaRegOutcomes(); } catch (e) {} return orig.apply(this, arguments); }; })(qdSessSave);
+/* a file picked again: remember its name and say what was already called */
+document.addEventListener('change', e => { if (!e.target || e.target.id !== 'qd-file') return; QD.fileRes = null; setTimeout(function w(n) { if (!QD.fileQ || QD.fileName !== (e.target.files[0] || {}).name) { if (n < 40) setTimeout(() => w(n + 1), 250); return; }
+  qdaRegLoad(); const nm = QD.fileName, prev = QREG.files[nm]; QREG.files[nm] = {t: Date.now(), n: qdaPeople(QD.fileQ), first: (prev && prev.first) || Date.now()}; qdaRegSave(); QD.fileSeen = prev ? prev.first : 0; qdBuild(); try { qdRender(); } catch (er) {} }, 250); }, true);
+qdSrcHtml = (function (orig) { return function () { let h = orig.apply(this, arguments); const R = QD.regSt; if ((QD.srcK === 'file') && QD.fileQ && QD.ltab !== 'dial') {
+  const when = QD.fileSeen ? new Date(QD.fileSeen).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+  const note = QD.fileRes ? `<div class="qa-regnote">Calling again: <b>${esc(LOUT_NAME[QD.fileRes] || QD.fileRes)}</b> from this file · ${QD.queue.length.toLocaleString('en-US')} numbers. Pick the same result in Results to go back.</div>`
+    : R && R.called ? `<div class="qa-regnote">${when ? 'You uploaded this file before (' + esc(when) + '). ' : ''}<b>${R.called.toLocaleString('en-US')}</b> ${R.called === 1 ? 'person was' : 'people were'} already called and ${R.called === 1 ? 'is' : 'are'} skipped. <b>${R.left.toLocaleString('en-US')}</b> left. To call them again, use Results.</div>`
+    : when ? `<div class="qa-regnote">You uploaded this file before (${esc(when)}). Nobody in it has been called yet.</div>` : '';
+  if (note) { h = h.replace(/(<p class="qa-left">[\s\S]*?<\/p>)/, '$1' + note); if (h.indexOf('qa-regnote') < 0) h = note + h; } } return h; }; })(qdSrcHtml);
+setTimeout(() => { try { qdaRegLoad(); } catch (e) {} }, 6000);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
