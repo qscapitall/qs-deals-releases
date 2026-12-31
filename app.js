@@ -11800,7 +11800,7 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest || 
   const q = s => t.closest(s);
   let b;
   if ((b = q('[data-qdset="hours"]'))) { c.hours = !c.hours; qdSaveCfg(); toast(c.hours ? 'Only calling 9 AM–8 PM their time' : 'Calling hours are off'); return; }
-  if (q('#qd-cidb')) { e.stopPropagation(); const m = $('#qd-cidm'); if (!m) return; const open = m.hidden; qdMenuClose(); if (open) { m.innerHTML = qdaCidHtml(); m.hidden = false; } return; }
+  if (q('#qd-cidb')) { e.stopPropagation(); const m = $('#qd-cidm'); if (!m) return; const open = m.hidden; qdMenuClose(); if (open) { m.innerHTML = qdaCidHtml(); m.hidden = false; qdaSyncNums(true).then(ch => { if (ch && !m.hidden) m.innerHTML = qdaCidHtml(); }); } return; }
   if ((b = q('[data-qdcid]'))) { e.stopPropagation(); const d = b.dataset.qdcid, ns = (c.nums || []).filter(n => dig10(n) !== d); c.nums = [d, ...ns]; qdSaveCfg(); qdRender(); toast('Calling from ' + fmtPh(d)); return; }
   if ((b = q('#qd-acf'))) { e.stopPropagation(); c.acFirst = b.checked; qdSaveCfg(); return; }
   if (q('#qd-cidm')) { e.stopPropagation(); return; }
@@ -12165,6 +12165,14 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ld="int"]'); if (!b) return; const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }, true);
   qdOutcome = (function (orig) { return function (code) { try { if (code === 'int') { const b = document.querySelector('#s-qdial [data-qdo="int"]'); if (b) { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); } } } catch (e) {} return orig.apply(this, arguments); }; })(qdOutcome);
 })();
+/* 9.54 caller ID lists every number on your Telnyx account (new ones show up by themselves) */
+let QDA_NSYNC = 0;
+async function qdaSyncNums(force) { if (!force && Date.now() - QDA_NSYNC < 600000) return false; QDA_NSYNC = Date.now();
+  try { if (typeof qbDemo === 'function' && qbDemo()) return false; let r; try { r = await qbApi('numbers', {sync: true}); } catch (e) { r = await qbApi('numbers'); }
+    const got = ((r && r.nums) || []).filter(x => x && x.st !== 'off').map(x => dig10(x.ph)).filter(x => x.length === 10); if (!got.length) return false;
+    const c = qdCfg(), cur = (c.nums || []).map(dig10).filter(x => x.length === 10), add = got.filter(x => !cur.includes(x)); if (!add.length) return false;
+    c.nums = [...cur, ...add]; qdSaveCfg(); try { qdaHeader(); qdPaint(); } catch (e) {} toast('Added ' + add.map(fmtPh).join(', ') + ' to your caller IDs'); return true; } catch (e) { return false; } }
+setTimeout(function t() { if (typeof S !== 'undefined' && S.ui && S.ui.tab === 'qdial' && typeof fbAuth !== 'undefined' && fbAuth && fbAuth.currentUser) qdaSyncNums(); setTimeout(t, 60000); }, 8000);
 /* 9.10 reload keeps you where you were (screen + open lead) */
 var BOOT_TAB = (() => { try { const t = lsGet('.lastTab', '') || (S.ui && S.ui.tab) || 'home'; return t && t !== 'brrrr' && document.getElementById('s-' + (/^(cash|sf|st|hy|flip|offer|analyze)$/.test(t) ? t : baseTab(t))) ? t : 'home'; } catch (e) { return 'home'; } })();
 var BOOT_LEAD = (() => { try { return BOOT_TAB === 'leads' ? lsGet('.lastLead', '') : ''; } catch (e) { return ''; } })();
