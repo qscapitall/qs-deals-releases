@@ -10464,7 +10464,7 @@ function qdaDone() { return new Set((QD.hist || []).map(h => h && h.it && h.it.d
 function qdFromLeads(lid, resDisp) { const out = [], c = qdCfg(), done = resDisp ? new Set() : qdaDone();
   (LL.all || []).filter(l => !l.del && (lid === 'all' || l.l === lid)).forEach(l => {
     if (resDisp) { if (qdResKey(l) !== resDisp) return; } /* call-again group: already-called leads are the point, so skipCalled does not apply */
-    else { if (QDA_FINAL.includes(l.disp)) return; if (c.skipCalled && attempts(l) > 0) return; }
+    else { if (QDA_FINAL.includes(l.disp)) return; if (c.skipCalled && attempts(l) > 0) return; if ((l.ph || []).some(p => done.has(p.d) || qdaSeen({d: p.d, name: l.owner, addr: leadAddr(l), mail: l.mail || ''}))) return; }
     callable(l).forEach(p => { if (isDnc(p.d) || (!resDisp && c.skipCalled && QD.called[p.d])) return; if (!resDisp && (QDA_FINAL.includes(p.o) || p.o === 'wrong' || done.has(p.d) || qdaSeen({d: p.d, name: l.owner, addr: leadAddr(l), mail: l.mail || ''}))) return; out.push({name: l.owner || 'Owner', d: p.d, addr: leadAddr(l), ref: {t: 'lead', id: l.id}, grp: 'L' + l.id}); }); });
   return out; }
 
