@@ -10921,8 +10921,8 @@ function qdStatsHtml() { return qdStatsVals().map(([k, v]) => `<div><small>${k}<
 function qdStatsPaint() { const st = $('#qd-stats'); if (!st) return; const vals = qdStatsVals(), kids = st.children;
   if (kids.length !== vals.length + 1) { st.innerHTML = qdStatsHtml(); st.dataset.wal = ''; return; }
   vals.forEach(([, v], i) => { const b = kids[i].querySelector('b'); if (b && b.textContent !== v) b.textContent = v; });
-  const w = QD.wal, sig = w && w.bal != null ? w.bal + '|' + w.spent : 'none';
-  if (st.dataset.wal !== sig) { const first = !st.dataset.wal; st.dataset.wal = sig; if (!first) kids[vals.length].outerHTML = qdWalletHtml(); } }
+  const w = QD.wal, R = QD.regSt, sig = (w && w.bal != null ? w.bal + '|' + w.spent : 'none') + (R ? '|' + R.called + '|' + R.left : '');
+  if (st.dataset.wal !== sig) { st.dataset.wal = sig; kids[vals.length].outerHTML = qdWalletHtml(); } }
 /* wallet: your Telnyx balance and what it went down by today (calls and texts both come out of it) */
 function qdWalletHtml() { const w = QD.wal; if (!w || w.bal == null) return `<div class="qd-wal" title="Your Telnyx balance shows here once texting (QBlast) is connected">${lu('wallet')}<span><small>Spent today</small><b>—</b></span></div>`;
   return `<div class="qd-wal ${w.bal < 5 ? 'low' : ''}" title="Telnyx balance ${qbMoney(w.bal)}. Spent today on calls and texts: ${qbMoney(w.spent)}">${lu('wallet')}<span><small>Spent today</small><b>${qbMoney(w.spent)}</b></span><span class="qd-walb"><small>Balance</small><b>${qbMoney(w.bal)}</b></span></div>`; }
@@ -11637,7 +11637,7 @@ function qdaFactGrid(rows) { rows = rows.filter(r => r[1] != null && String(r[1]
 
 /* header: short stat names, Spent today and Balance as two stats, plain Caller ID button with its menu */
 { const _sv = qdStatsVals; qdStatsVals = function () { const m = {'Dials today': 'Dials', 'Connect rate': 'Rate', 'Talk time': 'Talk', 'Dialing time': 'Dialing'}; return _sv().map(([k, v]) => [m[k] || k, v]); }; }
-qdWalletHtml = function () { const w = QD.wal, ok = !!(w && w.bal != null), R = QD.regSt; return (R ? `<div class="qd-wal qa-regc" title="People in this list already called (from any list) and people left"><div><small>Called before</small><b>${R.called.toLocaleString('en-US')}</b></div><div><small>Left</small><b>${R.left.toLocaleString('en-US')}</b></div></div>` : '') + `<div class="qd-wal ${ok && w.bal < 5 ? 'low' : ''}"><div><small>Spent today</small><b>${ok ? qbMoney(w.spent) : '—'}</b></div><div class="qd-walb"><small>Balance</small><b>${ok ? qbMoney(w.bal) : '—'}</b></div></div>`; };
+qdWalletHtml = function () { const w = QD.wal, ok = !!(w && w.bal != null), R = QD.regSt; return `<div class="qd-wal ${ok && w.bal < 5 ? 'low' : ''}">` + (R ? `<div class="qa-regc" title="People in this list already called (from any list) and people left to call"><small>Called before</small><b>${R.called.toLocaleString('en-US')}</b></div><div class="qa-regc"><small>Left</small><b>${R.left.toLocaleString('en-US')}</b></div>` : '') + `<div><small>Spent today</small><b>${ok ? qbMoney(w.spent) : '—'}</b></div><div class="qd-walb"><small>Balance</small><b>${ok ? qbMoney(w.bal) : '—'}</b></div></div>`; };
 qdCaller = function (d) { const c = qdCfg(), ns = (c.nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = c.acFirst !== false ? ns.find(n => n.slice(0, 3) === String(d).slice(0, 3)) : null; return '+1' + (m || ns[0]); };
 function qdaCidHtml() { const c = qdCfg(), ns = (c.nums || []).map(dig10).filter(x => x.length === 10);
   return `<span class="lb">Calling from</span>${ns.map((n, i) => `<button type="button" class="qa-row" data-qdcid="${n}"><span><b>${esc(fmtPh(n))}</b><small>${i === 0 ? 'Used when no number matches the lead’s area code' : 'Used for ' + n.slice(0, 3) + ' leads'}</small></span>${i === 0 ? '<em>✓</em>' : ''}</button>`).join('') || '<p class="mu">No numbers yet. Add them in Settings.</p>'}
@@ -12192,7 +12192,7 @@ function qdaRegLoad() { if (QREG.loaded) return; QREG.loaded = true; try { const
 function qdaRegSeedLeads() { const k = qdaRegKey() + '.seeded'; if (localStorage.getItem(k)) return; if (!LL.ready) return setTimeout(qdaRegSeedLeads, 3000); let n = 0;
   (LL.all || []).forEach(l => (l.h || []).forEach(h => { if (!h || !h.p) return; const d = dig10(h.p); if (d.length !== 10) return; const r = QREG.p[d]; if (r && (r.t || 0) >= (h.t || 0)) return;
     QREG.p[d] = Object.assign(r || {}, {t: h.t || Date.now(), n: qdaNk(l.owner), a: qdaAk(leadAddr(l)), m: qdaAk(l.mail || ''), o: h.o || 'none', ot: h.t || 0}); QREG.dirty.add(d.slice(0, 2)); n++; }));
-  try { localStorage.setItem(k, '1'); } catch (e) {} if (n) { QREG.idx = null; qdaRegSave(); if (!QD.run) { try { qdBuild(); qdPaint(); } catch (e) {} } } }
+  try { localStorage.setItem(k, '1'); } catch (e) {} if (n) { QREG.idx = null; qdaRegSave(); if (!QD.run) { try { qdBuild(); qdRender(); } catch (e) {} } } }
 function qdaIdx() { if (QREG.idx) return QREG.idx; const ix = new Map(); for (const [d, r] of Object.entries(QREG.p)) { if (!r.n) continue; if (r.a) ix.set(r.n + '|' + r.a, d); if (r.m) ix.set(r.n + '|' + r.m, d); } return QREG.idx = ix; }
 function qdaFind(it) { qdaRegLoad(); if (QREG.p[it.d]) return it.d; const n = qdaNk(it.name); if (!n) return null; const ix = qdaIdx(), a = qdaAk(it.addr), m = qdaAk(it.mail); return (a && ix.get(n + '|' + a)) || (m && ix.get(n + '|' + m)) || null; }
 function qdaSeen(it) { return !!qdaFind(it); }
@@ -12209,12 +12209,12 @@ async function qdaRegPush() { const col = qdaRegCol(); if (!col || !QREG.dirty.s
   try { await col.doc('_files').set({f: QREG.files, at: Date.now()}); } catch (e) {} }
 async function qdaRegCloud() { const col = qdaRegCol(); if (!col) return setTimeout(() => { if (qdaRegCol()) qdaRegCloud(); }, 5000); try { const snap = await col.get(); let ch = false;
   snap.forEach(doc => { const v = doc.data() || {}; if (doc.id === '_files') { Object.assign(QREG.files, v.f || {}); return; } for (const [d, r] of Object.entries(v.p || {})) { const cur = QREG.p[d]; if (!cur || (r.t || 0) > (cur.t || 0) || (r.ot || 0) > (cur.ot || 0)) { QREG.p[d] = Object.assign({}, cur || {}, r); ch = true; } } });
-  if (ch) { QREG.idx = null; try { localStorage.setItem(qdaRegKey(), JSON.stringify({p: QREG.p, f: QREG.files})); } catch (e) {} if (!QD.run) { try { qdBuild(); qdPaint(); } catch (e) {} } } } catch (e) { QREG.cloudOff = true; } }
+  if (ch) { QREG.idx = null; try { localStorage.setItem(qdaRegKey(), JSON.stringify({p: QREG.p, f: QREG.files})); } catch (e) {} if (!QD.run) { try { qdBuild(); qdRender(); } catch (e) {} } } } catch (e) { QREG.cloudOff = true; } }
 qdSessSave = (function (orig) { return function () { try { qdaRegOutcomes(); } catch (e) {} return orig.apply(this, arguments); }; })(qdSessSave);
 /* a file picked again: remember its name and say what was already called */
 document.addEventListener('change', e => { if (!e.target || e.target.id !== 'qd-file') return; QD.fileRes = null; setTimeout(function w(n) { if (!QD.fileQ || QD.fileName !== (e.target.files[0] || {}).name) { if (n < 40) setTimeout(() => w(n + 1), 250); return; }
   qdaRegLoad(); const nm = QD.fileName, prev = QREG.files[nm]; QREG.files[nm] = {t: Date.now(), n: qdaPeople(QD.fileQ), first: (prev && prev.first) || Date.now()}; qdaRegSave(); QD.fileSeen = prev ? prev.first : 0; qdBuild(); try { qdRender(); } catch (er) {} }, 250); }, true);
-qdSrcHtml = (function (orig) { return function () { let h = orig.apply(this, arguments); const R = QD.regSt; if ((QD.srcK === 'file') && QD.fileQ && QD.ltab !== 'dial') {
+qdSrcHtml = (function (orig) { return function () { if (!QD.regSt && QD.srcK === 'file' && QD.fileQ && !QD.run) { try { qdBuild(); } catch (e) {} } let h = orig.apply(this, arguments); const R = QD.regSt; if ((QD.srcK === 'file') && QD.fileQ && QD.ltab !== 'dial') {
   const when = QD.fileSeen ? new Date(QD.fileSeen).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
   const note = QD.fileRes ? `<div class="qa-regnote">Calling again: <b>${esc(LOUT_NAME[QD.fileRes] || QD.fileRes)}</b> from this file · ${QD.queue.length.toLocaleString('en-US')} numbers. Pick the same result in Results to go back.</div>`
     : R && R.called ? `<div class="qa-regnote">${when ? 'You uploaded this file before (' + esc(when) + '). ' : ''}<b>${R.called.toLocaleString('en-US')}</b> ${R.called === 1 ? 'person was' : 'people were'} already called and ${R.called === 1 ? 'is' : 'are'} skipped. <b>${R.left.toLocaleString('en-US')}</b> left. To call them again, use Results.</div>`
