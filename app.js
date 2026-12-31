@@ -10606,7 +10606,7 @@ async function qdFromFile(file) { const X = await loadXlsx(), wb = X.read(await 
   rows.slice(1).forEach((r, k) => { const ds = new Set(); phs.forEach(i => String(r[i]).split(/[;,/|]/).forEach(x => { const d = dig10(x); if (d.length === 10) ds.add(d); }));
     ds.forEach(d => { if (isDnc(d)) return; out.push({name: nm(r) || 'Contact', d, addr: full(r), x: xs(r), ref: null, grp: 'F' + k, pf: pfi > -1 ? String(r[pfi] || '').trim() : '', mail: mai > -1 ? String(r[mai] || '').trim() : ''}); }); });
   return out; }
-function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else { const done = qdaDone(), all = (QD.fileQ || []).filter(x => !isDnc(x.d)); if (QD.fileRes) { QD.queue = all.filter(x => qdaRegCode(x) === QD.fileRes); QD.regSt = null; } else { QD.queue = all.filter(x => !(c.skipCalled && QD.called[x.d]) && !done.has(x.d) && !qdaSeen(x)); QD.regSt = {called: qdaPeople(all.filter(x => !QD.queue.includes(x))), left: qdaPeople(QD.queue), file: true}; } } }
+function qdBuild() { const k = QD.srcK || 'leads', c = qdCfg(); if (k !== 'file') QD.regSt = null; if (k === 'leads') QD.queue = qdFromLeads(QD.listId || 'all', QD.resDisp || null); else if (k === 'buyers') QD.queue = qdFromBuyers(); else { const done = qdaDone(), all = (QD.fileQ || []).filter(x => !isDnc(x.d)); if (QD.fileRes) { QD.queue = all.filter(x => qdaRegCode(x) === QD.fileRes); QD.regSt = null; } else { QD.queue = all.filter(x => !(c.skipCalled && QD.called[x.d]) && !done.has(x.d) && !qdaSeen(x)); QD.regSt = {called: qdaPeople(all.filter(x => !QD.queue.includes(x))), left: qdaPeople(QD.queue), file: true}; } } }
 /* ---- dialing ---- */
 function qdCaller(d) { const ns = (qdCfg().nums || []).map(dig10).filter(x => x.length === 10); if (!ns.length) return ''; const m = ns.find(n => n.slice(0, 3) === d.slice(0, 3)); return '+1' + (m || ns[(QD.rot = (QD.rot || 0) + 1) % ns.length]); }
 /* the microphone is on only while dialing or on a call: paused, stopped or idle = Chrome's mic light goes off */
@@ -12187,7 +12187,12 @@ function qdaRegKey() { return KEY + '.qdreg.' + (qdUid() || 'me'); }
 function qdaRegLoad() { if (QREG.loaded) return; QREG.loaded = true; try { const s = JSON.parse(localStorage.getItem(qdaRegKey()) || '{}'); QREG.p = s.p || {}; QREG.files = s.f || {}; } catch (e) {}
   /* first run: what this session and the leads already show as called */
   (QD.hist || []).forEach(h => { if (h && h.it && h.it.d && !QREG.p[h.it.d]) QREG.p[h.it.d] = {t: h.t || Date.now(), n: qdaNk(h.it.name), a: qdaAk(h.it.addr), m: qdaAk(h.it.mail), o: qdaCodeOf(h)}; });
-  QREG.idx = null; qdaRegCloud(); }
+  QREG.idx = null; qdaRegCloud(); qdaRegSeedLeads(); }
+/* once: every number in the leads' call history counts as called */
+function qdaRegSeedLeads() { const k = qdaRegKey() + '.seeded'; if (localStorage.getItem(k)) return; if (!LL.ready) return setTimeout(qdaRegSeedLeads, 3000); let n = 0;
+  (LL.all || []).forEach(l => (l.h || []).forEach(h => { if (!h || !h.p) return; const d = dig10(h.p); if (d.length !== 10) return; const r = QREG.p[d]; if (r && (r.t || 0) >= (h.t || 0)) return;
+    QREG.p[d] = Object.assign(r || {}, {t: h.t || Date.now(), n: qdaNk(l.owner), a: qdaAk(leadAddr(l)), m: qdaAk(l.mail || ''), o: h.o || 'none', ot: h.t || 0}); QREG.dirty.add(d.slice(0, 2)); n++; }));
+  try { localStorage.setItem(k, '1'); } catch (e) {} if (n) { QREG.idx = null; qdaRegSave(); if (!QD.run) { try { qdBuild(); qdPaint(); } catch (e) {} } } }
 function qdaIdx() { if (QREG.idx) return QREG.idx; const ix = new Map(); for (const [d, r] of Object.entries(QREG.p)) { if (!r.n) continue; if (r.a) ix.set(r.n + '|' + r.a, d); if (r.m) ix.set(r.n + '|' + r.m, d); } return QREG.idx = ix; }
 function qdaFind(it) { qdaRegLoad(); if (QREG.p[it.d]) return it.d; const n = qdaNk(it.name); if (!n) return null; const ix = qdaIdx(), a = qdaAk(it.addr), m = qdaAk(it.mail); return (a && ix.get(n + '|' + a)) || (m && ix.get(n + '|' + m)) || null; }
 function qdaSeen(it) { return !!qdaFind(it); }
